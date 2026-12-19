@@ -1076,6 +1076,119 @@ dependencies = [
 ]
 
 [[package]]
+name = "sampo3d-catalog"
+version = "0.1.0"
+dependencies = [
+ "sampo3d-generators",
+ "sampo3d-geometry",
+ "sampo3d-mesh",
+ "sampo3d-text",
+ "serde_json",
+]
+
+[[package]]
+name = "sampo3d-ffi"
+version = "0.1.0"
+dependencies = [
+ "sampo3d-formats-ffi",
+ "sampo3d-generators-ffi",
+ "sampo3d-render",
+]
+
+[[package]]
+name = "sampo3d-formats"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "quick-xml",
+ "serde",
+ "serde_json",
+ "zip",
+]
+
+[[package]]
+name = "sampo3d-formats-ffi"
+version = "0.1.0"
+dependencies = [
+ "sampo3d-formats",
+ "uniffi",
+]
+
+[[package]]
+name = "sampo3d-generators"
+version = "0.1.0"
+dependencies = [
+ "sampo3d-generators-derive",
+ "sampo3d-mesh",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "sampo3d-generators-derive"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "sampo3d-generators-ffi"
+version = "0.1.0"
+dependencies = [
+ "sampo3d-catalog",
+ "sampo3d-generators",
+ "sampo3d-geometry",
+ "sampo3d-mesh",
+ "serde",
+ "serde_json",
+ "uniffi",
+]
+
+[[package]]
+name = "sampo3d-geometry"
+version = "0.1.0"
+dependencies = [
+ "clipper2-rust",
+ "manifold-rust",
+ "sampo3d-generators",
+ "sampo3d-mesh",
+ "serde_json",
+]
+
+[[package]]
+name = "sampo3d-mesh"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "sampo3d-render"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "glam",
+ "naga",
+ "png",
+ "pollster",
+ "serde_json",
+ "wgpu",
+]
+
+[[package]]
+name = "sampo3d-text"
+version = "0.1.0"
+dependencies = [
+ "rustybuzz",
+ "sampo3d-generators",
+ "sampo3d-geometry",
+ "serde",
+ "sha2",
+]
+
+[[package]]
 name = "scopeguard"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1466,119 +1579,6 @@ name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
-
-[[package]]
-name = "viewportkit-catalog"
-version = "0.1.0"
-dependencies = [
- "serde_json",
- "viewportkit-generators",
- "viewportkit-geometry",
- "viewportkit-mesh",
- "viewportkit-text",
-]
-
-[[package]]
-name = "viewportkit-ffi"
-version = "0.1.0"
-dependencies = [
- "viewportkit-formats-ffi",
- "viewportkit-generators-ffi",
- "viewportkit-render",
-]
-
-[[package]]
-name = "viewportkit-formats"
-version = "0.1.0"
-dependencies = [
- "base64",
- "quick-xml",
- "serde",
- "serde_json",
- "zip",
-]
-
-[[package]]
-name = "viewportkit-formats-ffi"
-version = "0.1.0"
-dependencies = [
- "uniffi",
- "viewportkit-formats",
-]
-
-[[package]]
-name = "viewportkit-generators"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "viewportkit-generators-derive",
- "viewportkit-mesh",
-]
-
-[[package]]
-name = "viewportkit-generators-derive"
-version = "0.1.0"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
-name = "viewportkit-generators-ffi"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "uniffi",
- "viewportkit-catalog",
- "viewportkit-generators",
- "viewportkit-geometry",
- "viewportkit-mesh",
-]
-
-[[package]]
-name = "viewportkit-geometry"
-version = "0.1.0"
-dependencies = [
- "clipper2-rust",
- "manifold-rust",
- "serde_json",
- "viewportkit-generators",
- "viewportkit-mesh",
-]
-
-[[package]]
-name = "viewportkit-mesh"
-version = "0.1.0"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "viewportkit-render"
-version = "0.1.0"
-dependencies = [
- "bytemuck",
- "glam",
- "naga",
- "png",
- "pollster",
- "serde_json",
- "wgpu",
-]
-
-[[package]]
-name = "viewportkit-text"
-version = "0.1.0"
-dependencies = [
- "rustybuzz",
- "serde",
- "sha2",
- "viewportkit-generators",
- "viewportkit-geometry",
-]
 
 [[package]]
 name = "wasm-bindgen"

@@ -1,21 +1,21 @@
 # SPDX-License-Identifier: MPL-2.0
 #
-# ViewportKit's file readers, shared by Apple platforms (an XCFramework through UniFFI) and,
+# Sampo3D's file readers, shared by Apple platforms (an XCFramework through UniFFI) and,
 # later, Android (forge D-53). Dependencies stay permissive (NOTICE.md).
 [workspace]
 resolver = "3"
 members = [
-    "crates/viewportkit-ffi",
-    "crates/viewportkit-formats",
-    "crates/viewportkit-formats-ffi",
-    "crates/viewportkit-render",
-    "crates/viewportkit-mesh",
-    "crates/viewportkit-generators",
-    "crates/viewportkit-generators-derive",
-    "crates/viewportkit-generators-ffi",
-    "crates/viewportkit-geometry",
-    "crates/viewportkit-text",
-    "crates/viewportkit-catalog",
+    "crates/sampo3d-ffi",
+    "crates/sampo3d-formats",
+    "crates/sampo3d-formats-ffi",
+    "crates/sampo3d-render",
+    "crates/sampo3d-mesh",
+    "crates/sampo3d-generators",
+    "crates/sampo3d-generators-derive",
+    "crates/sampo3d-generators-ffi",
+    "crates/sampo3d-geometry",
+    "crates/sampo3d-text",
+    "crates/sampo3d-catalog",
 ]
 
 [workspace.package]
@@ -23,18 +23,18 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 license = "MPL-2.0"
-repository = "https://github.com/h3ckman/ViewportKit"
+repository = "https://github.com/h3ckman/sampo-3d"
 publish = false
 
 [workspace.dependencies]
-viewportkit-formats = { path = "crates/viewportkit-formats" }
-viewportkit-mesh = { path = "crates/viewportkit-mesh" }
-viewportkit-generators = { path = "crates/viewportkit-generators" }
-viewportkit-generators-derive = { path = "crates/viewportkit-generators-derive" }
-viewportkit-geometry = { path = "crates/viewportkit-geometry" }
-viewportkit-text = { path = "crates/viewportkit-text" }
-viewportkit-catalog = { path = "crates/viewportkit-catalog" }
-# The geometry core (viewportkit-geometry): Manifold in pure Rust, from our fork, pinned by
+sampo3d-formats = { path = "crates/sampo3d-formats" }
+sampo3d-mesh = { path = "crates/sampo3d-mesh" }
+sampo3d-generators = { path = "crates/sampo3d-generators" }
+sampo3d-generators-derive = { path = "crates/sampo3d-generators-derive" }
+sampo3d-geometry = { path = "crates/sampo3d-geometry" }
+sampo3d-text = { path = "crates/sampo3d-text" }
+sampo3d-catalog = { path = "crates/sampo3d-catalog" }
+# The geometry core (sampo3d-geometry): Manifold in pure Rust, from our fork, pinned by
 # commit. Default features only: no `parallel`, a build runs on one thread.
 manifold-rust = { git = "https://github.com/h3ckman/manifold-rust", rev = "8eb0202b0d3223aa89f170e5475b657335139ec9" }
 zip = { version = "2.6", default-features = false, features = ["deflate"] }
@@ -43,17 +43,17 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 base64 = "0.22"
 uniffi = "0.29"
-# The renderer (viewportkit-render). wgpu is pinned like SlicerKit's G-code renderer: 26.0.1 is
+# The renderer (sampo3d-render). wgpu is pinned like SlicerKit's G-code renderer: 26.0.1 is
 # the last release that builds on Rust 1.85.1.
 wgpu = { version = "=26.0.1", default-features = false, features = ["std", "wgsl"] }
 glam = { version = "0.30", features = ["bytemuck"] }
 bytemuck = { version = "1.20", features = ["derive"] }
 pollster = "0.4"
-# The generators' derive (viewportkit-generators-derive), a proc macro.
+# The generators' derive (sampo3d-generators-derive), a proc macro.
 syn = { version = "2", features = ["full"] }
 quote = "1"
 proc-macro2 = "1"
-# Text (viewportkit-text): shaping with the Rust port of HarfBuzz, outlines with ttf-parser
+# Text (sampo3d-text): shaping with the Rust port of HarfBuzz, outlines with ttf-parser
 # (which rustybuzz re-exports), and SHA-256 for a font's identity. rustybuzz 0.20 builds on Rust
 # 1.85.1.
 rustybuzz = "0.20.1"
