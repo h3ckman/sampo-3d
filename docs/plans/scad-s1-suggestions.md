@@ -1,71 +1,65 @@
-# Suggestions beside the SCAD S1 plan ([h3ckman/sampo-3d#38](https://github.com/h3ckman/sampo-3d/issues/38))
+# Suggestions beside the SCAD S1 plan ([h3ckman/sampo-3d#44](https://github.com/h3ckman/sampo-3d/issues/44); effort [#38](https://github.com/h3ckman/sampo-3d/issues/38))
 
-**Status:** proposed (2026-12-19); nothing here is decided · **Updated:** 2026-12-19
+**Status:** decided (2026-12-19) · **Updated:** 2026-12-19
 
-Proposals from the architect who wrote [`scad-s1.md`](scad-s1.md), drawn from everything read for it. Each one says what to change, why, what it costs, and who decides:
-- **Alex:** scope, direction, anything public or license-related, the umbrella plan's decisions, and the rulebook (unless he hands rule edits to the director, the plan's question 4);
-- **the manager:** small, reversible changes inside the effort.
+Proposals from the architect who wrote [`scad-s1.md`](scad-s1.md). Each item's first line gives its outcome:
+- **Alex** decided scope, direction, license matters, the umbrella plan and the rulebook (2026-12-19);
+- **the manager** decided the small, reversible items inside the effort.
 
-Rule texts are written to drop into [`../conventions/rust.md`](../conventions/rust.md) as they are: at most three lines, then a `**Check:**` line (forge DOC-13). New rules take the next free numbers.
+Accepted rule texts go into [`../conventions/rust.md`](../conventions/rust.md) as they are, in Step 0's P0.1. Each is at most three lines, then a `**Check:**` line (forge DOC-13).
 
 ## 1. The rulebook
-### 1.1 Prefer `#[expect]` to `#[allow]`, so stale exceptions fail (Alex)
-- **What:** RUST-3's allow becomes an expect. #40's named exceptions become crate-level `#![expect(…, reason = "sampo3d#40: …")]`.
-- **Why:**
-  - Rust 1.81's `#[expect]` warns when the lint it silences no longer fires ([1.81 notes](https://blog.rust-lang.org/2024/09/05/Rust-1.81.0/)), and `-D warnings` turns that into an error;
-  - once #40 fixes a crate, its exception must go;
-  - the ratchet in plan §3 then enforces itself, instead of relying on review.
-- **Cost:** none beyond P0.2. Clippy's `allow_attributes` lint forbids plain `allow`.
+### 1.1 Prefer `#[expect]` to `#[allow]`, so stale exceptions fail
+**Accepted (Alex, 2026-12-19).**
+- **What:** RUST-3's allow becomes an expect. #40's crate-level exceptions become `#![expect(…, reason = "sampo3d#40: …")]`.
+- **Why:** Rust 1.81's `#[expect]` warns when its lint no longer fires ([1.81 notes](https://blog.rust-lang.org/2024/09/05/Rust-1.81.0/)), and `-D warnings` makes that an error. So the ratchet enforces itself.
 - **Rule text (replaces RUST-3):**
   > ### 3. Clippy finds nothing
   > Run `cargo clippy --workspace --all-targets --locked -- -D warnings`. Silence a lint only on one item, with `#[expect(lint, reason = "…")]`; a crate-wide `#![expect]` is for a tracked cleanup and names its issue.
   > **Check:** the same command (CI); `clippy::allow_attributes` and `clippy::allow_attributes_without_reason` are denied.
 - **Config:** `allow_attributes = "deny"` and `allow_attributes_without_reason = "deny"` in `[workspace.lints.clippy]`.
 
-### 1.2 Put the official docs first in the references (Alex)
-- **What:** #40's edit 14. A first row: "The Rust Style Guide, Cargo, Clippy, rustdoc and the Nomicon: what they say wins". rust-analyzer's style guide gets the note "for an application: ignore its no-public-API rule".
-- **Why:** first-party docs settle disputes, and the style guide's scope is a binary (its own text).
-- **Cost:** one table edit.
+### 1.2 Put the official docs first in the references
+**Accepted (Alex, 2026-12-19).**
+- **What:** a first row: "The Rust Style Guide, Cargo, Clippy, rustdoc and the Nomicon: what they say wins". rust-analyzer's style guide gets the note "for an application: ignore its no-public-API rule".
+- **Why:** first-party docs settle disputes (#40's edit 14).
 
-### 1.3 Errors: lowercase, `Send + Sync`, checked by a test (Alex)
-- **Why:** C-GOOD-ERR ([interoperability](https://rust-lang.github.io/api-guidelines/interoperability.html)); UniFFI errors are enums implementing `Error` ([UniFFI](https://mozilla.github.io/uniffi-rs/latest/types/errors.html)).
-- **Cost:** one test per crate.
+### 1.3 Errors: lowercase, `Send + Sync`, checked by a test
+**Accepted (Alex, 2026-12-19).**
+- **Why:** C-GOOD-ERR ([interoperability](https://rust-lang.github.io/api-guidelines/interoperability.html)); UniFFI's errors ([UniFFI](https://mozilla.github.io/uniffi-rs/latest/types/errors.html)).
 - **Rule text (replaces RUST-5):**
   > ### 5. Libraries return typed errors
   > A library's errors are a `thiserror` enum implementing `std::error::Error`, `Send + Sync + 'static`, with messages lowercase and without a trailing period; never `anyhow` in a library.
   > **Check:** each crate's `errors_are_send_sync` test (a generic `fn check<T: Send + Sync + 'static>()`); Review for the wording.
 
-### 1.4 The lints for RUST-4, RUST-6, RUST-8 and RUST-9 (Alex)
-These are #40's edits 1 to 6, worded.
-- **Why:** the edits as #40 states them.
-- **Cost:** P0.2.
-- **Rule texts:**
-  > ### 4. Every public item has a doc comment
-  > Says what it is or does, in its units where that matters; fallible functions have `# Errors`, ones that can panic `# Panics`, `unsafe fn` `# Safety` (C-FAILURE).
-  > **Check:** `missing_docs`, `clippy::missing_errors_doc`, `missing_panics_doc` (workspace lints); `cargo doc --no-deps` with `-D warnings` (CI).
+### 1.4 The lints for RUST-4, RUST-6, RUST-8 and RUST-9
+**Accepted (Alex, 2026-12-19).** #40's edits 1 to 6, worded:
+> ### 4. Every public item has a doc comment
+> Says what it is or does, in its units where that matters; fallible functions have `# Errors`, ones that can panic `# Panics`, `unsafe fn` `# Safety` (C-FAILURE).
+> **Check:** `missing_docs`, `clippy::missing_errors_doc`, `missing_panics_doc` (workspace lints); `cargo doc --no-deps` with `-D warnings` (CI).
 
-  > ### 6. No `unwrap`, `panic!`, `todo!` or `dbg!` outside tests
-  > Return an error instead; `expect` only for an invariant the code guarantees, its message stating the invariant.
-  > **Check:** `clippy::unwrap_used`, `panic`, `todo`, `unimplemented`, `dbg_macro` denied; `rust/clippy.toml` allows them in tests.
+> ### 6. No `unwrap`, `panic!`, `todo!` or `dbg!` outside tests
+> Return an error instead; `expect` only for an invariant the code guarantees, its message stating the invariant.
+> **Check:** `clippy::unwrap_used`, `panic`, `todo`, `unimplemented`, `dbg_macro` denied; `rust/clippy.toml` allows them in tests.
 
-  > ### 8. `unsafe` only where a crate's job needs it
-  > `unsafe_code` is denied workspace-wide; a crate holding a C or UniFFI boundary expects it by name, with its reason. Today: the `-ffi` crates and `sampo3d-render`'s `ffi` module.
-  > **Check:** the `unsafe_code` workspace lint.
+> ### 8. `unsafe` only where a crate's job needs it
+> `unsafe_code` is denied workspace-wide; a crate holding a C or UniFFI boundary expects it by name, with its reason. Today: the `-ffi` crates and `sampo3d-render`'s `ffi` module.
+> **Check:** the `unsafe_code` workspace lint.
 
-  > ### 9. Every `unsafe` block says why it's sound
-  > A `// SAFETY:` comment right above each block names what the caller or the code guarantees.
-  > **Check:** `clippy::undocumented_unsafe_blocks` denied.
+> ### 9. Every `unsafe` block says why it's sound
+> A `// SAFETY:` comment right above each block names what the caller or the code guarantees.
+> **Check:** `clippy::undocumented_unsafe_blocks` denied.
 
-### 1.5 New rules: boundaries, limits, determinism, integers, features, types (Alex)
+### 1.5 New rules: boundaries, limits, determinism, integers, features, types
+**Accepted (Alex, 2026-12-19).** Rule 14 applies to the whole workspace, with no exceptions: existing uses are converted in P0.2.
 - **Why:**
   - the Nomicon on unwinding into C ([FFI](https://doc.rust-lang.org/nomicon/ffi.html));
   - WASM panics abort ([wasm32](https://doc.rust-lang.org/rustc/platform-support/wasm32-unknown-unknown.html));
-  - f64's platform-dependent precision and HashMap's arbitrary order ([f64](https://doc.rust-lang.org/std/primitive.f64.html), [HashMap](https://doc.rust-lang.org/std/collections/struct.HashMap.html));
+  - platform-dependent float precision and HashMap's arbitrary order ([f64](https://doc.rust-lang.org/std/primitive.f64.html), [HashMap](https://doc.rust-lang.org/std/collections/struct.HashMap.html));
   - release doesn't check overflow ([profiles](https://doc.rust-lang.org/cargo/reference/profiles.html));
   - features are additive ([features](https://doc.rust-lang.org/cargo/reference/features.html));
   - C-NEWTYPE;
-  - dimforge's lesson on exposing a math library's types (forge `docs/research/dimforge.md`).
-- **Cost:** P0.1 and P0.2; the exceptions are named in plan §3.
+  - forge `docs/research/dimforge.md` on exposing a math library's types.
 - **Rule texts:**
   > ### 12. Nothing unwinds across a C boundary
   > Every `extern "C"` or UniFFI entry point runs its body in `catch_unwind` and returns an error; release keeps `panic = "unwind"`.
@@ -76,8 +70,8 @@ These are #40's edits 1 to 6, worded.
   > **Check:** each limit's test; the evaluator fuzz target under small limits (CI).
 
   > ### 14. Same input, same bits, everywhere
-  > Transcendental math only through the crate's portable math module (`libm`); no hash-map order reaches output (`IndexMap`, `BTreeMap`); no clock in a library.
-  > **Check:** `disallowed-methods` and `disallowed-types` in `rust/clippy.toml`; the conformance runs on macOS, Linux and WASM.
+  > No std transcendental math on `f64` or `f32`: SCAD code calls `sampo3d_csg::math`, other code calls `libm`. No hash-map order reaches output (`IndexMap`, `BTreeMap`); no clock in a library's `src/`.
+  > **Check:** `disallowed-methods` and `disallowed-types` in `rust/clippy.toml`; CI greps for `libm::` in the SCAD crates outside `sampo3d_csg::math`, and for `Instant` or `SystemTime` in the `src/` of `WASM_CRATES`; the conformance runs on macOS, Linux and WASM.
 
   > ### 15. Counts and indexes are checked
   > An integer made from input, or from a number, goes through a checked conversion; sizes multiply with `checked_*`.
@@ -85,123 +79,81 @@ These are #40's edits 1 to 6, worded.
 
   > ### 16. Features only add things
   > A Cargo feature never changes behavior or removes API; a switch for tests is a `--cfg` flag.
-  > **Check:** Review; `cargo hack check --each-feature` (CI) if 2.3 is adopted.
+  > **Check:** Review; `cargo hack check --each-feature` (CI).
 
   > ### 17. Named types at crate boundaries
   > A public geometry API takes `Point2`, `Point3`, `Size2`, `Size3` or `Affine3`, not a bare array or another library's type; kernel types stay inside `sampo3d-geometry`.
   > **Check:** Review.
 
-### 1.6 Turn on `unreachable_pub` and keep RUST-11 small (Alex)
+### 1.6 Turn on `unreachable_pub`, measured first
+**Accepted (Alex, 2026-12-19).**
 - **What:** RUST-11's check becomes `unreachable_pub = "deny"` ([rustc lints](https://doc.rust-lang.org/rustc/lints/listing/allowed-by-default.html)).
-- **Why:** #40 notes it would enforce "`pub(crate)` by default" mechanically.
-- **Cost:** P0.2 measures the noise first. If more than about 50 hits, it starts as `#![expect]` in each existing crate (1.1).
+- **Measured first:** P0.2 counts the hits. With more than about 50, the lint starts as a `#![expect]` per existing crate, under #40.
 
-### 1.7 Don't adopt the `restriction` group, or `arithmetic_side_effects`, yet (Alex)
-- **Why:** Clippy says never to enable `restriction` whole ([Clippy](https://doc.rust-lang.org/clippy/)). `arithmetic_side_effects` would flag float arithmetic, which is the SCAD crates' everyday work. Rule 15's casts catch the real hazard: an `f64` becoming a count.
-- **Cost:** none. Revisit at the W1 retro with the review counts.
+### 1.7 Keep the `restriction` group and `arithmetic_side_effects` off
+**Accepted (Alex, 2026-12-19).**
+- **Why:** Clippy says never to enable `restriction` whole ([Clippy](https://doc.rust-lang.org/clippy/)), and `arithmetic_side_effects` would flag float arithmetic everywhere. Rule 15's cast lints catch the real hazard.
+- **When:** revisit at the W1 retro.
 
 ## 2. Lints and CI
-### 2.1 `cargo-deny` for licenses and duplicates (Alex: licenses)
-- **What:** a `rust/deny.toml` whose allow-list is forge D-23's permissive licenses (MIT, Apache-2.0, BSD-2/3, ISC, Zlib, BSL-1.0, Unicode, MPL-2.0), plus `cargo deny check licenses bans` in `rust.yml`.
-- **Why:** the user's standing rule checks every dependency against D-23, and today that's review only. cargo-deny is MIT or Apache-2.0.
-- **Cost:** half a day; the first run may surface a license to confirm.
+### 2.1 `cargo-deny` for licenses and duplicates
+**Accepted (Alex, 2026-12-19).** In P0.2:
+- a `rust/deny.toml`, whose allow-list comes from reading forge D-23 itself;
+- `cargo deny check licenses bans` in `rust.yml`.
 
-### 2.2 Grammar-based differential testing against the oracle (manager)
-- **What:**
-  - a small generator of random, valid SCAD programs (expressions, comprehensions, ranges, `let`, recursion), written by us;
-  - its files go to the oracle weekly;
-  - their `ECHO` output joins `spec/scad/expectations/generated/`.
-- **Why:** the fixtures cover what we thought of; random programs find what we didn't, black box, within the clean room. That's the cheapest way to reach S4's 99% of BOSL2.
-- **Cost:** 1–2 days; oracle minutes weekly. After S1, or in W3 with a spare slot.
+cargo-deny is MIT or Apache-2.0.
 
-### 2.3 `cargo hack check --each-feature` (manager)
-- **What:** proves rule 16 for the crates that have features (`sampo3d-ffi`).
-- **Why:** feature unification hides a crate broken alone, as AD-9 says of builds.
-- **Cost:** a CI step; cargo-hack is MIT or Apache-2.0.
+### 2.2 Random programs, checked against the oracle
+**Later (manager):** after S1, as a backlog line in the plan's §7.
+- **What:** a small generator of random, valid SCAD programs, written by us, sent to the oracle weekly; their `ECHO` output joins `spec/scad/expectations/generated/`.
+- **Why:** it finds what the fixtures didn't think of, black box, within the clean room.
 
-### 2.4 Publish the conformance count on every PR (manager)
-- **What:** the runner writes "fixtures 43/46 → 45/46; corpus 6/6; probe lines 340/371 → 352/371" to the job summary.
-- **Why:** plan §7's refresh point, without anyone opening artifacts.
-- **Cost:** an hour.
+### 2.3 `cargo hack check --each-feature`
+**Accepted (manager):** in S1.13. It proves rule 16; cargo-hack is MIT or Apache-2.0.
 
-### 2.5 Run the spike as a third oracle while porting (manager)
-- **What:** keep `spike/scad-own` buildable, and diff its `ECHO` and measures against the new crates on the corpus, until S1.11 lands.
-- **Why:** a regression during the rework shows the same day, not at the exit.
-- **Cost:** a script and a CI-free local run per piece; drop it after W2.
+### 2.4 The conformance count in every PR's job summary
+**Accepted (manager):** in S1.3.
+
+### 2.5 The spike as a third oracle while porting
+**Declined (manager): the spike's counts become the runner's floor instead.** Once an area is ported, its pass count never drops below the spike's: 43/46 fixtures, 340/371 probe lines, 6/6 corpus files (plan §7 and §8).
 
 ## 3. Reviews
-### 3.1 Must-fixes name a rule or an AD (manager)
-- **What:** each numbered must-fix starts with its source: "RUST-6:", "AD-4:", "clean room:", or "taste:".
-- **Why:** the retro (plan §4) then counts by rule in minutes; "taste" findings that recur become rules.
-- **Cost:** none.
+### 3.1 Must-fixes name their source
+**Accepted (manager):** in plan §4. Each must-fix starts with "RUST-n:", "AD-n:", "clean room:" or "taste:", so the retro counts them by source.
 
-### 3.2 Pieces stay under about 600 changed lines (manager)
-- **What:** a piece bigger than that splits before review.
-- **Why:** reviews of long diffs miss more; the plan's pieces are sized to fit.
-- **Cost:** sometimes one more PR.
+### 3.2 Pieces under about 600 changed lines
+**Accepted (manager):** in plan §7.
 
-### 3.3 A design check before the three riskiest pieces (manager)
-- **What:** for S1.4 (the resolver), S1.5 (values and frames) and S1.6c (limits and the stack), the engineer posts a one-page sketch of types and invariants on the issue, and a reviewer answers before code starts.
-- **Why:** these three shape everything after them, and changing them later costs days.
-- **Cost:** about an hour each.
+### 3.3 A design sketch before the riskiest pieces
+**Accepted (manager):** in plan §4, and in the rows for S1.4, S1.5 and S1.6c. A one-page sketch of types and invariants, answered by a reviewer before code starts.
 
-### 3.4 A "Sources" section in the PR template (manager, with the kit owner)
-- **What:** `.github/pull_request_template.md` gains "Sources (clean room): manual pages, probes, fixtures, log rows".
-- **Why:** `docs/scad/clean-room.md` asks every SCAD PR for it; a template makes it hard to forget.
-- **Cost:** three lines. Check first whether the template is a kit file.
+### 3.4 A "Sources" section in the PR template
+**Declined (manager): Appendix A and the reviewer's checklist cover it.**
 
-## 4. The umbrella SCAD plan (all Alex)
-### 4.1 AD-6: wall time belongs to the host
-- **What:** AD-6's 20 s becomes "enforced by the host through cancellation".
-- **Why:** `std::time::Instant::now` panics on `wasm32-unknown-unknown`, so a library limit on time can't be portable.
-- **Cost:** a sentence.
-
-### 4.2 AD-6: depth is measured per platform
-- **What:** "depth 10,000" becomes "up to 10,000, the measured stack budget per platform"; plan §5.4.
-- **Why:** WASM's stack is fixed at link time.
-- **Cost:** a sentence; S1.6c measures it.
-
-### 4.3 §4: a known-differences file is the formal escape hatch
-- **What:** "identical `ECHO` lines" stays the bar. Every accepted difference (`version()`, last-bit math, unprobed `rands` seeds) lives in one reviewed file whose stale entries fail.
-- **Why:** without it, "identical" quietly becomes "mostly"; with it, every exception is visible.
-- **Cost:** none; plan §8 builds it.
-
-### 4.4 S1's exit: put a number on "fuzzed with no panic"
-- **What:** at least an hour of `scad_parse` in total with no crash, two minutes on every PR, ten weekly; and the same for `scad_eval` under small limits.
-- **Why:** "fuzzed" without a number can't fail.
-- **Cost:** CI minutes.
-
-### 4.5 Decision 7: bundle Liberation Sans only, until a file needs the others
-- **What:** ship Sans (regular and bold) first; Serif and Mono at S4, when a corpus file uses them.
-- **Why:** each font family adds app size for every user (forge D-38 keeps the app sellable and lean); S1 and the first slice need Sans only.
-- **Cost:** none now; a font list to extend later.
-
-### 4.6 AD-2: the resolver lives in the syntax crate
-The plan's question 1; listed here so the umbrella plan's text follows.
+## 4. The umbrella SCAD plan
+**All accepted (Alex, 2026-12-19),** carried to forge by [forge#265](https://github.com/h3ckman/forge/issues/265), in a forge session:
+- **4.1 AD-6:** the 20 s wall time is enforced by the host, through cancellation, since `std::time::Instant::now` panics on `wasm32-unknown-unknown`.
+- **4.2 AD-6:** depth becomes "up to 10,000, the measured stack budget per platform", since WASM's stack is fixed at link time.
+- **4.3 §4:** "identical `ECHO` lines" stays the bar. Accepted differences live in one reviewed file whose stale entries fail.
+- **4.4 S1's exit:** at least an hour of `scad_parse` in total with no crash, two minutes on every PR and ten weekly; the same for `scad_eval` under small limits.
+- **4.5 Decision 7:** Liberation Sans (regular and bold) first; Serif and Mono at S4, when a file needs them.
+- **4.6 AD-2:** the resolver, the include graph and the symbol index live in the syntax crate. With it, AD-3's Rust signatures take a `SourceSet` and its `Resolved`.
 
 ## 5. The generators work
-### 5.1 Turn round the dependency between geometry and generators (generators manager, director reviews)
-- **What:** `sampo3d-geometry` depends on `sampo3d-generators` (`rust/crates/sampo3d-geometry/Cargo.toml`, line 14), for `BuildError` and the `Context`'s cancel flag (`src/lib.rs`, lines 12–15). Move `CancelFlag` and the error conversion down: into geometry, or into a tiny `sampo3d-cancel`. Then generators depend on geometry, not the reverse.
-- **Why:**
-  - today every SCAD crate pulls in the generators' manifests, serde and settings through `sampo3d-csg`;
-  - layers should point down (rust-analyzer's architecture; matklad on workspaces).
-- **Cost:** half a day to a day. Paths change inside Rust only, with no Swift or FFI change. Best before S1.8.
+### 5.1 Geometry stops depending on generators
+**Accepted (manager):** as Step 0's P0.4, which also takes #40's `error.rs` move, so those files have one writer.
+- `CancelFlag` moves into `sampo3d-geometry`, and `sampo3d-generators` re-exports it, so the generators' public API, the FFI and Swift don't change.
+- The generators implement the conversion from `GeometryError`.
+- **Why:** layers point down (rust-analyzer's architecture; matklad on workspaces), and the SCAD crates stop pulling in the generators' manifests and serde.
 
-### 5.2 Keep the SCAD path off the 96-gon defaults (manager)
-- **What:** `sampo3d-csg` calls only the geometry functions that take a fragment count. A test builds every `Node` kind with `$fn = 7` and checks the vertex counts.
-- **Why:** S0's geometry spec forbids `DEFAULT_SEGMENTS` on the SCAD path. One forgotten call would pass every volume tolerance at fine counts and fail only at coarse ones.
-- **Cost:** a test.
+### 5.2 Keep the SCAD path off the 96-gon defaults
+**Accepted (manager):** in S1.11's acceptance. Every node kind built with `$fn = 7` gives the expected vertex counts.
 
 ## 6. Working setup
-### 6.1 Let architects read other repos through git (Alex: settings)
+### 6.1 Architects read other repos through git
+**Accepted (Alex, 2026-12-19):** a kit change, routed through the parent.
 - **What:** allow read-only `git -C <path> show`, `ls-tree` and `log -p` in the architect guard.
-- **Why:**
-  - this plan read forge's plan, support matrix, research and D-69 through a web summary, because the guard refused `git show` there (plan §13);
-  - forge's main checkout was also behind `origin/main`;
-  - a summary can drop numbers.
-- **Cost:** a guard edit, which is Alex's.
+- **Why:** this plan read forge through a web summary because the guard refused `git show` there.
 
-### 6.2 One tracking issue for S1 (manager)
-- **What:** open a sampo-3d issue "SCAD S1: engine core" under forge-ios#375 with `track.py`, and point the plan, the pieces and the retros at it.
-- **Why:** #38 is also cited as the one-XCFramework issue (VK-14), and S1 is several weeks of work with its own retros.
-- **Cost:** minutes.
+### 6.2 One tracking issue for S1
+**Accepted (manager):** done as [#44](https://github.com/h3ckman/sampo-3d/issues/44).
