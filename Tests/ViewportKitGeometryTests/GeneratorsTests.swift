@@ -135,7 +135,7 @@ import ViewportKitFormats
     }
 
     @Test func buildsANameKeychainWithItsDefaults() async throws {
-        #expect(Generators.check("text-keychain").isEmpty)
+        #expect(await Generators.check("text-keychain").isEmpty)
         let result = try await Generators.build("text-keychain")
         #expect(result.parts.count == 1)
         let part = try #require(result.parts.first)
@@ -146,7 +146,7 @@ import ViewportKitFormats
 
     @Test func buildsANamePlateThatFollowsTheLetters() async throws {
         let values: GeneratorValues = ["text": "Mia", "shape": "follow_letters"]
-        #expect(Generators.check("name-plate", values: values).filter(\.isError).isEmpty)
+        #expect(await Generators.check("name-plate", values: values).filter(\.isError).isEmpty)
         let result = try await Generators.build("name-plate", values: values)
         #expect(!result.parts.isEmpty)
         for part in result.parts {
@@ -154,6 +154,26 @@ import ViewportKitFormats
             #expect(part.stats.volume > 0, "\(part.id)")
         }
         #expect(result.values["text"] == "Mia" && result.values["shape"] == "follow_letters")
+    }
+
+    @Test func checksOnTheBuildThreads() async {
+        // The async check answers as the synchronous one does, from the main actor too.
+        let values: GeneratorValues = ["text": "Thingforge Workshop", "shape": "follow_letters"]
+        // From async code, the synchronous one is reached only through a synchronous closure.
+        let checkHere: () -> [GeneratorFinding] = { Generators.check("name-plate", values: values) }
+        let synchronous = checkHere()
+        let fromMain = await MainActor.run { Task { await Generators.check("name-plate", values: values) } }.value
+        #expect(fromMain == synchronous)
+        #expect(await Generators.check("core-selftest", values: ["size": 2]).map(\.key) == ["values.below_minimum"])
+        #expect(await Generators.check("no-such-generator").map(\.key) == ["generator.unknown"])
+        // Many at once all answer.
+        let all = await withTaskGroup(of: [GeneratorFinding].self) { group in
+            for size in stride(from: 1.0, through: 40.0, by: 1.0) {
+                group.addTask { await Generators.check("core-selftest", values: ["size": .number(size)]) }
+            }
+            return await group.reduce(into: [[GeneratorFinding]]()) { $0.append($1) }
+        }
+        #expect(all.count == 40)
     }
 
     @Test func checksAnUnknownGenerator() {
@@ -171,6 +191,78 @@ import ViewportKitFormats
         #expect(low.first?.settings == ["size"])
         #expect(Generators.check("core-selftest", values: ["colour": "red"]).map(\.key) == ["values.unknown_setting"])
         #expect(Generators.check("core-selftest", values: ["size": .number(.nan)]).map(\.key) == ["values.not_json"])
+    }
+}
+
+/// The text generators' conformance vectors (forge D-61), the same files the Rust core's
+/// `tests/vectors.rs` checks, built here through the Swift API on this platform (macOS, or an
+/// iOS Simulator in CI): each case's volume, bounds and piece count, within the file's
+/// tolerances (volume relative, bounds in millimeters). They're read from the package
+/// directory by path, as the fonts' files are above, so the Rust and Swift tests share one copy.
+@Suite struct GeneratorVectors {
+    static let folder = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().appending(path: "rust/crates/viewportkit-catalog/tests/vectors")
+
+    struct File: Decodable {
+        struct Tolerance: Decodable { var volume: Double; var bounds: Double }
+        struct Case: Decodable {
+            struct Expected: Decodable {
+                struct Bounds: Decodable { var min: [Double]; var max: [Double] }
+                var volume: Double
+                var bounds: Bounds
+                var pieces: Int
+            }
+            var id: String
+            var values: GeneratorValues
+            var expected: Expected
+        }
+        var generator: String
+        var tolerance: Tolerance
+        var cases: [Case]
+    }
+
+    static func files() throws -> [File] {
+        let urls = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "json" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+        return try urls.map { try JSONDecoder().decode(File.self, from: Data(contentsOf: $0)) }
+    }
+
+    @Test func everyCaseHoldsOnThisPlatform() async throws {
+        let files = try Self.files()
+        #expect(Set(files.map(\.generator)) == ["text-keychain", "name-plate"])
+        var worstVolume = 0.0, worstBounds = 0.0, worstBoundsRelative = 0.0
+        for file in files {
+            #expect(!file.cases.isEmpty, "\(file.generator)")
+            for test in file.cases {
+                let name = "\(file.generator)/\(test.id)"
+                let result = try await Generators.build(file.generator, values: test.values)
+                // The whole build, as the core measures it: volumes and pieces summed, one box.
+                let volume = result.parts.map(\.stats.volume).reduce(0, +)
+                let pieces = result.parts.map(\.stats.pieceCount).reduce(0, +)
+                let boxes = result.parts.compactMap(\.stats.bounds)
+                let low = boxes.map(\.min).reduce(SIMD3(repeating: .infinity)) { pointwiseMin($0, $1) }
+                let high = boxes.map(\.max).reduce(SIMD3(repeating: -.infinity)) { pointwiseMax($0, $1) }
+                let e = test.expected
+                let volumeDifference = abs(volume - e.volume) / e.volume
+                worstVolume = max(worstVolume, volumeDifference)
+                #expect(volumeDifference <= file.tolerance.volume, "\(name): volume \(volume), expected \(e.volume)")
+                #expect(pieces == e.pieces, "\(name): \(pieces) pieces, expected \(e.pieces)")
+                #expect(!boxes.isEmpty, "\(name)")
+                for (got, expected, end) in [(low, e.bounds.min, "min"), (high, e.bounds.max, "max")] {
+                    for axis in 0..<3 {
+                        let difference = abs(Double(got[axis]) - expected[axis])
+                        worstBounds = max(worstBounds, difference)
+                        if expected[axis] != 0 {
+                            worstBoundsRelative = max(worstBoundsRelative, difference / abs(expected[axis]))
+                        }
+                        #expect(difference <= file.tolerance.bounds,
+                                "\(name): bounds.\(end)[\(axis)] \(got[axis]), expected \(expected[axis])")
+                    }
+                }
+            }
+        }
+        print("VECTORS worst volume difference \(worstVolume) (relative), bounds \(worstBounds) mm"
+              + " (\(worstBoundsRelative) relative)")
     }
 }
 
@@ -208,7 +300,7 @@ import ViewportKitFormats
 
         // A keychain in the new font builds.
         let values: GeneratorValues = ["text": "Mia", "font": .string(id)]
-        #expect(Generators.check("text-keychain", values: values).filter(\.isError).isEmpty)
+        #expect(await Generators.check("text-keychain", values: values).filter(\.isError).isEmpty)
         let result = try await Generators.build("text-keychain", values: values)
         let part = try #require(result.parts.first)
         #expect(part.stats.isWatertight)

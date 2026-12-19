@@ -72,9 +72,10 @@ final class ViewingModelsUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 10), "\(name) is listed")
 
         row.tap()
-        // The clock starts once tap() returns: the time measures the app opening the model, not
-        // XCUITest's own tap-and-wait-for-idle overhead, which varies with the runner. The
-        // in-app benchmark (testSmallFilesOnScreenWithinASecond) checks the speed too.
+        // The clock starts once tap() returns (Alex, 2026-12-18): the time measures the app
+        // opening the model, not XCUITest's own tap-and-wait-for-idle overhead, which varies
+        // with the runner. The in-app benchmark (testSmallFilesOnScreenWithinASecond) checks the
+        // speed too.
         let start = Date()
         let view = app.descendants(matching: .any).matching(NSPredicate(format: "label == '3D View'")).firstMatch
         XCTAssertTrue(view.waitForExistence(timeout: timeout), "\(name)'s 3D view appears")

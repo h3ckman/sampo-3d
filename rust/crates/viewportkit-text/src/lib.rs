@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-//! Text for the generators: fonts, shaping, and glyph outlines as 2D shapes in millimetres.
+//! Text for the generators: fonts, shaping, and glyph outlines as 2D shapes in millimeters.
 //!
 //! - **Fonts:** a [`FontTable`] starts with the bundled fonts (the default `bundled-fonts`
 //!   feature compiles them in, so every platform draws the same bytes) and takes more with
@@ -7,7 +7,7 @@
 //!   a saved model records.
 //! - **Layout:** [`FontTable::layout`] shapes with rustybuzz (the Rust port of HarfBuzz:
 //!   kerning, ligatures, joining forms, right-to-left) and draws the glyphs with ttf-parser,
-//!   flattening curves to [`CHORD_ERROR_MM`]. Size is the cap height in millimetres.
+//!   flattening curves to [`CHORD_ERROR_MM`]. Size is the cap height in millimeters.
 //! - **Shapes:** [`TextOutline::to_shape`] fills the contours with the non-zero rule, unions the
 //!   glyphs and welds gaps under [`WELD_GAP_MM`]; [`thin_strokes`] finds what's too thin to
 //!   print.

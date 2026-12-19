@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //! The geometry every generator builds with: [`Solid`]s in 3D, [`Shape`]s in 2D.
 //!
-//! Millimetres, Z up, `f64` throughout; out comes a [`viewportkit_mesh::Mesh`]. Underneath is
+//! Millimeters, Z up, `f64` throughout; out comes a [`viewportkit_mesh::Mesh`]. Underneath is
 //! Manifold in pure Rust (our fork of `manifold-rust`, Apache-2.0), so every solid is closed and
 //! manifold. Nothing here names a kernel type: a move to another kernel touches this crate only.
 //!

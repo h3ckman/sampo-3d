@@ -12,7 +12,7 @@ as JSON and a new generator never changes this API.
 
 ```swift
 let manifests = Generators.all
-let findings = Generators.check("spacer", values: ["height": 10])
+let findings = await Generators.check("spacer", values: ["height": 10])
 let result = try await Generators.build("spacer", values: ["height": 10],
                                         context: GeneratorContext(printer: .init(nozzle: 0.4)))
 for part in result.parts {

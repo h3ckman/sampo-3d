@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-//! Shaping text and turning its glyphs into flattened contours in millimetres.
+//! Shaping text and turning its glyphs into flattened contours in millimeters.
 
 use std::ops::Range;
 
@@ -9,16 +9,16 @@ use viewportkit_geometry::Rect;
 
 use crate::{FontTable, TextError};
 
-/// The furthest a flattened curve strays from the true curve, in millimetres.
+/// The furthest a flattened curve strays from the true curve, in millimeters.
 pub const CHORD_ERROR_MM: f64 = 0.02;
 
 /// The most segments one curve is cut into, whatever its size.
 const MAX_SEGMENTS_PER_CURVE: usize = 4096;
 
-/// The largest cap height a layout takes, in millimetres.
+/// The largest cap height a layout takes, in millimeters.
 pub const MAX_CAP_HEIGHT_MM: f64 = 10_000.0;
 
-/// The smallest cap height a layout takes, in millimetres: below it no printer draws a letter,
+/// The smallest cap height a layout takes, in millimeters: below it no printer draws a letter,
 /// and the flattening tolerance would be most of a glyph.
 pub const MIN_CAP_HEIGHT_MM: f64 = 0.5;
 
@@ -28,7 +28,7 @@ pub enum Align {
     /// Lines start at X = 0.
     #[default]
     Left,
-    /// Lines are centred on X = 0.
+    /// Lines are centered on X = 0.
     Center,
     /// Lines end at X = 0.
     Right,
@@ -49,7 +49,7 @@ pub enum Direction {
 /// How [`FontTable::layout`] sets text.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LayoutOptions {
-    /// The height of a capital letter above the baseline, in millimetres: the top of the font's
+    /// The height of a capital letter above the baseline, in millimeters: the top of the font's
     /// 'H' (or its OS/2 cap height where it has no 'H').
     pub cap_height: f64,
     /// How lines line up with each other.
@@ -57,7 +57,7 @@ pub struct LayoutOptions {
     /// Baseline to baseline, as a multiple of the font's own line height (ascender − descender
     /// + line gap); 1 is the font's spacing.
     pub line_spacing: f64,
-    /// Millimetres added between letters (after each cluster but the line's last); negative
+    /// Millimeters added between letters (after each cluster but the line's last); negative
     /// tightens.
     pub letter_spacing: f64,
     /// The font's kerning (its `kern` feature); off sets letters by their advances alone.
@@ -90,11 +90,11 @@ pub struct GlyphOutline {
     pub line: usize,
     /// The glyph in the font.
     pub glyph_id: u16,
-    /// The pen position it's drawn from, on its line's baseline, in millimetres.
+    /// The pen position it's drawn from, on its line's baseline, in millimeters.
     pub origin: [f64; 2],
-    /// How far the pen moves after it, in millimetres (letter spacing not included).
+    /// How far the pen moves after it, in millimeters (letter spacing not included).
     pub advance: f64,
-    /// Closed contours in millimetres, the last point not repeating the first, filled with the
+    /// Closed contours in millimeters, the last point not repeating the first, filled with the
     /// non-zero rule. Empty for a space.
     pub contours: Vec<Vec<[f64; 2]>>,
     /// The box around its contours; `None` for a glyph with none.
@@ -104,11 +104,11 @@ pub struct GlyphOutline {
 /// One line of laid-out text.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Line {
-    /// The baseline's Y in millimetres: 0 for the first line, below it for the next.
+    /// The baseline's Y in millimeters: 0 for the first line, below it for the next.
     pub baseline: f64,
-    /// Where the line's advance starts, in millimetres (0 for left-aligned text).
+    /// Where the line's advance starts, in millimeters (0 for left-aligned text).
     pub left: f64,
-    /// The line's advance width in millimetres, letter spacing included.
+    /// The line's advance width in millimeters, letter spacing included.
     pub advance: f64,
     /// The characters of the text it holds (indices in characters).
     pub characters: Range<usize>,
@@ -116,15 +116,15 @@ pub struct Line {
     pub glyphs: Range<usize>,
 }
 
-/// Text laid out as glyph contours in millimetres: X to the right, Y up, the first line's
+/// Text laid out as glyph contours in millimeters: X to the right, Y up, the first line's
 /// baseline at Y = 0.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TextOutline {
     /// The font it was set in.
     pub font_id: String,
-    /// The cap height it was set at, in millimetres.
+    /// The cap height it was set at, in millimeters.
     pub cap_height: f64,
-    /// Millimetres per font unit.
+    /// Millimeters per font unit.
     pub scale: f64,
     /// Every glyph in visual order, line by line.
     pub glyphs: Vec<GlyphOutline>,
@@ -152,14 +152,14 @@ impl TextOutline {
             })
     }
 
-    /// The widest line's advance, in millimetres.
+    /// The widest line's advance, in millimeters.
     pub fn advance(&self) -> f64 {
         self.lines.iter().map(|l| l.advance).fold(0.0, f64::max)
     }
 }
 
 impl FontTable {
-    /// Shapes `text` in the font `font_id` and returns its glyphs as contours in millimetres.
+    /// Shapes `text` in the font `font_id` and returns its glyphs as contours in millimeters.
     ///
     /// Each line (split at `\n`) is shaped on its own, with kerning, ligatures and the font's
     /// joining forms, in the direction the options give. Curves are flattened to

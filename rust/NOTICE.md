@@ -1,8 +1,8 @@
 # Third-party notices: the Rust library
 
-ViewportKit's one native library (`viewportkit-ffi`, shipped as `ViewportKitFFI.xcframework`, VK-14) links the crates in both tables below. The readers (`viewportkit-formats-ffi`) link these crates, all under permissive licences (checked against forge D-23). Regenerate with `cargo tree -p viewportkit-formats-ffi -e normal --prefix none --format '{p} {l}'`.
+ViewportKit's one native library (`viewportkit-ffi`, shipped as `ViewportKitFFI.xcframework`, VK-14) links the crates in both tables below. The readers (`viewportkit-formats-ffi`) link these crates, all under permissive licenses (checked against forge D-23). Regenerate with `cargo tree -p viewportkit-formats-ffi -e normal --prefix none --format '{p} {l}'`.
 
-| Crate | Licence |
+| Crate | License |
 |---|---|
 | adler2 v2.0.1 | 0BSD OR MIT OR Apache-2.0 |
 | anyhow v1.0.105 | MIT OR Apache-2.0 |
@@ -63,7 +63,7 @@ ViewportKit's one native library (`viewportkit-ffi`, shipped as `ViewportKitFFI.
 
 `viewportkit-render` (in `ViewportKitFFI.xcframework`) links these crates for iOS, all permissive (checked against forge D-23; Unicode-3.0 only through a build-time proc-macro). Regenerate with `cargo tree -p viewportkit-render -e normal --prefix none --format '{p} {l}' --target aarch64-apple-ios`.
 
-| Crate | Licence |
+| Crate | License |
 |---|---|
 | arrayvec v0.7.9 | MIT OR Apache-2.0 |
 | bit-set v0.8.0 | Apache-2.0 OR MIT |
@@ -135,7 +135,7 @@ The G-code layer (`viewportkit-render`'s `layers::gcode`) adds no crates. It cam
 
 `viewportkit-mesh` and `viewportkit-generators` (the mesh type and the generator framework) link these crates, all permissive (checked against forge D-23; Unicode-3.0 and the proc-macro crates only at build time, through `viewportkit-generators-derive` and `serde_derive`). They add no crate the readers don't already list. Regenerate with `cargo tree -p viewportkit-generators -e normal,build --prefix none --format '{p} {l}'`.
 
-| Crate | Licence |
+| Crate | License |
 |---|---|
 | itoa v1.0.19 | MIT OR Apache-2.0 |
 | memchr v2.8.4 | Unlicense OR MIT |
@@ -156,7 +156,7 @@ The generators' manifests are built by our own derive rather than schemars, whic
 
 `viewportkit-geometry` (solids and 2D shapes for the generators) adds Manifold in pure Rust, from our fork [`h3ckman/manifold-rust`](https://github.com/h3ckman/manifold-rust) pinned by commit (`8eb0202b0d3223aa89f170e5475b657335139ec9`, version 0.19.9), and the crates it brings, all permissive (checked against forge D-23; `rustversion` only at build time, as a proc-macro). It contains no C++ Manifold code: the fork's `cpp-reference` submodule is fetched with it but never built. The crates below are the ones the geometry core above doesn't already list. Regenerate with `cargo tree -p viewportkit-geometry -e normal --prefix none --format '{p} {l}'`.
 
-| Crate | Licence |
+| Crate | License |
 |---|---|
 | cfg-if v1.0.5 | MIT OR Apache-2.0 |
 | clipper2-rust v2.0.4 | BSL-1.0 |
@@ -174,7 +174,7 @@ The generators' manifests are built by our own derive rather than schemars, whic
 
 `viewportkit-text` (fonts, shaping and glyph outlines for the generators) adds rustybuzz, the Rust port of HarfBuzz's shaping (MIT; not HarfBuzz's C library), ttf-parser, which rustybuzz re-exports and the crate draws outlines with, and RustCrypto's `sha2` for a font's SHA-256, with the crates they bring, all permissive (checked against forge D-23; `version_check` only at build time). The crates below are the ones the geometry core and geometry above don't already list. Regenerate with `cargo tree -p viewportkit-text -e normal,build --prefix none --format '{p} {l}'`.
 
-| Crate | Licence |
+| Crate | License |
 |---|---|
 | bitflags v2.13.2 | MIT OR Apache-2.0 |
 | block-buffer v0.10.4 | MIT OR Apache-2.0 |
@@ -200,4 +200,4 @@ The generators' manifests are built by our own derive rather than schemars, whic
 
 ### Fonts
 
-With its default `bundled-fonts` feature, `viewportkit-text` compiles in 19 font files from `third_party/fonts/`: 17 under the SIL Open Font License 1.1 and Roboto Slab and Yellowtail under Apache-2.0, each with its licence file beside it. [`third_party/fonts/README.md`](../third_party/fonts/README.md) lists their sources, the subsetting, the Reserved Font Names and each file's SHA-256.
+With its default `bundled-fonts` feature, `viewportkit-text` compiles in 19 font files from `third_party/fonts/`: 17 under the SIL Open Font License 1.1 and Roboto Slab and Yellowtail under Apache-2.0, each with its license file beside it. [`third_party/fonts/README.md`](../third_party/fonts/README.md) lists their sources, the subsetting, the Reserved Font Names and each file's SHA-256.

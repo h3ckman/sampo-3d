@@ -710,7 +710,7 @@ public struct BuiltPart {
      */
     public var id: String
     /**
-     * x, y, z per position, millimetres, Z up.
+     * x, y, z per position, millimeters, Z up.
      */
     public var positions: [Float]
     /**
@@ -726,7 +726,7 @@ public struct BuiltPart {
          * One of the manifest's `outputs`.
          */id: String, 
         /**
-         * x, y, z per position, millimetres, Z up.
+         * x, y, z per position, millimeters, Z up.
          */positions: [Float], 
         /**
          * Three per triangle, counter-clockwise seen from outside.
@@ -902,7 +902,7 @@ public func FfiConverterTypeBuiltParts_lower(_ value: BuiltParts) -> RustBuffer 
 
 
 /**
- * An axis-aligned box in millimetres: x, y and z each.
+ * An axis-aligned box in millimeters: x, y and z each.
  */
 public struct PartBounds {
     public var min: [Float]
@@ -979,11 +979,11 @@ public func FfiConverterTypePartBounds_lower(_ value: PartBounds) -> RustBuffer 
  */
 public struct PartStats {
     /**
-     * Cubic millimetres.
+     * Cubic millimeters.
      */
     public var volume: Double
     /**
-     * Square millimetres.
+     * Square millimeters.
      */
     public var area: Double
     /**
@@ -1004,10 +1004,10 @@ public struct PartStats {
     // declare one manually.
     public init(
         /**
-         * Cubic millimetres.
+         * Cubic millimeters.
          */volume: Double, 
         /**
-         * Square millimetres.
+         * Square millimeters.
          */area: Double, 
         /**
          * `None` for a part without positions.

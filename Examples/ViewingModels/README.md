@@ -5,7 +5,7 @@ and share it as a USDZ for AR Quick Look or as a picture.
 
 ## Overview
 
-The sample lists two bundled models (a 3MF with components and a colour, and a glTF binary) and
+The sample lists two bundled models (a 3MF with components and a color, and a glTF binary) and
 any file you open from the Files app: STL, OBJ, PLY, 3MF, glTF or GLB, and USD or USDZ. Choosing
 one reads it off the main thread with `ViewportMesh(contentsOf:)` and places it on a 235 mm
 plate in a `ModelSceneView`.
@@ -46,7 +46,7 @@ the toolbar step through them.
 ## Share
 
 The Share button shares `scene.export(named:)`, a `ModelExport`: a copy of the objects as placed
-that becomes a USDZ in metres with Y up, which AR Quick Look shows at its real size, or a
+that becomes a USDZ in meters with Y up, which AR Quick Look shows at its real size, or a
 1024-pixel PNG drawn on the CPU. Both are made off the main actor, only when someone shares:
 their cost grows with the model, and on the main actor they would freeze the screen.
 

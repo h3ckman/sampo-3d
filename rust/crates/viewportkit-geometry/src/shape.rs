@@ -74,7 +74,7 @@ impl Rect {
     }
 }
 
-/// A 2D region in millimetres in the XY plane: outer contours counter-clockwise, holes
+/// A 2D region in millimeters in the XY plane: outer contours counter-clockwise, holes
 /// clockwise, never self-intersecting.
 ///
 /// Every operation returns a new shape and none panics. A bad input (a non-finite number, a
@@ -111,7 +111,7 @@ impl Shape {
         Shape::rect(size, false, "rectangle.size")
     }
 
-    /// A `size[0]` × `size[1]` rectangle centred on the origin.
+    /// A `size[0]` × `size[1]` rectangle centered on the origin.
     pub fn rectangle_centered(size: [f64; 2]) -> Shape {
         Shape::rect(size, true, "rectangle.size")
     }
@@ -248,7 +248,7 @@ impl Shape {
         }
     }
 
-    /// Square millimetres.
+    /// Square millimeters.
     pub fn area(&self) -> f64 {
         self.section.area()
     }
@@ -320,7 +320,7 @@ impl Shape {
         Shape::from_section(CrossSection::batch_boolean(&sections, OpType::Add))
     }
 
-    /// The shape moved by `offset`, in millimetres.
+    /// The shape moved by `offset`, in millimeters.
     pub fn translate(&self, offset: [f64; 2]) -> Shape {
         if self.error.is_some() {
             return self.clone();
@@ -378,7 +378,7 @@ impl Shape {
         self.map(|s| s.mirror(Vec2::new(normal[0], normal[1])))
     }
 
-    /// Grows the region by `delta` millimetres (shrinks it when negative), filling corners as
+    /// Grows the region by `delta` millimeters (shrinks it when negative), filling corners as
     /// `join` says. Round joins use arcs of a [`DEFAULT_SEGMENTS`]-gon.
     pub fn offset(&self, delta: f64, join: Join) -> Shape {
         if self.error.is_some() {

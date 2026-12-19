@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 [package]
 name = "viewportkit-text"
-description = "Text for the generators: a font table with the bundled fonts, shaping, and outlines in millimetres as 2D shapes"
+description = "Text for the generators: a font table with the bundled fonts, shaping, and outlines in millimeters as 2D shapes"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

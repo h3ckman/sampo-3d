@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-//! Reads common 3D files into one mesh type, in millimetres with Z up.
+//! Reads common 3D files into one mesh type, in millimeters with Z up.
 //!
-//! Printing formats (STL, OBJ, PLY, 3MF) are millimetres and Z up unless the file says
-//! otherwise (3MF's `unit`); glTF is metres and Y up. [`ReadOptions`] overrides either and sets
+//! Printing formats (STL, OBJ, PLY, 3MF) are millimeters and Z up unless the file says
+//! otherwise (3MF's `unit`); glTF is meters and Y up. [`ReadOptions`] overrides either and sets
 //! a triangle budget so a huge file fails before memory is spent. The readers only turn bytes
 //! into a mesh: choosing files is the platform's job, and files a format refers to (an OBJ's
 //! MTL library, a glTF's buffers) come through a [`Resources`] callback.
 //!
-//! The behaviour is ViewportKit's spec (`docs/spec.md`, "Formats"); the fixtures and expected
+//! The behavior is ViewportKit's spec (`docs/spec.md`, "Formats"); the fixtures and expected
 //! values in `spec/formats` are the conformance suite every implementation passes.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
@@ -52,13 +52,13 @@ impl Format {
 /// A length unit, as files state them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Unit {
-    /// Micrometres.
+    /// Micrometers.
     Micrometers,
-    /// Millimetres.
+    /// Millimeters.
     Millimeters,
-    /// Centimetres.
+    /// Centimeters.
     Centimeters,
-    /// Metres.
+    /// Meters.
     Meters,
     /// Inches.
     Inches,
@@ -67,7 +67,7 @@ pub enum Unit {
 }
 
 impl Unit {
-    /// Millimetres per unit.
+    /// Millimeters per unit.
     pub fn millimeters(self) -> f32 {
         match self {
             Unit::Micrometers => 0.001,
@@ -115,15 +115,15 @@ impl Default for ReadOptions {
 pub struct Part {
     /// The part's name in the file, when it has one.
     pub name: Option<String>,
-    /// Millimetres, Z up.
+    /// Millimeters, Z up.
     pub positions: Vec<[f32; 3]>,
     /// One unit normal per position, when the file has them.
     pub normals: Option<Vec<[f32; 3]>>,
-    /// One linear RGBA colour per position, when the file has them.
+    /// One linear RGBA color per position, when the file has them.
     pub colors: Option<Vec<[f32; 4]>>,
     /// Three indices per triangle, counter-clockwise seen from outside.
     pub indices: Vec<u32>,
-    /// The part's linear RGBA colour from its material.
+    /// The part's linear RGBA color from its material.
     pub color: Option<[f32; 4]>,
 }
 
@@ -139,7 +139,7 @@ impl Part {
 pub struct Mesh {
     /// The parts, in the file's order.
     pub parts: Vec<Part>,
-    /// The unit the file was written in (values are converted to millimetres).
+    /// The unit the file was written in (values are converted to millimeters).
     pub source_unit: Unit,
     /// The format the mesh was read from.
     pub format: Format,

@@ -37,7 +37,7 @@ public struct GeneratorFont: Hashable, Sendable, Identifiable, Codable {
     public var needsBigSizes: Bool
     /// Compiled into the core, rather than registered by the app.
     public var isBundled: Bool
-    /// The SPDX id of a bundled font's licence, such as `OFL-1.1`; `nil` for a registered one.
+    /// The SPDX id of a bundled font's license, such as `OFL-1.1`; `nil` for a registered one.
     public var license: String?
     /// SHA-256 of the font file, lower-case hex: a saved model records it with the id.
     public var sha256: String

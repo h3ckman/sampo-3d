@@ -16,7 +16,7 @@
 //! - `text.missing_glyphs` (error, `font`, `characters`): the font can't draw these characters.
 //! - `text.empty` (error): the text draws nothing (spaces, controls or zero-width characters).
 //! - `text.thin_strokes` (warning, `min_stroke`, `clusters`, `characters`): strokes thinner than
-//!   [`min_stroke`] millimetres, in the glyphs at these character indices.
+//!   [`min_stroke`] millimeters, in the glyphs at these character indices.
 //! - `text.bad_font_id` and `text.invalid_font`: [`register_font`] refused a font.
 //!
 //! A generator's own keys start with its id, such as `name-plate.cut_too_deep`.

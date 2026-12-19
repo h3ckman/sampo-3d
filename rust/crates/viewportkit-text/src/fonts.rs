@@ -46,7 +46,7 @@ pub struct FontInfo {
     pub needs_big_sizes: bool,
     /// Compiled in, rather than registered by the host.
     pub bundled: bool,
-    /// The SPDX id of a bundled font's licence (`OFL-1.1`, `Apache-2.0`); `None` for a registered
+    /// The SPDX id of a bundled font's license (`OFL-1.1`, `Apache-2.0`); `None` for a registered
     /// one.
     pub license: Option<String>,
     /// SHA-256 of the font file, lower-case hex: a saved model records it with the id.

@@ -46,7 +46,7 @@ impl ContextKey {
     }
 }
 
-/// The printer's build volume in millimetres.
+/// The printer's build volume in millimeters.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Bed {
     pub width: f64,
@@ -59,11 +59,11 @@ pub struct Bed {
 #[serde(default)]
 pub struct Printer {
     pub bed: Option<Bed>,
-    /// Nozzle diameter, millimetres.
+    /// Nozzle diameter, millimeters.
     pub nozzle: Option<f64>,
-    /// The clearance the person's fit test found, millimetres.
+    /// The clearance the person's fit test found, millimeters.
     pub fit_clearance: Option<f64>,
-    /// Millimetres.
+    /// Millimeters.
     pub layer_height: Option<f64>,
 }
 

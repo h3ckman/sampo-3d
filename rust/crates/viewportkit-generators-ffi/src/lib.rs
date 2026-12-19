@@ -77,7 +77,7 @@ impl CancelHandle {
     }
 }
 
-/// An axis-aligned box in millimetres: x, y and z each.
+/// An axis-aligned box in millimeters: x, y and z each.
 #[derive(uniffi::Record, Clone, Debug, PartialEq)]
 pub struct PartBounds {
     pub min: Vec<f32>,
@@ -87,9 +87,9 @@ pub struct PartBounds {
 /// A part's measures.
 #[derive(uniffi::Record, Clone, Debug, PartialEq)]
 pub struct PartStats {
-    /// Cubic millimetres.
+    /// Cubic millimeters.
     pub volume: f64,
-    /// Square millimetres.
+    /// Square millimeters.
     pub area: f64,
     /// `None` for a part without positions.
     pub bounds: Option<PartBounds>,
@@ -105,7 +105,7 @@ pub struct PartStats {
 pub struct BuiltPart {
     /// One of the manifest's `outputs`.
     pub id: String,
-    /// x, y, z per position, millimetres, Z up.
+    /// x, y, z per position, millimeters, Z up.
     pub positions: Vec<f32>,
     /// Three per triangle, counter-clockwise seen from outside.
     pub indices: Vec<u32>,
