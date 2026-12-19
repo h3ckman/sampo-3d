@@ -180,6 +180,17 @@ The plan's gap table (§2) is the summary; this is the detail.
 
   YAPP's box is the first-slice check.
 
+### Solids that touch along an edge
+- **Behaviour:** OpenSCAD's own output for the first-slice Gridfinity bin (`corpus/gridfinity-bin-2x2`, oracle run 1) is one piece, but 8 of its 20,494 edges are shared by four triangles once equal positions are welded. Parts of the bin touch along an edge, and OpenSCAD keeps them as they are rather than merging or separating them.
+- **Today:**
+  - `Solid::from_mesh` refuses such a mesh as `NotManifold`;
+  - `Mesh::is_watertight`, which `scad-measure` reports, calls it not watertight.
+- **Kernel:** a Manifold result can hold coincident positions as separate vertices, so the kernel itself is fine. The trouble starts when its output is welded by position, by an STL writer or by us.
+- **Add:**
+  - export and measure per vertex index, not by welded position, so a solid that touches itself stays manifold;
+  - make the conformance runner compare pieces and volume, which agree, and report watertightness separately, since OpenSCAD's own STL fails it;
+  - add an edge-touching case to the degenerate corpus (AD-9).
+
 ### Top level and modifiers
 - **Behaviour:**
   - Top-level objects are one implicit union.

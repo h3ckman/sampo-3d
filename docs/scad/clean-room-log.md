@@ -26,6 +26,7 @@ The dated record the [clean-room protocol](clean-room.md) asks for: every source
 | 2026-12-19 | Engineer · SCAD S0 (Claude, AI) | `h3ckman/manifold-rust` at `8eb0202` (Apache-2.0), ViewportKit `feat/generators` at `aa71c3a` | The kernel's and `viewportkit-geometry`'s public APIs, for [`geometry-additions.md`](geometry-additions.md) |
 | 2026-12-19 | Engineer · SCAD S0 (Claude, AI) | The oracle's first run, GitHub run 50536720618 (OpenSCAD 2026.11-RC1, Linux): its `expectations.json` | Black-box observation: committed as `spec/scad/expectations/`; the numbers probe's findings in [`oracle.md`](oracle.md) |
 | 2026-12-19 | Engineer · SCAD S0 (Claude, AI) | Published algorithms tested as hypotheses against `rands`' outputs: MT19937 (Matsumoto and Nishimura, 1998) and the C++ standard's `generate_canonical`; reference values from Python's `decimal`, macOS's C library and Rust's `libm` 0.2.16 (MIT) | Identifying the generator and comparing the probe's numbers; no OpenSCAD code involved |
+| 2026-12-19 | Engineer · SCAD S0 (Claude, AI) | The oracle's second run, GitHub run 50538270283 (OpenSCAD 2026.11-RC1, Linux): its `expectations.json`, including `runner_math` (glibc 2.43's own results, through Python's `math`), and the Gridfinity bin's STL | Black-box observation: the 2D and echo-only corpus results; which math library OpenSCAD's numbers match; the edges where the bin touches itself |
 
 ## Contacts with forbidden sources
 None.

@@ -1,6 +1,6 @@
 # The SCAD oracle, corpus and numbers probe ([h3ckman/ViewportKit#38](https://github.com/h3ckman/ViewportKit/issues/38))
 
-**Status:** Current; findings from the first run (GitHub run 50536720618, OpenSCAD 2026.11-RC1) · **Updated:** 2026-12-19
+**Status:** Current; findings from runs 1 and 2 (GitHub runs 50536720618 and 50538270283, OpenSCAD 2026.11-RC1) · **Updated:** 2026-12-19
 
 How we learn what OpenSCAD does without reading its code ([clean room](clean-room.md)): OpenSCAD renders our files and others' in CI, and its answers become the numbers our engine must match, within forge `docs/plans/scad-engine.md` §4's tolerances. This is S0 of that plan.
 
@@ -86,8 +86,8 @@ The plan's AD-5 makes our numbers portable (`libm`, degree trig exact at multipl
 - **[`rands.scad`](../../spec/scad/probe/rands.scad):** seeded values and their bits, counts, and whether a seed carries over to the next call;
 - **[`powers.scad`](../../spec/scad/probe/powers.scad):** `pow` and `^`, `exp`, `ln`, `log`, `sqrt` at edge values, and the signs of `min`, `max`, `abs`, `round`, `floor` and `ceil` around zero.
 
-## The first run
-GitHub run 50536720618, 2026-12-19: OpenSCAD 2026.11-RC1 on `ubuntu-latest` (glibc 2.43), 74 files, none slower than 0.25 s.
+## The runs
+**Run 1,** GitHub run 50536720618, 2026-12-19: OpenSCAD 2026.11-RC1 on `ubuntu-latest` (glibc 2.43), 74 files, none slower than 0.25 s.
 - **69 rendered cleanly.** No timeouts, and every geometry file has at least one piece.
 - **Five corpus files failed to export**, our manifest's mistake rather than OpenSCAD's: their top level is 2D (`round-anything-examples`, `example-recursion`, `example-list-comprehensions`, `example-module-recursion`) or draws nothing (`example-echo`). From the next run they render as `2d` and `echo`, and their expectations change then.
 - **Warnings in twelve of our files are the behaviour under test,** among them:
@@ -100,7 +100,14 @@ GitHub run 50536720618, 2026-12-19: OpenSCAD 2026.11-RC1 on `ubuntu-latest` (gli
   - `rotate_extrude`'s deprecated start at 180° (30);
   - mixing 2D and 3D (41);
   - `$fa` clamped to 0.01 (42).
-- **One finding for S1:** `gridfinity-bin-2x2` is one piece, but OpenSCAD's own STL isn't watertight after welding.
+- **One finding for S1:** `gridfinity-bin-2x2` is one piece, but OpenSCAD's own STL isn't watertight after welding. 8 of its 20,494 edges are shared by four triangles: parts of the bin touch along an edge. It's an S1 item in [`geometry-additions.md`](geometry-additions.md#solids-that-touch-along-an-edge).
+
+**Run 2,** GitHub run 50538270283, 2026-12-19, the same OpenSCAD:
+- **Five corpus files changed, as expected:**
+  - the four 2D files now render as SVG, with OpenSCAD's bounding box and contour count; its `--summary` gives no area for 2D;
+  - `example-echo` renders as `.echo`.
+- **The other 69 expectation files came out byte for byte the same,** so the committed form doesn't churn between runs.
+- **`runner_math`, glibc's own bits on 142 of the probe's inputs, settled the open questions below.**
 
 ## What the probe found
 The evidence is in `spec/scad/expectations/probe/`. Each claim below was checked bit by bit, by recomputing every value with Python's `decimal` (correctly rounded), macOS's C library, and Rust's `libm` 0.2.16, the library the plan's AD-5 names.
@@ -110,17 +117,15 @@ The evidence is in `spec/scad/expectations/probe/`. Each claim below was checked
   - `sin(30) = 0.5`, `cos(60) = 0.5` and `tan(45) = 1`.
   - `sin(45)` and `cos(45)` have the same bits, and `sin(30)`, `sin(150)` and `−sin(210)` are all exactly 0.5.
   - A C library's `sin` of the radian angle is 1 to 9 ulps off at those angles, so OpenSCAD has its own table there.
-- **Everywhere else, `sin` and `cos` follow this model in every probed case:**
+- **Everywhere else, `sin` and `cos` follow this model in every probed case, bit for bit with Rust's `libm` in step 4:**
   1. reduce the angle with `fmod(a, 360)`, which is exact;
   2. fold it to [−45°, 45°] around the nearest multiple of 90°;
-  3. convert with `d · π / 180`;
+  3. convert by multiplying by the constant π/180, one rounding: `d · (π/180)`;
   4. take `sin` or `cos`, with the quadrant's swap and sign.
 - **`tan`:**
   - exact at multiples of 30° and 45°;
   - `+inf` at 90° and 450° (also −270°), `−inf` at 270° and −90°;
-  - elsewhere the C library's `tan` of the angle reduced to (−90°, 90°].
-
-  Three results (at 1000030°, 1e16° and 1/3°) are 1 ulp from every candidate tried; the next run's `runner_math` shows whether glibc's own `tan` explains them.
+  - elsewhere `tan` of `fmod(a, 180)` folded into [−90°, 90°], times the constant π/180. With `libm` this reproduces all 15 probed angles off the table bit for bit, including the three that were 1 ulp off in run 1 (1000030°, 1e16° and 1/3°): those came from computing π/180 in two steps.
 - **Signs of zero:**
 
   | Function | Gives +0 | Gives −0 |
@@ -133,14 +138,14 @@ The evidence is in `spec/scad/expectations/probe/`. Each claim below was checked
   - reduced exactly up to at least 2^53: `sin(1e15 + 90) = sin(10°)`;
   - `nan` from 1e20 up, for all three functions;
   - where between 1e16 and 1e20 it starts isn't pinned yet.
-- **Which library:** on the reduced angles, Rust's `libm`, macOS's library and OpenSCAD give the same bits in every probed case. Trig doesn't tell glibc from `libm`. What our engine must copy is the degree reduction, the exact table and the signs of zero.
+- **Which library:** glibc and Rust's `libm` give the same bits for `sin`, `cos` and `tan` on every probed argument. macOS's library differs in `tan` in 7 of `runner_math`'s cases. What our engine must copy is the degree reduction, the constant π/180, the exact table and the signs of zero.
 
 ### Inverse trigonometry, returning degrees
 - **Exact whole degrees where a C library is off:**
   - `asin(1) = 90`, `acos(−1) = 180`, `atan(1) = 45`;
   - also `asin(±0.5) = ±30`, and `asin` of the doubles nearest √2/2 and √3/2 gives exactly 45 and 60.
 
-  The true values for those double arguments are 1 to 2 ulps away, so OpenSCAD snaps them. The other 25 of 31 results are the correctly rounded degree value, signs of zero included (`asin(−0) = −0`).
+  The true values for those double arguments are 1 to 2 ulps away, and so are glibc's own results converted to degrees in any order. So OpenSCAD snaps them. The other 25 of 31 results are the correctly rounded degree value, signs of zero included (`asin(−0) = −0`). Where they differ by order, they match glibc's radians times the constant 180/π.
 - **`atan2`:**
   - `atan2(±0, +0) = ±0`;
   - `atan2(±0, −0)` and `atan2(±0, −1)` give ±180;
@@ -152,7 +157,7 @@ The evidence is in `spec/scad/expectations/probe/`. Each claim below was checked
   - **The one direct difference from `libm` found:** `libm`'s `exp(1)` is 2.7182818284590455, one ulp above OpenSCAD's correctly rounded 2.718281828459045. The plan's rule (rerun on the runner's own library, count rather than fail) covers it.
   - `exp(709.8)` is `inf` and `exp(−745)` is 5e-324.
   - `sqrt(−0)` is −0.
-- **`pow(10, 23)` is 1.0000000000000001e+23:** one ulp above the correctly rounded 1e+23 that `libm` and macOS give, at an exact tie. Either glibc's `pow` breaks the tie that way or OpenSCAD has an integer-power path; `runner_math` settles it.
+- **`pow(10, 23)` is 1.0000000000000001e+23,** one ulp above the correctly rounded 1e+23, at an exact tie. glibc's own `pow` gives exactly OpenSCAD's bits, so OpenSCAD calls the platform's `pow`; `libm` and macOS give 1e+23.
 - **Other cases match the correctly rounded value:** `pow(2, 0.5)`, `pow(10, −1)`, `pow(10, 22)`, `pow(1.0000001, 1e7)`.
 - **`log(x)` is `ln(x) / ln(10)`, not `log10`:**
   - `log(1000) = 2.9999999999999996`, as does `log(10, 1000)`;
@@ -210,15 +215,20 @@ The evidence is in `spec/scad/expectations/probe/`. Each claim below was checked
 - **Bounds:** reversed bounds (5, 1) give values between them, as `5 + (1 − 5) · u`; equal bounds give the bound.
 
 ### So, which math library
-- **The results look like glibc's,** correctly rounded wherever a probe could tell, with OpenSCAD's own degree handling on top: reduction in degrees, exact values at multiples of 30° and 45°, snapped inverse results.
-- **The only direct difference from `libm` so far is `exp(1)`,** one ulp.
+- **glibc, on the Linux oracle.** Every probed result off OpenSCAD's own degree table matches glibc's bits, from `runner_math`. That includes the two places where glibc isn't correctly rounded or differs from other libraries: `pow(10, 23)`, and `asin`, `acos` and `atan` at 0.5, where macOS differs.
+- **Rust's `libm` 0.2.16 matches glibc in 140 of the 142 `runner_math` cases.** The two differences are both 1 ulp:
+  - `exp(1)`: glibc is correctly rounded, `libm` one ulp high;
+  - `pow(10, 23)`: `libm` is correctly rounded, glibc one ulp high.
+
+  The plan's rule (rerun on the runner's library, count rather than fail) covers both. macOS's library differs from glibc in 14 cases.
 - **For S1:**
-  - copy the degree rules and the `echo` format exactly;
+  - copy OpenSCAD's degree rules exactly: the exact table at multiples of 30° and 45°; folding to ±45° for `sin` and `cos`, and to ±90° for `tan`; the constants π/180 and 180/π; snapped inverse results; signs of zero;
+  - copy the `echo` format exactly;
   - use `libm` for the rest;
-  - recheck the corpus's own calls against `runner_math` and the plan's rerun rule.
+  - count `exp` and `pow` last-bit differences under the rerun rule.
 
 ### Next probes
 - the angle where trig turns to `nan`, between 1e16 and 1e20;
 - how fractional, negative and over-2^32 seeds map, with whether a seed carries over to an unseeded call, alone in a file (this run's file had other seeded calls in between);
 - the boundary between fixed and exponent form for small numbers;
-- `tan`'s three unexplained ulps.
+- an `ln`, `exp` and `pow` sweep over the corpus's own arguments, to count how often `libm` and glibc differ there.
