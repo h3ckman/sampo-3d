@@ -37,7 +37,10 @@ fn defaults_build_one_watertight_piece_without_findings() {
         let bounds = m.bounds().unwrap();
         assert!(bounds.min[2].abs() < 1e-6, "{id} stands on Z = 0");
         for k in 0..2 {
-            assert!((bounds.min[k] + bounds.max[k]).abs() < 1e-3, "{id} centred");
+            assert!(
+                (bounds.min[k] + bounds.max[k]).abs() < 1e-3,
+                "{id} centered"
+            );
         }
     }
 }

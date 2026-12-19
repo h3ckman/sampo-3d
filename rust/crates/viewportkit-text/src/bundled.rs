@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-//! The bundled fonts: the files in `third_party/fonts/`, compiled in. Their sources, licences and
+//! The bundled fonts: the files in `third_party/fonts/`, compiled in. Their sources, licenses and
 //! the commands that subset them are in `third_party/fonts/README.md`.
 
 use crate::fonts::Font;
@@ -166,7 +166,7 @@ mod tests {
             let (file, needle) = match b.license {
                 "OFL-1.1" => ("OFL.txt", "SIL OPEN FONT LICENSE Version 1.1"),
                 "Apache-2.0" => ("LICENSE.txt", "Version 2.0, January 2004"),
-                other => panic!("{}: unexpected licence {other}", b.id),
+                other => panic!("{}: unexpected license {other}", b.id),
             };
             let text = std::fs::read_to_string(dir.join(file))
                 .unwrap_or_else(|e| panic!("{}: {file}: {e}", b.id));

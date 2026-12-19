@@ -8,7 +8,7 @@ use viewportkit_text::{LayoutOptions, TextError, TextOutline, thin_strokes};
 
 use crate::font_table::with_fonts;
 
-/// Plan §5's thinnest printable stroke for letters `letter_height` tall, in millimetres: 0.8, or
+/// Plan §5's thinnest printable stroke for letters `letter_height` tall, in millimeters: 0.8, or
 /// 1.5 for letters under 10 mm.
 pub fn min_stroke(letter_height: f64) -> f64 {
     if letter_height < 10.0 { 1.5 } else { 0.8 }
@@ -109,9 +109,9 @@ fn signed_area(contour: &[[f64; 2]]) -> f64 {
         / 2.0
 }
 
-/// A plate that follows the letters: `text` grown by `grow` millimetres with round corners, its
+/// A plate that follows the letters: `text` grown by `grow` millimeters with round corners, its
 /// holes filled, simplified to [`PLATE_TOLERANCE_MM`], and every piece joined by bridges `bridge`
-/// millimetres wide between nearest points (the shortest bridges that connect them all, starting
+/// millimeters wide between nearest points (the shortest bridges that connect them all, starting
 /// from the largest piece), so the plate is one piece: an i's dot or a second word joins.
 pub fn plate_outline(text: &Shape, grow: f64, bridge: f64) -> Shape {
     let grown = simplify(
@@ -121,12 +121,12 @@ pub fn plate_outline(text: &Shape, grow: f64, bridge: f64) -> Shape {
     simplify(&connect(grown, bridge), PLATE_TOLERANCE_MM)
 }
 
-/// How far a plate's simplified outline may stray from the grown letters, in millimetres: the
+/// How far a plate's simplified outline may stray from the grown letters, in millimeters: the
 /// text's own chord error. A round offset's arcs are far finer than that, and every vertex they
 /// keep makes the 3D union slower.
 pub const PLATE_TOLERANCE_MM: f64 = 0.02;
 
-/// `shape` with each contour simplified (Douglas–Peucker) to within `tolerance` millimetres.
+/// `shape` with each contour simplified (Douglas–Peucker) to within `tolerance` millimeters.
 pub(crate) fn simplify(shape: &Shape, tolerance: f64) -> Shape {
     if shape.error().is_some() {
         return shape.clone();

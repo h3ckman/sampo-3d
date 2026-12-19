@@ -23,7 +23,7 @@ pub enum RingSide {
 /// The plate is the letters grown by `border` with round corners, holes filled and pieces
 /// bridged into one; a ring tab (a circle of `hole` plus a wall of `max(border, 2)` all round)
 /// joins it at one end by a hull, and the hole goes through. The letters stand `raised` on top.
-/// One part, centred on X = Y = 0, standing on Z = 0.
+/// One part, centered on X = Y = 0, standing on Z = 0.
 #[derive(Clone, Debug, PartialEq, Generator)]
 #[generator(
     id = "text-keychain",
@@ -68,12 +68,12 @@ pub struct Keychain {
 }
 
 impl Keychain {
-    /// The wall around the ring hole, in millimetres.
+    /// The wall around the ring hole, in millimeters.
     pub fn ring_wall(&self) -> f64 {
         self.border.max(2.0)
     }
 
-    /// The plate and the letters in 2D, centred, and the ring hole's centre when there is one.
+    /// The plate and the letters in 2D, centered, and the ring hole's center when there is one.
     fn outlines(&self) -> Result<(Shape, Shape, Option<[f64; 2]>), BuildError> {
         let laid = lay_out(&self.text, &self.font, self.letter_height)?;
         let letters = laid.shape.check()?;
@@ -115,7 +115,7 @@ impl Keychain {
         ))
     }
 
-    /// Where the ring hole's centre lands in the built part, if it has one.
+    /// Where the ring hole's center lands in the built part, if it has one.
     pub fn hole_centre(&self) -> Result<Option<[f64; 2]>, BuildError> {
         Ok(self.outlines()?.2)
     }

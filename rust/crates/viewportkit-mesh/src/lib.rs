@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-//! The family's one mesh type: indexed triangles in millimetres, Z up, counter-clockwise seen
+//! The family's one mesh type: indexed triangles in millimeters, Z up, counter-clockwise seen
 //! from outside.
 //!
 //! The readers, the geometry core, the generators and the renderer share it. Positions are `f32`
@@ -18,7 +18,7 @@ use std::collections::HashMap;
 #[derive(Clone, Debug, Default, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Mesh {
-    /// Millimetres, Z up.
+    /// Millimeters, Z up.
     pub positions: Vec<[f32; 3]>,
     /// Indices into `positions`, counter-clockwise seen from outside.
     pub triangles: Vec<[u32; 3]>,
@@ -65,9 +65,9 @@ impl Bounds {
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Stats {
-    /// Cubic millimetres; negative when the winding is inside out.
+    /// Cubic millimeters; negative when the winding is inside out.
     pub volume: f64,
-    /// Square millimetres.
+    /// Square millimeters.
     pub area: f64,
     /// `None` for a mesh without positions.
     pub bounds: Option<Bounds>,
@@ -216,7 +216,7 @@ impl Mesh {
         ))
     }
 
-    /// The enclosed volume in cubic millimetres: positive when wound outward, negative when
+    /// The enclosed volume in cubic millimeters: positive when wound outward, negative when
     /// inside out. Only meaningful for a watertight mesh.
     pub fn signed_volume(&self) -> f64 {
         self.triangles
@@ -226,7 +226,7 @@ impl Mesh {
             .sum()
     }
 
-    /// The surface area in square millimetres.
+    /// The surface area in square millimeters.
     pub fn surface_area(&self) -> f64 {
         self.triangles
             .iter()

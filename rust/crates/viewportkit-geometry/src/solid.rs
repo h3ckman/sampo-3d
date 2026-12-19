@@ -12,7 +12,7 @@ use viewportkit_mesh::{Bounds, Mesh};
 
 use crate::{DEFAULT_SEGMENTS, GeometryError, segments_or_error};
 
-/// A closed, manifold body in millimetres, Z up; possibly several pieces, possibly empty.
+/// A closed, manifold body in millimeters, Z up; possibly several pieces, possibly empty.
 ///
 /// Every operation returns a new solid and none panics. A bad input (a non-finite number, a
 /// negative size, a zero normal, a mesh that isn't closed) makes a *failed* solid: empty, carrying
@@ -85,7 +85,7 @@ impl Solid {
         Solid::boxed(size, false)
     }
 
-    /// A box of `size` centred on the origin.
+    /// A box of `size` centered on the origin.
     pub fn cube_centered(size: [f64; 3]) -> Solid {
         Solid::boxed(size, true)
     }
@@ -242,12 +242,12 @@ impl Solid {
         self.kernel.is_empty()
     }
 
-    /// Cubic millimetres.
+    /// Cubic millimeters.
     pub fn volume(&self) -> f64 {
         self.kernel.volume()
     }
 
-    /// Square millimetres.
+    /// Square millimeters.
     pub fn surface_area(&self) -> f64 {
         self.kernel.surface_area()
     }
@@ -441,7 +441,7 @@ impl Solid {
         Solid::from_kernel(Manifold::from_impl(joined))
     }
 
-    /// The solid moved by `offset`, in millimetres.
+    /// The solid moved by `offset`, in millimeters.
     pub fn translate(&self, offset: [f64; 3]) -> Solid {
         if self.error.is_some() {
             return self.clone();

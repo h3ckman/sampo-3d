@@ -33,7 +33,7 @@ pub enum TextStyle {
     CutIn,
 }
 
-/// The least plate left under cut-in letters, in millimetres.
+/// The least plate left under cut-in letters, in millimeters.
 pub const MIN_FLOOR: f64 = 1.2;
 
 /// Text on a shaped plate, raised or cut in.
@@ -41,7 +41,7 @@ pub const MIN_FLOOR: f64 = 1.2;
 /// The plate leaves `margin` all round the letters' ink: a rectangle; a rounded rectangle with
 /// corners of `margin`; a pill whose round ends clear the text by `margin`; the smallest oval
 /// through the margin box's corners (√2 times its half sizes); or the letters grown by `margin`,
-/// holes filled and pieces bridged into one. One part, centred on X = Y = 0, standing on Z = 0.
+/// holes filled and pieces bridged into one. One part, centered on X = Y = 0, standing on Z = 0.
 #[derive(Clone, Debug, PartialEq, Generator)]
 #[generator(
     id = "name-plate",
@@ -84,7 +84,7 @@ pub struct NamePlate {
 }
 
 impl NamePlate {
-    /// The plate and the letters in 2D, both centred on the letters' ink.
+    /// The plate and the letters in 2D, both centered on the letters' ink.
     fn outlines(&self) -> Result<(Shape, Shape), BuildError> {
         let laid = lay_out(&self.text, &self.font, self.letter_height)?;
         let ink = laid.shape.bounds().ok_or_else(|| BuildError::Failed {
