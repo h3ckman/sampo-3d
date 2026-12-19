@@ -1,6 +1,6 @@
 # Viewing 3D models on iPhone and iPad
 
-Open a 3D model, navigate it the way every ViewportKit view does, arrange its parts on a plate,
+Open a 3D model, navigate it the way every Sampo3D view does, arrange its parts on a plate,
 and share it as a USDZ for AR Quick Look or as a picture.
 
 ## Overview
@@ -15,22 +15,22 @@ to the plate; on iPhone the split view collapses into a stack.
 
 ## Configure the sample code project
 
-Open `ViewingModels.xcodeproj` in Xcode 27 or later. The project depends on ViewportKit through
-the repository's root package (`../..`), so it builds the code in your checkout, and uses three
-products: ViewportKit (camera and gestures), ViewportKitFormats (the readers), and
-ViewportKitRealityKit (the scene and its view), and ViewportKitWGPU (the wgpu renderer,
+Open `ViewingModels.xcodeproj` in Xcode 27 or later. The project depends on Sampo3D through
+the repository's root package (`../..`), so it builds the code in your checkout, and uses four
+products: Sampo3D (camera and gestures), Sampo3DFormats (the readers),
+Sampo3DRealityKit (the scene and its view), and Sampo3DWGPU (the wgpu renderer,
 forge D-56). It needs iOS 18 for `RealityView`.
 
-The Rust library (the readers and the renderer, one XCFramework, VK-14) comes from the release
-that `rust/ffi.lock.json` names. A local build replaces it: `scripts/build-ffi.sh` writes
-`rust/build/`, which `Package.swift` prefers.
+The Rust library (the readers, the renderer and the generators, one XCFramework, VK-14) comes
+from the release that `rust/ffi.lock.json` names, once one exists. A local build replaces it:
+`scripts/build-ffi.sh` writes `rust/build/`, which `Package.swift` prefers.
 
 To run on a device, create `Configuration/Team.local.xcconfig` (Git ignores it) with your team,
 for example `DEVELOPMENT_TEAM = ABCDE12345`. The simulator needs nothing.
 
 ## Navigate
 
-`ModelSceneView` puts ViewportKit's gesture layer over a `RealityView`. Drag to orbit around the
+`ModelSceneView` puts Sampo3D's gesture layer over a `RealityView`. Drag to orbit around the
 point under your finger, pinch and drag with two fingers to zoom and pan, double-tap a part to
 fit it or empty space to go home; with a pointer, drag with the right button to pan and scroll
 to zoom toward the pointer. `ViewportCommands` adds a View menu with zoom, reset, and the
@@ -52,7 +52,7 @@ their cost grows with the model, and on the main actor they would freeze the scr
 
 ## Draw with wgpu or RealityKit
 
-The plate draws with ViewportKit's wgpu renderer when it's linked, and with RealityKit otherwise.
+The plate draws with Sampo3D's wgpu renderer when it's linked, and with RealityKit otherwise.
 The Renderer menu (the cube in the toolbar) switches between the two on the same scene, so the
 same model, camera, selection and handles can be compared. Both draw at up to 120 frames a
 second on ProMotion screens: the app sets `CADisableMinimumFrameDurationOnPhone`.

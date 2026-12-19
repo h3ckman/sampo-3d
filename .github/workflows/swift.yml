@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: MPL-2.0
-# Builds and tests ViewportKit: the camera maths and gesture rules on Linux and macOS (with the
+# Builds and tests Sampo3D: the camera maths and gesture rules on Linux and macOS (with the
 # spec's test vectors), the whole package for the iOS Simulator, the DocC catalog, and the sample,
 # run through its UI tests on an iPhone and an iPad simulator.
 name: Swift
 
 on:
   pull_request:
-    paths: ["Package.swift", "Sources/**", "Tests/**", "spec/**", "Examples/**", "rust/crates/viewportkit-render/**", ".github/workflows/swift.yml"]
+    paths: ["Package.swift", "Sources/**", "Tests/**", "spec/**", "Examples/**", "rust/crates/sampo3d-render/**", ".github/workflows/swift.yml"]
   push:
     branches: [main]
-    paths: ["Package.swift", "Sources/**", "Tests/**", "spec/**", "Examples/**", "rust/crates/viewportkit-render/**", ".github/workflows/swift.yml"]
+    paths: ["Package.swift", "Sources/**", "Tests/**", "spec/**", "Examples/**", "rust/crates/sampo3d-render/**", ".github/workflows/swift.yml"]
   workflow_dispatch:
 
 permissions:
@@ -47,7 +47,7 @@ jobs:
       - run: swift test
       - name: Build for the iOS Simulator
         run: |
-          xcodebuild build -scheme ViewportKit-Package -destination 'generic/platform=iOS Simulator' \
+          xcodebuild build -scheme Sampo3D-Package -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO
       - name: Build the sample for the iOS Simulator
         run: |
@@ -55,7 +55,7 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO
       - name: Build the documentation
         run: |
-          xcodebuild docbuild -scheme ViewportKit -destination 'generic/platform=iOS Simulator' \
+          xcodebuild docbuild -scheme Sampo3D -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO
 
   sample:

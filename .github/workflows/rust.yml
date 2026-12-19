@@ -5,7 +5,7 @@
 # - WASM: the portable crates build for wasm32-unknown-unknown; the generators' conformance
 #   vectors run as a wasm32-wasip1 test under Wasmtime.
 # - macOS: the generators' conformance vectors (macOS native); the G-code layer on Metal and its
-#   preview benchmark; ViewportKitFFI.xcframework for iOS, the iOS Simulator and macOS; the
+#   preview benchmark; Sampo3DFFI.xcframework for iOS, the iOS Simulator and macOS; the
 #   committed Swift bindings match; the Swift tests with the library linked (the generators' G1
 #   exit check and conformance vectors among them, on macOS and on an iOS Simulator); the package
 #   built for an iOS device and the iOS Simulator, and the sample for the Simulator.
@@ -15,16 +15,16 @@ name: Rust
 on:
   pull_request:
     paths: ["rust/**", "spec/formats/**", "scripts/build-ffi.sh", "scripts/build-render.sh", "scripts/render-header.sh",
-            "Sources/ViewportKitFormats*/**", "Sources/ViewportKitRender/**", "Sources/ViewportKitWGPU/**",
-            "Sources/ViewportKitGeometry/**", "Sources/ViewportKitGeneratorsRust/**", "Tests/ViewportKitFormatsTests/**",
-            "Tests/ViewportKitRenderTests/**", "Tests/ViewportKitGeometryTests/**", "third_party/fonts/**", "Examples/**", "Package.swift",
+            "Sources/Sampo3DFormats*/**", "Sources/Sampo3DRender/**", "Sources/Sampo3DWGPU/**",
+            "Sources/Sampo3DGeometry/**", "Sources/Sampo3DGeneratorsRust/**", "Tests/Sampo3DFormatsTests/**",
+            "Tests/Sampo3DRenderTests/**", "Tests/Sampo3DGeometryTests/**", "third_party/fonts/**", "Examples/**", "Package.swift",
             ".github/workflows/rust.yml"]
   push:
     branches: [main]
     paths: ["rust/**", "spec/formats/**", "scripts/build-ffi.sh", "scripts/build-render.sh", "scripts/render-header.sh",
-            "Sources/ViewportKitFormats*/**", "Sources/ViewportKitRender/**", "Sources/ViewportKitWGPU/**",
-            "Sources/ViewportKitGeometry/**", "Sources/ViewportKitGeneratorsRust/**", "Tests/ViewportKitFormatsTests/**",
-            "Tests/ViewportKitRenderTests/**", "Tests/ViewportKitGeometryTests/**", "third_party/fonts/**", "Examples/**", "Package.swift",
+            "Sources/Sampo3DFormats*/**", "Sources/Sampo3DRender/**", "Sources/Sampo3DWGPU/**",
+            "Sources/Sampo3DGeometry/**", "Sources/Sampo3DGeneratorsRust/**", "Tests/Sampo3DFormatsTests/**",
+            "Tests/Sampo3DRenderTests/**", "Tests/Sampo3DGeometryTests/**", "third_party/fonts/**", "Examples/**", "Package.swift",
             ".github/workflows/rust.yml"]
   schedule:
     - cron: "41 4 * * 1"
@@ -46,7 +46,7 @@ env:
   RUST_TOOLCHAIN: "1.85.1"   # keep in step with rust/rust-toolchain.toml
   CBINDGEN_VERSION: "0.29.0"
   # The crates that build for the web (no GPU, no platform code); a later crate adds its name.
-  WASM_CRATES: "viewportkit-formats viewportkit-mesh viewportkit-generators viewportkit-geometry viewportkit-text viewportkit-catalog"
+  WASM_CRATES: "sampo3d-formats sampo3d-mesh sampo3d-generators sampo3d-geometry sampo3d-text sampo3d-catalog"
 
 jobs:
   linux:
@@ -69,7 +69,7 @@ jobs:
         run: |
           cargo install cbindgen --version "$CBINDGEN_VERSION" --locked
           scripts/render-header.sh
-          git diff --exit-code rust/crates/viewportkit-render/include
+          git diff --exit-code rust/crates/sampo3d-render/include
       - name: Tests, with the renderer's scenes drawn, picked and compared on lavapipe
         working-directory: rust
         env:
@@ -113,8 +113,8 @@ jobs:
           echo "$RUNNER_TEMP/wasmtime-v$WASMTIME_VERSION-x86_64-linux" >> "$GITHUB_PATH"
       - name: The generators' conformance vectors on WASM (WASI, under Wasmtime)
         run: |
-          export CARGO_TARGET_WASM32_WASIP1_RUNNER="wasmtime run --dir=$PWD/crates/viewportkit-catalog"
-          cargo test --locked --target wasm32-wasip1 -p viewportkit-catalog --test vectors -- --nocapture
+          export CARGO_TARGET_WASM32_WASIP1_RUNNER="wasmtime run --dir=$PWD/crates/sampo3d-catalog"
+          cargo test --locked --target wasm32-wasip1 -p sampo3d-catalog --test vectors -- --nocapture
 
   apple:
     name: XCFramework, Metal and Swift with the Rust library (macOS)
@@ -134,8 +134,8 @@ jobs:
           VKR_GCODE_BENCHMARK: "1280000"
           VKR_BENCHMARK_RESULTS: ${{ runner.temp }}/benchmarks
         run: |
-          cargo test -p viewportkit-render --locked --test gcode_render -- --nocapture
-          cargo test -p viewportkit-render --locked --release --test gcode_benchmark -- --nocapture | tee "$RUNNER_TEMP/gcode-benchmark.log"
+          cargo test -p sampo3d-render --locked --test gcode_render -- --nocapture
+          cargo test -p sampo3d-render --locked --release --test gcode_benchmark -- --nocapture | tee "$RUNNER_TEMP/gcode-benchmark.log"
           grep '^BENCHMARK' "$RUNNER_TEMP/gcode-benchmark.log" >> "$GITHUB_STEP_SUMMARY" || true
       - name: Keep the G-code benchmark
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -145,25 +145,25 @@ jobs:
           if-no-files-found: error
       - name: The generators' conformance vectors, macOS native
         working-directory: rust
-        run: cargo test --locked -p viewportkit-catalog --test vectors -- --nocapture
+        run: cargo test --locked -p sampo3d-catalog --test vectors -- --nocapture
       - run: scripts/build-ffi.sh
       - name: The committed Swift bindings match the crates
-        run: git diff --exit-code Sources/ViewportKitFormatsRust Sources/ViewportKitGeneratorsRust
+        run: git diff --exit-code Sources/Sampo3DFormatsRust Sources/Sampo3DGeneratorsRust
       - name: Swift tests with the Rust library
         run: swift test
       - name: Build the package for the iOS Simulator with the Rust library
         run: |
-          xcodebuild build -scheme ViewportKit-Package -destination 'generic/platform=iOS Simulator' \
+          xcodebuild build -scheme Sampo3D-Package -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO
       - name: Build the package for an iOS device with the Rust library
         run: |
-          xcodebuild build -scheme ViewportKit-Package -destination 'generic/platform=iOS' \
+          xcodebuild build -scheme Sampo3D-Package -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO -quiet
       - name: The generators' Swift tests on an iOS Simulator (the G1 exit check and the conformance vectors)
         run: |
           device="$(xcrun simctl list devices available -j \
             | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')"
-          xcodebuild test -scheme ViewportKit-Package -destination "id=$device" -only-testing:ViewportKitGeometryTests \
+          xcodebuild test -scheme Sampo3D-Package -destination "id=$device" -only-testing:Sampo3DGeometryTests \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO
       - name: Build the sample with the Rust library
         run: |
@@ -172,8 +172,8 @@ jobs:
       - name: Keep the XCFramework
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ViewportKitFFI.xcframework
-          path: rust/build/ViewportKitFFI.xcframework
+          name: Sampo3DFFI.xcframework
+          path: rust/build/Sampo3DFFI.xcframework
 
   gcode-fuzz:
     name: Fuzz the G-code layer's bounds (two minutes)

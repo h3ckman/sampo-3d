@@ -7,10 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		5C0000000000000000000101 /* ViewportKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0000000000000000000201 /* ViewportKit */; };
-		5C0000000000000000000102 /* ViewportKitFormats in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0000000000000000000202 /* ViewportKitFormats */; };
-		5C0000000000000000000103 /* ViewportKitRealityKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0000000000000000000203 /* ViewportKitRealityKit */; };
-		5C0000000000000000000104 /* ViewportKitWGPU in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0000000000000000000204 /* ViewportKitWGPU */; };
+		5C0000000000000000000101 /* Sampo3D in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0000000000000000000201 /* Sampo3D */; };
+		5C0000000000000000000102 /* Sampo3DFormats in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0000000000000000000202 /* Sampo3DFormats */; };
+		5C0000000000000000000103 /* Sampo3DRealityKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0000000000000000000203 /* Sampo3DRealityKit */; };
+		5C0000000000000000000104 /* Sampo3DWGPU in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0000000000000000000204 /* Sampo3DWGPU */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -40,10 +40,10 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				5C0000000000000000000101 /* ViewportKit in Frameworks */,
-				5C0000000000000000000102 /* ViewportKitFormats in Frameworks */,
-				5C0000000000000000000103 /* ViewportKitRealityKit in Frameworks */,
-				5C0000000000000000000104 /* ViewportKitWGPU in Frameworks */,
+				5C0000000000000000000101 /* Sampo3D in Frameworks */,
+				5C0000000000000000000102 /* Sampo3DFormats in Frameworks */,
+				5C0000000000000000000103 /* Sampo3DRealityKit in Frameworks */,
+				5C0000000000000000000104 /* Sampo3DWGPU in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -105,10 +105,10 @@
 			);
 			name = ViewingModels;
 			packageProductDependencies = (
-				5C0000000000000000000201 /* ViewportKit */,
-				5C0000000000000000000202 /* ViewportKitFormats */,
-				5C0000000000000000000203 /* ViewportKitRealityKit */,
-				5C0000000000000000000204 /* ViewportKitWGPU */,
+				5C0000000000000000000201 /* Sampo3D */,
+				5C0000000000000000000202 /* Sampo3DFormats */,
+				5C0000000000000000000203 /* Sampo3DRealityKit */,
+				5C0000000000000000000204 /* Sampo3DWGPU */,
 			);
 			productName = ViewingModels;
 			productReference = 5C0000000000000000000301 /* ViewingModels.app */;
@@ -224,7 +224,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "org.viewportkit.samples.ViewingModelsUITests$(SAMPLE_CODE_DISAMBIGUATOR)";
+				PRODUCT_BUNDLE_IDENTIFIER = "org.sampo3d.samples.ViewingModelsUITests$(SAMPLE_CODE_DISAMBIGUATOR)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
@@ -241,7 +241,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "org.viewportkit.samples.ViewingModelsUITests$(SAMPLE_CODE_DISAMBIGUATOR)";
+				PRODUCT_BUNDLE_IDENTIFIER = "org.sampo3d.samples.ViewingModelsUITests$(SAMPLE_CODE_DISAMBIGUATOR)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
@@ -384,21 +384,21 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		5C0000000000000000000201 /* ViewportKit */ = {
+		5C0000000000000000000201 /* Sampo3D */ = {
 			isa = XCSwiftPackageProductDependency;
-			productName = ViewportKit;
+			productName = Sampo3D;
 		};
-		5C0000000000000000000202 /* ViewportKitFormats */ = {
+		5C0000000000000000000202 /* Sampo3DFormats */ = {
 			isa = XCSwiftPackageProductDependency;
-			productName = ViewportKitFormats;
+			productName = Sampo3DFormats;
 		};
-		5C0000000000000000000203 /* ViewportKitRealityKit */ = {
+		5C0000000000000000000203 /* Sampo3DRealityKit */ = {
 			isa = XCSwiftPackageProductDependency;
-			productName = ViewportKitRealityKit;
+			productName = Sampo3DRealityKit;
 		};
-		5C0000000000000000000204 /* ViewportKitWGPU */ = {
+		5C0000000000000000000204 /* Sampo3DWGPU */ = {
 			isa = XCSwiftPackageProductDependency;
-			productName = ViewportKitWGPU;
+			productName = Sampo3DWGPU;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
