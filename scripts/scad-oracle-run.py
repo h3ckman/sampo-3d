@@ -13,7 +13,14 @@ Which files:
   spec/scad/fixtures/*.scad   our own fixtures
   corpus files with render = true in spec/scad/corpus.toml, fetched first by
   scripts/scad-oracle-fetch.py into --cache
-A file whose header has the line "// Oracle: echo" is rendered to .echo, every other to STL.
+How each file is rendered (its "kind"): "geometry" to binary STL, measured by scad-measure; "echo"
+to an .echo file, for files that draw nothing; "2d" to SVG, for files whose top level is 2D,
+measured only by OpenSCAD's own --summary. Our files say "// Oracle: echo" or "// Oracle: 2d" in
+their header; corpus entries say output = "echo" or "2d" in the manifest.
+
+Besides the renders, the report holds runner_math: the runner's own C math library (through
+Python's math module) on the inputs the numbers probe uses, so OpenSCAD's numbers can be compared
+with the platform's (docs/scad/oracle.md).
 
 Usage: scripts/scad-oracle-run.py --openscad PATH --measure PATH --out DIR
          [--cache DIR] [--manifest FILE] [--timeout SECONDS] [--only ID,ID...]
@@ -25,10 +32,12 @@ import argparse
 import datetime
 import hashlib
 import json
+import math
 import os
 import platform
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -58,7 +67,7 @@ def our_files(folder: Path, prefix: str) -> list[dict]:
     for path in sorted(folder.glob("*.scad")):
         if path.name.startswith("_"):
             continue
-        kind = "echo" if (header_field(path, "Oracle") or "").lower() == "echo" else "geometry"
+        kind = (header_field(path, "Oracle") or "geometry").lower()
         entries.append({
             "id": f"{prefix}/{path.stem}",
             "file": path,
@@ -67,6 +76,7 @@ def our_files(folder: Path, prefix: str) -> list[dict]:
             "phase": header_field(path, "Phase"),
             "defines": [],
             "library_path": None,
+            "source_sha256": sha256(path),
         })
     return entries
 
@@ -84,10 +94,12 @@ def corpus_files(manifest_path: Path, cache: Path) -> list[dict]:
             "file": ROOT / driver if driver else source_root / entry["path"],
             "path": f"{entry['source']}/{entry['path']}",
             "driver": driver,
-            "kind": "geometry",
+            "kind": entry.get("output", "geometry"),
             "phase": entry.get("phase"),
             "defines": entry.get("defines", []),
             "library_path": source_root,
+            "source_sha256": entry["sha256"],
+            "driver_sha256": sha256(ROOT / driver) if driver else None,
         })
     return entries
 
@@ -104,12 +116,15 @@ def sort_messages(lines: list[str]) -> dict:
 
 def render(entry: dict, args: argparse.Namespace, work: Path, meshes: Path) -> dict:
     work.mkdir(parents=True, exist_ok=True)
-    echo_only = entry["kind"] == "echo"
-    output = work / ("out.echo" if echo_only else "out.stl")
+    kind = entry["kind"]
+    echo_only = kind == "echo"
+    output = work / {"echo": "out.echo", "2d": "out.svg"}.get(kind, "out.stl")
     summary = work / "summary.json"
     command = [str(args.openscad), "--backend", "Manifold", "-o", str(output)]
+    if kind == "geometry":
+        command += ["--export-format", "binstl"]
     if not echo_only:
-        command += ["--export-format", "binstl", "--summary", "all", "--summary-file", str(summary)]
+        command += ["--summary", "all", "--summary-file", str(summary)]
     for define in entry["defines"]:
         command += ["-D", define]
     command.append(str(entry["file"]))
@@ -117,9 +132,10 @@ def render(entry: dict, args: argparse.Namespace, work: Path, meshes: Path) -> d
     if entry["library_path"]:
         env["OPENSCADPATH"] = str(entry["library_path"])
 
-    result = {key: entry[key] for key in ("id", "path", "kind", "phase", "defines")}
+    result = {key: entry[key] for key in ("id", "path", "kind", "phase", "defines", "source_sha256")}
     if entry.get("driver"):
         result["driver"] = entry["driver"]
+        result["driver_sha256"] = entry["driver_sha256"]
     started = time.monotonic()
     try:
         run = subprocess.run(command, cwd=entry["file"].parent, env=env, capture_output=True,
@@ -145,7 +161,9 @@ def render(entry: dict, args: argparse.Namespace, work: Path, meshes: Path) -> d
     result["log_tail"] = console[-40:]
 
     result["measure"] = None
-    if not echo_only and exit_code == 0 and output.is_file():
+    if kind == "2d" and exit_code == 0 and output.is_file():
+        shutil.copyfile(output, meshes / (entry["id"].replace("/", "__") + ".svg"))
+    if kind == "geometry" and exit_code == 0 and output.is_file():
         stored = meshes / (entry["id"].replace("/", "__") + ".stl")
         shutil.copyfile(output, stored)
         measured = subprocess.run([str(args.measure), str(output)], capture_output=True, text=True)
@@ -160,6 +178,40 @@ def render(entry: dict, args: argparse.Namespace, work: Path, meshes: Path) -> d
         except json.JSONDecodeError:
             result["openscad_summary"] = summary.read_text(encoding="utf-8", errors="replace")
     return result
+
+
+def runner_math() -> list[dict]:
+    """The runner's C math library on the probe's inputs, as hex bits, for comparison."""
+    def bits(x: float) -> str:
+        return struct.pack(">d", x).hex()
+    angles = [15, 30, 45, 60, 75, 1, 0.5, 0.1, 1 / 3, 1e-10, 89.999999, 90.000001, 1e6 + 30, 1e15 + 90,
+              1e16, 9007199254740992, 179.99999999999997, 360 * 1e10 + 45]
+    cases = []
+    for a in angles:
+        for name, radians in (("naive", a * math.pi / 180),
+                              ("reduced", (math.fmod(a, 360.0) - 90.0 * round(math.fmod(a, 360.0) / 90.0)) * math.pi / 180)):
+            for fn in ("sin", "cos", "tan"):
+                cases.append({"fn": fn, "degrees": a, "radians": name, "args": [bits(radians)],
+                              "result": bits(getattr(math, fn)(radians))})
+    def add(fn, *xs):
+        try:
+            value = {"exp": math.exp, "log": math.log, "log10": math.log10, "sqrt": math.sqrt,
+                     "pow": math.pow, "asin": math.asin, "acos": math.acos, "atan": math.atan}[fn](*xs)
+            cases.append({"fn": fn, "args": [bits(x) for x in xs], "result": bits(value)})
+        except (ValueError, OverflowError) as error:
+            cases.append({"fn": fn, "args": [bits(x) for x in xs], "error": str(error)})
+    for x in (1.0, -1.0, 0.5, 2.0, 709.0, -745.0):
+        add("exp", x)
+    for x in (2.0, 10.0, 1000.0, 1e-300, 5e-324):
+        add("log", x)
+        add("log10", x)
+    for b, e in ((2.0, 0.5), (10.0, -1.0), (10.0, 22.0), (10.0, 23.0), (1.0000001, 1e7), (2.0, -1074.0)):
+        add("pow", b, e)
+    for x in (0.5, math.sqrt(2) / 2, math.sqrt(3) / 2, 1.5 / 3):
+        add("asin", x)
+        add("acos", x)
+        add("atan", x)
+    return cases
 
 
 def sha256(path: Path) -> str:
@@ -242,6 +294,7 @@ def main() -> int:
                    "libc": " ".join(platform.libc_ver())},
         "manifest_sha256": sha256(args.manifest),
         "files": files,
+        "runner_math": runner_math(),
     }
     (args.out / "expectations.json").write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n",
                                                 encoding="utf-8")

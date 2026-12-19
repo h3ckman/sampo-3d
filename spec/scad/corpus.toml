@@ -25,6 +25,8 @@
 #   render                         whether the oracle renders it now; false for files another tool
 #                                  runs later (BOSL2's .scadtest files at S4)
 #   defines                        -D overrides, "name=value", as OpenSCAD's command line takes them
+#   output                         "geometry" (binary STL, the default), "2d" (SVG, for a 2D top
+#                                  level) or "echo" (for a file that draws nothing)
 #   driver                         our own file (MPL-2.0) rendered in place of the library itself,
 #                                  with the source on OPENSCADPATH; for libraries with no top level
 #   licence_note                   for "raw" sources: where the file states its licence
@@ -186,7 +188,8 @@ source = "round-anything"
 path = "roundAnythingExamples.scad"
 sha256 = "86554f7ad04cf2109c5379f8f64b3541cf8b4136acb1c52f2d3f42ffea627064"
 phase = "S1"
-exercises = "First slice: its demo; polyRound's [x, y, r] polygons, polygon, linear_extrude"
+exercises = "First slice: its demo, a 2D polyRound outline ([x, y, r] polygons) with a % background copy"
+output = "2d"
 render = true
 
 [[file]]
@@ -345,6 +348,7 @@ sha256 = "1b603698f6c243adfc3ffc2de8645f0ec256a92e8ee883388451956a89177414"
 phase = "S4"
 licence_note = "CC0 dedication at its end"
 exercises = "echo in expressions, recursion"
+output = "echo"
 render = true
 
 [[file]]
@@ -355,6 +359,7 @@ sha256 = "65c579c9057d31d4f12ca09a8353ab3c8aaeb9f781519b1a40b6bed9ba94b8b2"
 phase = "S4"
 licence_note = "CC0 dedication at its end"
 exercises = "Recursive functions with ?:"
+output = "2d"
 render = true
 
 [[file]]
@@ -365,6 +370,7 @@ sha256 = "8bdbc590f1e81c8de28c98bb0ba3f3bce777d1934f0086809ce329b4984dbbb1"
 phase = "S4"
 licence_note = "CC0 dedication at its end"
 exercises = "List comprehensions, polygon"
+output = "2d"
 render = true
 
 [[file]]
@@ -405,6 +411,7 @@ sha256 = "d30dd36c65bb2efa2761664813066979779e4cb14ac1172af908eff2529bbba3"
 phase = "S4"
 licence_note = "CC0 dedication at its end"
 exercises = "Recursive modules, rands with a seed"
+output = "2d"
 render = true
 
 [[file]]

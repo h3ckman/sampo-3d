@@ -83,3 +83,16 @@ jobs:
           path: ${{ runner.temp }}/scad-oracle/meshes
           if-no-files-found: ignore
           retention-days: 14
+      - name: How this run differs from the committed expectations
+        run: |
+          python3 scripts/scad-oracle-expectations.py "$RUNNER_TEMP/scad-oracle/expectations.json" \
+            --out "$RUNNER_TEMP/expectations-now"
+          {
+            echo "## Against the committed expectations"
+            echo '```diff'
+            diff -ru spec/scad/expectations "$RUNNER_TEMP/expectations-now" | head -n 400 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: The committed expectations cover every file, at its current version
+        working-directory: rust
+        run: cargo test --locked -p viewportkit-scad-oracle --test expectations
