@@ -17,15 +17,14 @@
   "ECHO: version = [2026, 11]"
  ],
  "errors": [],
- "exit_code": 1,
- "failure": "Current top level object is empty.",
+ "exit_code": 0,
  "id": "corpus/example-echo",
  "measure": null,
  "openscad_geometry": null,
  "output": "echo",
  "path": "openscad-examples/examples/Functions/echo.scad",
  "phase": "S4",
- "rendered_as": "geometry",
+ "rendered_as": "echo",
  "source_sha256": "1b603698f6c243adfc3ffc2de8645f0ec256a92e8ee883388451956a89177414",
  "timed_out": false,
  "warnings": []

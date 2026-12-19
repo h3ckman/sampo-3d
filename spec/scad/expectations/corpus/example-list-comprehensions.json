@@ -4,15 +4,32 @@
   "ECHO: version = [2026, 11]"
  ],
  "errors": [],
- "exit_code": 1,
- "failure": "Current top level object is not a 3D object.",
+ "exit_code": 0,
  "id": "corpus/example-list-comprehensions",
  "measure": null,
- "openscad_geometry": null,
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    42.0,
+    54.0
+   ],
+   "min": [
+    -9.510565161705017,
+    -8.660254038870335
+   ],
+   "size": [
+    51.51056516170502,
+    62.660254038870335
+   ]
+  },
+  "contours": 9,
+  "convex": false,
+  "dimensions": 2
+ },
  "output": "2d",
  "path": "openscad-examples/examples/Functions/list_comprehensions.scad",
  "phase": "S4",
- "rendered_as": "geometry",
+ "rendered_as": "2d",
  "source_sha256": "8bdbc590f1e81c8de28c98bb0ba3f3bce777d1934f0086809ce329b4984dbbb1",
  "timed_out": false,
  "warnings": []
