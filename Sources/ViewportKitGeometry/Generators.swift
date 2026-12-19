@@ -9,7 +9,7 @@ import ViewportKitGeneratorsRust
 ///
 /// ```swift
 /// for manifest in Generators.all { print(manifest.title) }
-/// let findings = Generators.check("spacer", values: ["height": 10])
+/// let findings = await Generators.check("spacer", values: ["height": 10])
 /// let result = try await Generators.build("spacer", values: ["height": 10],
 ///                                         context: GeneratorContext(printer: printer))
 /// scene.add(result.mesh)
@@ -76,6 +76,10 @@ public enum Generators {
     /// range), or else the generator's checks across settings. Fast enough to run on every
     /// change in a form.
     ///
+    /// It runs on the calling thread, and a text generator's check lays out the whole text, so
+    /// call it off the main actor for text generators; from async code, the `async` overload
+    /// runs it on the build threads instead.
+    ///
     /// - Parameters:
     ///   - id: The generator's id.
     ///   - values: Setting id to value; a setting left out takes its default.
@@ -84,6 +88,35 @@ public enum Generators {
     ///   `generator.unknown` error.
     public static func check(_ id: String, values: GeneratorValues = [:],
                              context: GeneratorContext = GeneratorContext()) -> [GeneratorFinding] {
+        checkNow(id, values: values, context: context)
+    }
+
+    /// The problems with these values, as the synchronous `check` finds them, worked out on the
+    /// build threads (the Dispatch threads ``build(_:values:context:)`` uses), never the main
+    /// actor: a text generator's check lays out the whole text. It shares the build threads'
+    /// limit, so it waits its turn while ``maxConcurrentBuilds`` builds run.
+    ///
+    /// ```swift
+    /// let findings = await Generators.check("name-plate", values: ["text": "Mia"])
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - id: The generator's id.
+    ///   - values: Setting id to value; a setting left out takes its default.
+    ///   - context: The printer and preferences, which fill settings that default from them.
+    /// - Returns: Errors and warnings; empty when the values are fine. An unknown id is one
+    ///   `generator.unknown` error.
+    public static func check(_ id: String, values: GeneratorValues = [:],
+                             context: GeneratorContext = GeneratorContext()) async -> [GeneratorFinding] {
+        await withCheckedContinuation { continuation in
+            buildQueue.addOperation {
+                continuation.resume(returning: checkNow(id, values: values, context: context))
+            }
+        }
+    }
+
+    private static func checkNow(_ id: String, values: GeneratorValues,
+                                 context: GeneratorContext) -> [GeneratorFinding] {
         let json = ViewportKitGeneratorsRust.check(id: id, valuesJson: GeneratorValue.object(values).jsonString,
                                                    contextJson: context.json.jsonString)
         do {
@@ -102,6 +135,9 @@ public enum Generators {
     /// Cancelling the calling task stops the build at its next step and throws
     /// `CancellationError`; a task cancelled before the call, or while its build waits its turn,
     /// throws it without building.
+    ///
+    /// Progress: not reported yet; builds take 50–250 ms and cancellation covers an editor's
+    /// needs, so a `progress` parameter may come later with a default, without breaking callers.
     ///
     /// - Parameters:
     ///   - id: The generator's id.

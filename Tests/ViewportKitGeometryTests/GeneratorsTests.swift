@@ -135,7 +135,7 @@ import ViewportKitFormats
     }
 
     @Test func buildsANameKeychainWithItsDefaults() async throws {
-        #expect(Generators.check("text-keychain").isEmpty)
+        #expect(await Generators.check("text-keychain").isEmpty)
         let result = try await Generators.build("text-keychain")
         #expect(result.parts.count == 1)
         let part = try #require(result.parts.first)
@@ -146,7 +146,7 @@ import ViewportKitFormats
 
     @Test func buildsANamePlateThatFollowsTheLetters() async throws {
         let values: GeneratorValues = ["text": "Mia", "shape": "follow_letters"]
-        #expect(Generators.check("name-plate", values: values).filter(\.isError).isEmpty)
+        #expect(await Generators.check("name-plate", values: values).filter(\.isError).isEmpty)
         let result = try await Generators.build("name-plate", values: values)
         #expect(!result.parts.isEmpty)
         for part in result.parts {
@@ -154,6 +154,26 @@ import ViewportKitFormats
             #expect(part.stats.volume > 0, "\(part.id)")
         }
         #expect(result.values["text"] == "Mia" && result.values["shape"] == "follow_letters")
+    }
+
+    @Test func checksOnTheBuildThreads() async {
+        // The async check answers as the synchronous one does, from the main actor too.
+        let values: GeneratorValues = ["text": "Thingforge Workshop", "shape": "follow_letters"]
+        // From async code, the synchronous one is reached only through a synchronous closure.
+        let checkHere: () -> [GeneratorFinding] = { Generators.check("name-plate", values: values) }
+        let synchronous = checkHere()
+        let fromMain = await MainActor.run { Task { await Generators.check("name-plate", values: values) } }.value
+        #expect(fromMain == synchronous)
+        #expect(await Generators.check("core-selftest", values: ["size": 2]).map(\.key) == ["values.below_minimum"])
+        #expect(await Generators.check("no-such-generator").map(\.key) == ["generator.unknown"])
+        // Many at once all answer.
+        let all = await withTaskGroup(of: [GeneratorFinding].self) { group in
+            for size in stride(from: 1.0, through: 40.0, by: 1.0) {
+                group.addTask { await Generators.check("core-selftest", values: ["size": .number(size)]) }
+            }
+            return await group.reduce(into: [[GeneratorFinding]]()) { $0.append($1) }
+        }
+        #expect(all.count == 40)
     }
 
     @Test func checksAnUnknownGenerator() {
@@ -208,7 +228,7 @@ import ViewportKitFormats
 
         // A keychain in the new font builds.
         let values: GeneratorValues = ["text": "Mia", "font": .string(id)]
-        #expect(Generators.check("text-keychain", values: values).filter(\.isError).isEmpty)
+        #expect(await Generators.check("text-keychain", values: values).filter(\.isError).isEmpty)
         let result = try await Generators.build("text-keychain", values: values)
         let part = try #require(result.parts.first)
         #expect(part.stats.isWatertight)
