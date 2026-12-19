@@ -1,6 +1,6 @@
 # Docs
 
-A map of ViewportKit's docs. The plan for every Forge repo and the decisions (D-nn) live in [forge](https://github.com/h3ckman/forge/blob/main/docs/README.md); the doc rules are forge's [shared ones](https://github.com/h3ckman/forge/blob/main/docs/conventions/docs.md), and the repo's rules are in [`../CONVENTIONS.md`](../CONVENTIONS.md).
+A map of Sampo3D's docs. The plan for every Forge repo and the decisions (D-nn) live in [forge](https://github.com/h3ckman/forge/blob/main/docs/README.md); the doc rules are forge's [shared ones](https://github.com/h3ckman/forge/blob/main/docs/conventions/docs.md), and the repo's rules are in [`../CONVENTIONS.md`](../CONVENTIONS.md).
 
 ## Where to start
 

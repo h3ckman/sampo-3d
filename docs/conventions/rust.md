@@ -2,7 +2,7 @@
 
 **Status:** Current · **Updated:** 2026-12-19
 
-The bar for every Rust change in ViewportKit: the crates in `rust/crates/` (Alex, 2026-12-19). Reviews lean on it, so a change that breaks a rule says why in its PR. Licenses and dependencies stay with `CONV-6` and forge D-23. Cite these rules as `RUST-n`. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number. Each rule ends with the check that covers it; "Review" means a person looks in the PR.
+The bar for every Rust change in Sampo3D: the crates in `rust/crates/` (Alex, 2026-12-19). Reviews lean on it, so a change that breaks a rule says why in its PR. Licenses and dependencies stay with `CONV-6` and forge D-23. Cite these rules as `RUST-n`. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number. Each rule ends with the check that covers it; "Review" means a person looks in the PR.
 
 ## References
 

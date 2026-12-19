@@ -1,6 +1,6 @@
 # Conventions
 
-The rules for ViewportKit, for people and agents. [`AGENTS.md`](AGENTS.md) is the front door; this page holds the repo's rules. One rule, one place: where another page owns a rule, the line here links it. Cite these as `CONV-n`. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number. Each rule ends with the check that covers it; "Review" means a person looks in the PR.
+The rules for Sampo3D, for people and agents. [`AGENTS.md`](AGENTS.md) is the front door; this page holds the repo's rules. One rule, one place: where another page owns a rule, the line here links it. Cite these as `CONV-n`. Numbers never change: a retired rule keeps its number and says so, and a new rule takes the next number. Each rule ends with the check that covers it; "Review" means a person looks in the PR.
 
 ## The rulebooks
 
@@ -57,7 +57,7 @@ Contributions are MPL-2.0; sign off every commit under the [DCO](https://develop
 ## Ask first
 
 ### 11. Releases are routine; apps are Alex's
-ViewportKit releases and their binaries are routine library releases: publish them without asking once their tests pass (Alex, 2026-12-11), with the **Release** workflow on `main` (`gh workflow run release.yml -f version=X.Y.Z`; `dry_run=true` checks a change to that path without publishing). It builds the one XCFramework, `ViewportKitFFI` (VK-14), with `scripts/release-binaries.sh`, commits its lock file, `rust/ffi.lock.json`, and publishes one release with the zip and `SHA256SUMS`. Ask Alex before anything that ships an app to the public (App Store, TestFlight, Google Play, announcements).
+Sampo3D releases and their binaries are routine library releases: publish them without asking once their tests pass (Alex, 2026-12-11), with the **Release** workflow on `main` (`gh workflow run release.yml -f version=X.Y.Z`; `dry_run=true` checks a change to that path without publishing). It builds the one XCFramework, `Sampo3DFFI` (VK-14), with `scripts/release-binaries.sh`, commits its lock file, `rust/ffi.lock.json`, and publishes one release with the zip and `SHA256SUMS`. Ask Alex before anything that ships an app to the public (App Store, TestFlight, Google Play, announcements).
 **Check:** Review.
 
 ## Git, issues and pull requests

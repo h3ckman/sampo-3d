@@ -1,11 +1,11 @@
-# ViewportKit interaction spec
+# Sampo3D interaction spec
 
 **Status:** current for 0.1 (2026-12-11) · **Updated:** 2026-12-11 (the G-code move buffer)
 
-What every ViewportKit implementation does with a camera and with input, stated so another implementation (Kotlin on Android, later) can match it exactly. The Swift reference is `ViewportCamera` and `ViewportInput`; the test vectors in [`spec/vectors`](../spec/vectors) are the contract. Decisions behind it: [`decisions.md`](decisions.md) VK-4 and VK-5.
+What every Sampo3D implementation does with a camera and with input, stated so another implementation (Kotlin on Android, later) can match it exactly. The Swift reference is `ViewportCamera` and `ViewportInput`; the test vectors in [`spec/vectors`](../spec/vectors) are the contract. Decisions behind it: [`decisions.md`](decisions.md) VK-4 and VK-5.
 
 ## World and screen
-- **World:** millimetres, right-handed, **Z up**. For a printer, the origin is the bed's front-left corner, +X right, +Y toward the back. Formats in other units or axes are converted on import (`ViewportKitFormats`).
+- **World:** millimetres, right-handed, **Z up**. For a printer, the origin is the bed's front-left corner, +X right, +Y toward the back. Formats in other units or axes are converted on import (`Sampo3DFormats`).
 - **Screen:** points, origin at the view's top-left, y down (SwiftUI and UIKit; AppKit views are flipped to match).
 
 ## Camera
@@ -85,7 +85,7 @@ Each file in `spec/vectors/` is one JSON object:
 - **Events:** `dragBegan` (source, start, location, modifiers), `dragChanged` (location, snapping), `dragEnded` (velocity, cancelled), `pinchBegan` (location = centre), `pinchChanged` (scale, translation, rotation; totals), `pinchEnded`, `scroll` (translation), `zoom` (steps, location), `tap`, `doubleTap`, `multiFingerTap` (touches), `key` (key, modifiers, appHandles), `coast` (step coasting at 1/120 s until it stops). Transitions are instant in vectors.
 - **Content calls** are logged as `begin <handle moveX | object N> <standard | fine>`, `move` or `move unsnapped`, `end`, `cancel`, `tap`, `undo`, `redo`, `hover …`, `pencil action`.
 - **Tolerances:** target 0.01 mm per 100 mm of distance, distance 0.1 %, angles 1e-4 rad.
-- The expectations were produced by the Swift reference and checked against the analytic tests (`CameraTests`, `GestureTests`); regenerate with `VIEWPORTKIT_WRITE_VECTORS=1 swift test --filter VectorTests` and review the diff.
+- The expectations were produced by the Swift reference and checked against the analytic tests (`CameraTests`, `GestureTests`); regenerate with `SAMPO3D_WRITE_VECTORS=1 swift test --filter VectorTests` and review the diff.
 
 ## Formats
 Every reader turns bytes into parts (positions, optional normals and colours, triangle indices, an optional part colour) in **millimetres with Z up**. STL, OBJ, PLY and 3MF are millimetres and Z up unless the file says otherwise (3MF's `unit`); glTF is metres and Y up (x, y, z becomes x, −z, y). Options override the unit and up axis and set a triangle budget (20 million by default). Colours are linear RGBA (sRGB values in files are converted). Mirroring transforms flip the winding back so triangles stay counter-clockwise from outside.
@@ -94,7 +94,7 @@ The conformance suite is [`spec/formats/expected.json`](../spec/formats/expected
 
 
 ## The G-code move buffer
-What the G-code layer draws from, so any G-code reader can feed it (SlicerKit's GCodeKit produces it; ViewportKit never depends on SlicerKit). A document of *n* moves is two arrays, little-endian, uploaded once:
+What the G-code layer draws from, so any G-code reader can feed it (SlicerKit's GCodeKit produces it; Sampo3D never depends on SlicerKit). A document of *n* moves is two arrays, little-endian, uploaded once:
 
 - **Points:** *n* + 1 positions, 12 bytes each (`x`, `y`, `z` as 32-bit floats, packed), millimetres with Z up. Move *m* runs from point *m* to point *m* + 1, so moves are continuous; a reader that meets a gap inserts a zero-width travel.
 - **Segments:** *n* records of 16 bytes: `width` (mm), `height` (mm), `speed` (mm/s), each a 32-bit float, then `info`, a 32-bit unsigned integer: kind in bits 0–7, line type in 8–15 (an index into the palette's 256 line types, which the reader assigns), tool in 16–23 (from 0), fan in 24–31 (0–255).
@@ -118,10 +118,10 @@ That's 28 bytes a move. **Kinds:** 0 travel, 1 extrusion; every other value (GCo
 The vectors are [`spec/gcode/moves.json`](../spec/gcode/moves.json): each case is a move, its bytes, what's drawn for it and the value each numeric colouring reads, plus tool-colour and gradient cases. The Rust crate runs them (`tests/gcode_spec.rs`); GCodeKit's tests run the same file.
 
 ## Plate drawing: handles, highlights and the bed
-What a platform hands the renderer to draw a plate's tools (`viewportkit_render.h`). Hit areas and drag rules stay with the platform's tool (above); these only say what's drawn.
+What a platform hands the renderer to draw a plate's tools (`sampo3d_render.h`). Hit areas and drag rules stay with the platform's tool (above); these only say what's drawn.
 
 - **Handle shapes** (`VKR_HANDLE_*`), each placed by a column-major matrix with a linear RGBA colour: arrow (+X, −0.5 … 0.5), ring (flat, radius 1 in XY), sphere (radius 0.5), cylinder (+X, −0.5 … 0.5, radius 0.5), cone (+X, base of radius 0.5 at −0.5, tip at 0.5), cube (−0.5 … 0.5), torus (radius 1 about +Z, tube radius 0.035). A move arm is a cylinder and a cone, a scale arm a cylinder and a cube, a turn handle a torus.
 - **Handles draw in front of the scene** and hide each other by depth: their depth is squeezed into the front thousandth of the range (`HANDLE_DEPTH`, 0.001).
 - **Highlights** (`vkr_scene_set_highlights`): triangles of 7 floats a vertex (x, y, z mm; r, g, b, a linear, straight alpha), blended after the opaque layers, hidden behind them, writing no depth. Each call replaces the last set; an empty set clears them; a count that isn't a multiple of three is refused. Footprints, lay-flat faces and similar overlays use them.
 - **Bed style** (`VKRBedStyle`, `vkr_scene_set_bed_styled`): plate, minor line, major line and volume-edge colours, and `major_every` (every n-th line from the origin is major; 0: none). `vkr_bed_style_init` gives the defaults: plate (0.16, 0.17, 0.19), minor (0.26, 0.27, 0.30), major (0.416, 0.432, 0.48), volume (0.35, 0.37, 0.42), every 5th.
-- **Vectors:** `rust/crates/viewportkit-render/tests/render.rs` draws them (`tools_plate`, compared on lavapipe) and checks that a handle shows over a mesh in front of it; `geometry.rs` checks shapes are unit-sized with outward normals.
+- **Vectors:** `rust/crates/sampo3d-render/tests/render.rs` draws them (`tools_plate`, compared on lavapipe) and checks that a handle shows over a mesh in front of it; `geometry.rs` checks shapes are unit-sized with outward normals.
