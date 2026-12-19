@@ -1,0 +1,19 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 1,
+ "failure": "Current top level object is not a 3D object.",
+ "id": "corpus/round-anything-examples",
+ "measure": null,
+ "openscad_geometry": null,
+ "output": "2d",
+ "path": "round-anything/roundAnythingExamples.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "86554f7ad04cf2109c5379f8f64b3541cf8b4136acb1c52f2d3f42ffea627064",
+ "timed_out": false,
+ "warnings": [
+  "DEPRECATED: Variable names starting with digits (\"2dShellExample\") will be removed in future releases. in file roundAnythingExamples.scad, line 127"
+ ]
+}

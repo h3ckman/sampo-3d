@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/36-resize",
+ "measure": {
+  "bounds": {
+   "max": [
+    70.0,
+    30.0,
+    5.0
+   ],
+   "min": [
+    -15.0,
+    -30.0,
+    -5.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 4,
+  "surface": 3788.0320430397433,
+  "triangles": 288,
+  "vertices": 152,
+  "volume": 9793.098110926589,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    70.0,
+    29.999999999999996,
+    5.0
+   ],
+   "min": [
+    -14.999999999999998,
+    -29.999999999999996,
+    -5.0
+   ],
+   "size": [
+    85.0,
+    59.99999999999999,
+    10.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 288,
+  "simple": true,
+  "vertices": 152
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/36-resize.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "f935a04b61afa518aed1eaf45fa7865042be24705381579ff063f6f1dfacd383",
+ "timed_out": false,
+ "warnings": []
+}

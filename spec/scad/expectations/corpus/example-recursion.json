@@ -1,0 +1,19 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: version = [2026, 11]"
+ ],
+ "errors": [],
+ "exit_code": 1,
+ "failure": "Current top level object is not a 3D object.",
+ "id": "corpus/example-recursion",
+ "measure": null,
+ "openscad_geometry": null,
+ "output": "2d",
+ "path": "openscad-examples/examples/Functions/recursion.scad",
+ "phase": "S4",
+ "rendered_as": "geometry",
+ "source_sha256": "65c579c9057d31d4f12ca09a8353ab3c8aaeb9f781519b1a40b6bed9ba94b8b2",
+ "timed_out": false,
+ "warnings": []
+}

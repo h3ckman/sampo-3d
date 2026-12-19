@@ -1,0 +1,24 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: is_undef = [true, false, false, false, false, false, false, false]",
+  "ECHO: is_bool = [false, true, false, false, false, false, false, false]",
+  "ECHO: is_num = [false, false, true, false, true, false, false, false]",
+  "ECHO: is_string = [false, false, false, false, false, true, false, false]",
+  "ECHO: is_list = [false, false, false, false, false, false, true, false]",
+  "ECHO: is_function = [false, false, false, false, false, false, false, true]",
+  "ECHO: range_is_list = false"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/19-type-tests",
+ "measure": null,
+ "openscad_geometry": null,
+ "output": "echo",
+ "path": "spec/scad/fixtures/19-type-tests.scad",
+ "phase": "S1",
+ "rendered_as": "echo",
+ "source_sha256": "9760d6bdd24daae33265d93e958025c9912dfe17edde1e492a2bc14abb15142e",
+ "timed_out": false,
+ "warnings": []
+}

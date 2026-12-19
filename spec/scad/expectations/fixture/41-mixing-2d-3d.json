@@ -1,0 +1,64 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/41-mixing-2d-3d",
+ "measure": {
+  "bounds": {
+   "max": [
+    21.84776,
+    5.0,
+    5.0
+   ],
+   "min": [
+    0.0,
+    -1.8014319,
+    -1.847759
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 2,
+  "surface": 193.5125322965606,
+  "triangles": 64,
+  "vertices": 36,
+  "volume": 149.99196862621045,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    21.847759065022572,
+    5.0,
+    5.0
+   ],
+   "min": [
+    0.0,
+    -1.8014318874774962,
+    -1.8477590650225735
+   ],
+   "size": [
+    21.847759065022572,
+    6.801431887477496,
+    6.847759065022574
+   ]
+  },
+  "dimensions": 3,
+  "facets": 64,
+  "simple": true,
+  "vertices": 36
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/41-mixing-2d-3d.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "7b0eb4853719084beb3712ad0bee4c30f431da4106b3ef62a30762eba28c6d5c",
+ "timed_out": false,
+ "warnings": [
+  "WARNING: Mixing 2D and 3D objects is not supported in file 41-mixing-2d-3d.scad, line 8",
+  "WARNING: Ignoring 2D child object for 3D operation in file 41-mixing-2d-3d.scad, line 8",
+  "WARNING: Mixing 2D and 3D objects is not supported in file 41-mixing-2d-3d.scad, line 7",
+  "WARNING: Ignoring 2D child object for 3D operation in file 41-mixing-2d-3d.scad, line 7"
+ ]
+}

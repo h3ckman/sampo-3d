@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/32-minkowski",
+ "measure": {
+  "bounds": {
+   "max": [
+    99.0,
+    12.0,
+    3.4619398
+   ],
+   "min": [
+    -2.0,
+    -4.9238796,
+    -2.9238796
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 4,
+  "surface": 1458.0107192888713,
+  "triangles": 446,
+  "vertices": 229,
+  "volume": 1423.7745999159217,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    99.0,
+    12.0,
+    3.4619397662556435
+   ],
+   "min": [
+    -2.0,
+    -4.923879532511287,
+    -2.923879532511287
+   ],
+   "size": [
+    101.0,
+    16.923879532511286,
+    6.385819298766931
+   ]
+  },
+  "dimensions": 3,
+  "facets": 446,
+  "simple": true,
+  "vertices": 229
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/32-minkowski.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "3ac9111b6e6ca870027b3229707532fc1b46bb0c8ad60cdb7d0a7ce2102f3d1c",
+ "timed_out": false,
+ "warnings": []
+}

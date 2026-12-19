@@ -1,0 +1,62 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: \"Number of Grids per axes (X, Y)]: [1, 1]\"",
+  "ECHO: \"Final size (in mm): [42, 42, 11.75]\""
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "corpus/gridfinity-baseplate",
+ "measure": {
+  "bounds": {
+   "max": [
+    21.0,
+    21.0,
+    11.75
+   ],
+   "min": [
+    -21.0,
+    -21.0,
+    0.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 1,
+  "surface": 5158.1188001293485,
+  "triangles": 3576,
+  "vertices": 1780,
+  "volume": 6678.781155040007,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    21.0,
+    21.0,
+    11.75
+   ],
+   "min": [
+    -21.0,
+    -21.0,
+    0.0
+   ],
+   "size": [
+    42.0,
+    42.0,
+    11.75
+   ]
+  },
+  "dimensions": 3,
+  "facets": 3576,
+  "simple": true,
+  "vertices": 1780
+ },
+ "output": "geometry",
+ "path": "gridfinity-rebuilt/gridfinity-rebuilt-baseplate.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "1733cf3d125b9c0a9ed3ed38afd294f9e0845ccd7938aafb97b2777231e99342",
+ "timed_out": false,
+ "warnings": []
+}

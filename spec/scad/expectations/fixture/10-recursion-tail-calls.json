@@ -1,0 +1,62 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: fact10 = 3.6288e+6, fib15 = 610",
+  "ECHO: tail_100000 = 5.00005e+9"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/10-recursion-tail-calls",
+ "measure": {
+  "bounds": {
+   "max": [
+    3.0,
+    3.0,
+    5.5
+   ],
+   "min": [
+    -3.0,
+    -3.0,
+    -0.5
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 1,
+  "surface": 156.0,
+  "triangles": 92,
+  "vertices": 48,
+  "volume": 90.99999999999994,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    3.0,
+    3.0,
+    5.5
+   ],
+   "min": [
+    -3.0,
+    -3.0,
+    -0.5
+   ],
+   "size": [
+    6.0,
+    6.0,
+    6.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 92,
+  "simple": true,
+  "vertices": 48
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/10-recursion-tail-calls.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "ce662d1b3f225c1069a3e53ba7ca843de690ca4ff11d70fed4ed4b1614ccff08",
+ "timed_out": false,
+ "warnings": []
+}

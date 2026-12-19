@@ -1,0 +1,22 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: a_first = 2",
+  "ECHO: a_last = 2, b = 12",
+  "ECHO: c_before = 5"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/02-assignment-last-wins",
+ "measure": null,
+ "openscad_geometry": null,
+ "output": "echo",
+ "path": "spec/scad/fixtures/02-assignment-last-wins.scad",
+ "phase": "S1",
+ "rendered_as": "echo",
+ "source_sha256": "6c21e9a7ae37d9e190c6d40a3c51ac2d4613e6ae400e67c4c27c57481cff5dcd",
+ "timed_out": false,
+ "warnings": [
+  "WARNING: \"a\" was assigned on line 7 but was overwritten in file 02-assignment-last-wins.scad, line 10"
+ ]
+}

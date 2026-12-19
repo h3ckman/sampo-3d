@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/39-render",
+ "measure": {
+  "bounds": {
+   "max": [
+    25.0,
+    10.0,
+    10.0
+   ],
+   "min": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 2,
+  "surface": 723.1497454006338,
+  "triangles": 74,
+  "vertices": 41,
+  "volume": 1018.9619420352861,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    25.0,
+    10.0,
+    10.0
+   ],
+   "min": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    25.0,
+    10.0,
+    10.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 74,
+  "simple": true,
+  "vertices": 41
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/39-render.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "b180fe0236b8a76ae67e4504fc5775f466579b0de3bcea686100ca273a545e1e",
+ "timed_out": false,
+ "warnings": []
+}

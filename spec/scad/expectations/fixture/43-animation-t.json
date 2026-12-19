@@ -1,0 +1,61 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: t = 0"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/43-animation-t",
+ "measure": {
+  "bounds": {
+   "max": [
+    12.0,
+    2.0,
+    2.0
+   ],
+   "min": [
+    -1.9318516,
+    -1.9318516,
+    -1.9318516
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 2,
+  "surface": 71.47509841289857,
+  "triangles": 152,
+  "vertices": 80,
+  "volume": 37.874350122138736,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    12.0,
+    2.0,
+    2.0
+   ],
+   "min": [
+    -1.9318516525781366,
+    -1.9318516525781366,
+    -1.9318516525781366
+   ],
+   "size": [
+    13.931851652578137,
+    3.9318516525781364,
+    3.9318516525781364
+   ]
+  },
+  "dimensions": 3,
+  "facets": 152,
+  "simple": true,
+  "vertices": 80
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/43-animation-t.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "786f607a2867d773f2ff20cec17e21bf5992fb13d14ce1057b1e04ea9a925fb3",
+ "timed_out": false,
+ "warnings": []
+}

@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/34-rotate",
+ "measure": {
+  "bounds": {
+   "max": [
+    100.0,
+    10.0,
+    2.4142137
+   ],
+   "min": [
+    -1.0,
+    -10.0,
+    -7.071068
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 6,
+  "surface": 528.0000206676491,
+  "triangles": 72,
+  "vertices": 48,
+  "volume": 240.00000825009965,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    100.0,
+    10.0,
+    2.414213562373095
+   ],
+   "min": [
+    -1.0,
+    -10.0,
+    -7.0710678118654755
+   ],
+   "size": [
+    101.0,
+    20.0,
+    9.485281374238571
+   ]
+  },
+  "dimensions": 3,
+  "facets": 72,
+  "simple": true,
+  "vertices": 48
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/34-rotate.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "25c609077b83f6225c3be98b2a0fc7f24aae184fe93bdca7625f8cb138f79e61",
+ "timed_out": false,
+ "warnings": []
+}

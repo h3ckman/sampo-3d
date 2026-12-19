@@ -1,0 +1,61 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: version = [2026, 11]"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "corpus/example-linear-extrude",
+ "measure": {
+  "bounds": {
+   "max": [
+    41.152214,
+    39.373512,
+    20.0
+   ],
+   "min": [
+    -40.0,
+    -35.0,
+    -20.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 4,
+  "surface": 5812.64099693991,
+  "triangles": 7278,
+  "vertices": 3647,
+  "volume": 12335.233033808743,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    41.15221248693832,
+    39.37351185769197,
+    20.0
+   ],
+   "min": [
+    -40.0,
+    -35.0,
+    -20.0
+   ],
+   "size": [
+    81.15221248693831,
+    74.37351185769197,
+    40.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 7278,
+  "simple": true,
+  "vertices": 3647
+ },
+ "output": "geometry",
+ "path": "openscad-examples/examples/Basics/linear_extrude.scad",
+ "phase": "S4",
+ "rendered_as": "geometry",
+ "source_sha256": "d4a982ad33d960c30b26d69a569ae4c5068221be42cb069cafb5d767796a7b64",
+ "timed_out": false,
+ "warnings": []
+}

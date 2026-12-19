@@ -1,0 +1,27 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: undef_plus = undef, undef_eq = true, undef_lt = undef",
+  "ECHO: truthy = [0, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0]",
+  "ECHO: sum = [11, 22], diff = [-9, -18], scaled = [2, 4, 6], negated = [-1, -2, -3], divided = [0.5, 1, 1.5]",
+  "ECHO: dot = 6, matvec = [1, 4], bad_dot = undef",
+  "ECHO: x = 1, y = 2, z = 3, idx = 2, past = undef, negative = undef, frac = 2",
+  "ECHO: nested = 3, str_index = \"e\""
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/15-undef-truth-vectors",
+ "measure": null,
+ "openscad_geometry": null,
+ "output": "echo",
+ "path": "spec/scad/fixtures/15-undef-truth-vectors.scad",
+ "phase": "S1",
+ "rendered_as": "echo",
+ "source_sha256": "f6c684eb7e88861af8a0565400c77fdf63641c4e27bb7c43f09ca0ee74f828ca",
+ "timed_out": false,
+ "warnings": [
+  "WARNING: undefined operation (undefined + number) in file 15-undef-truth-vectors.scad, line 7",
+  "WARNING: undefined operation (undefined < number) in file 15-undef-truth-vectors.scad, line 7",
+  "WARNING: vector*vector requires matching lengths (3 != 2) in file 15-undef-truth-vectors.scad, line 12"
+ ]
+}

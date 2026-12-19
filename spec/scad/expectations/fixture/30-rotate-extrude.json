@@ -1,0 +1,61 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/30-rotate-extrude",
+ "measure": {
+  "bounds": {
+   "max": [
+    88.0,
+    48.9868,
+    8.0
+   ],
+   "min": [
+    -12.0,
+    -12.0,
+    -2.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 5,
+  "surface": 2189.007814496227,
+  "triangles": 940,
+  "vertices": 476,
+  "volume": 1741.045134293554,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    88.0,
+    48.986800724660114,
+    8.0
+   ],
+   "min": [
+    -12.0,
+    -12.0,
+    -2.0
+   ],
+   "size": [
+    100.0,
+    60.986800724660114,
+    10.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 940,
+  "simple": true,
+  "vertices": 476
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/30-rotate-extrude.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "31c673b0220fb243df1b5b4174144cd6723715cf023094e2e0a25e025198627e",
+ "timed_out": false,
+ "warnings": [
+  "DEPRECATED: In future releases, rotational extrusion without \"angle\" will start at zero, the +X axis.  Set start=180 to explicitly start on the -X axis."
+ ]
+}

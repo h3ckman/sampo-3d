@@ -1,0 +1,61 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/42-fragments",
+ "measure": {
+  "bounds": {
+   "max": [
+    135.0,
+    40.0,
+    5.0
+   ],
+   "min": [
+    -10.0,
+    -10.0,
+    0.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 7,
+  "surface": 3696.410726502557,
+  "triangles": 836,
+  "vertices": 432,
+  "volume": 1939.9254368282454,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    135.0,
+    40.0,
+    5.0
+   ],
+   "min": [
+    -10.0,
+    -10.0,
+    0.0
+   ],
+   "size": [
+    145.0,
+    50.0,
+    5.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 836,
+  "simple": true,
+  "vertices": 432
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/42-fragments.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "f9fbd1e93abf32c9a3133cad4d16ac086b9fe1462d35052497e294f7c0128231",
+ "timed_out": false,
+ "warnings": [
+  "WARNING: $fa too small - clamping to 0.010000 in file 42-fragments.scad, line 14"
+ ]
+}

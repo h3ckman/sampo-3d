@@ -1,0 +1,61 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: version = [2026, 11]"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "corpus/example-children",
+ "measure": {
+  "bounds": {
+   "max": [
+    55.0,
+    55.0,
+    19.75776
+   ],
+   "min": [
+    -55.0,
+    -55.0,
+    -5.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 22,
+  "surface": 11798.953935801444,
+  "triangles": 8856,
+  "vertices": 4424,
+  "volume": 12699.535235090432,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    55.0,
+    55.0,
+    19.757760003209114
+   ],
+   "min": [
+    -55.0,
+    -55.0,
+    -5.0
+   ],
+   "size": [
+    110.0,
+    110.0,
+    24.757760003209114
+   ]
+  },
+  "dimensions": 3,
+  "facets": 8856,
+  "simple": true,
+  "vertices": 4424
+ },
+ "output": "geometry",
+ "path": "openscad-examples/examples/Advanced/children.scad",
+ "phase": "S4",
+ "rendered_as": "geometry",
+ "source_sha256": "5494e8af0eb3a87579194733b09c655b2f1f68ed98645987b652b0726928f209",
+ "timed_out": false,
+ "warnings": []
+}

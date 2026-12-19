@@ -1,0 +1,20 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: add_k = 11, adder = 6, apply = 12",
+  "ECHO: ops = [11, 20], is_fn = true",
+  "ECHO: printed = function(x) (x + k)"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/13-function-literals",
+ "measure": null,
+ "openscad_geometry": null,
+ "output": "echo",
+ "path": "spec/scad/fixtures/13-function-literals.scad",
+ "phase": "S1",
+ "rendered_as": "echo",
+ "source_sha256": "2088fabe82a2ceddfde2aad8dc56dc4e389cb8f7ca3c3af30f89513a3c6a69d6",
+ "timed_out": false,
+ "warnings": []
+}

@@ -1,0 +1,24 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: abs = 2.5, sign = [-1, 0, 1]",
+  "ECHO: sin = 0.5, cos = 0.5, tan = 1, asin = 30, acos = 60",
+  "ECHO: atan = 45, atan2 = 135",
+  "ECHO: floor = -2, round = [3, -3, 0], ceil = -1",
+  "ECHO: ln = 2.30259, log = 3, log2 = 3, pow = 1.41421, sqrt = 1.41421",
+  "ECHO: exp = 2.71828, min = 1, max = 9, min_list = 3",
+  "ECHO: norm = 5, cross = [0, 0, 1], pi = 3.14159"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/16-math-functions",
+ "measure": null,
+ "openscad_geometry": null,
+ "output": "echo",
+ "path": "spec/scad/fixtures/16-math-functions.scad",
+ "phase": "S1",
+ "rendered_as": "echo",
+ "source_sha256": "2a173d32dadaa09bb2a802718d8cb1bc6ddfd1753f3cc95305fb5fe330a4f7e2",
+ "timed_out": false,
+ "warnings": []
+}

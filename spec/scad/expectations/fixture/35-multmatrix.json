@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/35-multmatrix",
+ "measure": {
+  "bounds": {
+   "max": [
+    46.928204,
+    6.8,
+    4.0
+   ],
+   "min": [
+    5.0,
+    0.0,
+    0.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 4,
+  "surface": 224.0052552902975,
+  "triangles": 48,
+  "vertices": 32,
+  "volume": 112.00000364276138,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    46.92820323027551,
+    6.8,
+    4.0
+   ],
+   "min": [
+    5.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    41.92820323027551,
+    6.8,
+    4.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 48,
+  "simple": true,
+  "vertices": 32
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/35-multmatrix.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "1806c8e579556b271a0190cd6d2696ff375722738e03258f793474f9133c77cc",
+ "timed_out": false,
+ "warnings": []
+}

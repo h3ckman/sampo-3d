@@ -24,6 +24,8 @@ serde_json.workspace = true
 [dev-dependencies]
 # Meshes of known volume for the tests, written as STL.
 viewportkit-geometry.workspace = true
+# The committed expectations' check hashes the files they're for.
+sha2.workspace = true
 
 [lints]
 workspace = true

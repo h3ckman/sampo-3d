@@ -1,0 +1,61 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: version = [2026, 11]"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "corpus/example-functions",
+ "measure": {
+  "bounds": {
+   "max": [
+    146.0,
+    133.20105,
+    1.0
+   ],
+   "min": [
+    -105.80901,
+    -50.888557,
+    -1.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 82,
+  "surface": 1378.2655458844515,
+  "triangles": 1558,
+  "vertices": 943,
+  "volume": 426.49347072348644,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    146.0,
+    133.20105651629515,
+    1.0
+   ],
+   "min": [
+    -105.80901699437494,
+    -50.888556516295154,
+    -1.0
+   ],
+   "size": [
+    251.80901699437493,
+    184.0896130325903,
+    2.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 1558,
+  "simple": true,
+  "vertices": 943
+ },
+ "output": "geometry",
+ "path": "openscad-examples/examples/Functions/functions.scad",
+ "phase": "S4",
+ "rendered_as": "geometry",
+ "source_sha256": "eeb513b72a01e4ea8ef4fe0a5e803ecdad5b4b904040d38ca18f27c06e5e3799",
+ "timed_out": false,
+ "warnings": []
+}

@@ -1,0 +1,22 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: str = \"a12.5true[1, 2]undef\"",
+  "ECHO: str_numbers = \"0.3333331e+61e-61.23457e+80\"",
+  "ECHO: chr = \"A\", chr_list = \"Hi\", chr_unicode = \"€\"",
+  "ECHO: ord = 65, ord_unicode = 8364, ord_long = 97",
+  "ECHO: each_char = [\"h\", \"é\", \"l\", \"l\", \"o\"]"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/18-string-functions",
+ "measure": null,
+ "openscad_geometry": null,
+ "output": "echo",
+ "path": "spec/scad/fixtures/18-string-functions.scad",
+ "phase": "S1",
+ "rendered_as": "echo",
+ "source_sha256": "1ca56baace176c368a7496f2573d4e6c7a494fe32da3de8df7f767c2ed29f608",
+ "timed_out": false,
+ "warnings": []
+}

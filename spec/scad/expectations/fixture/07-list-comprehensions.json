@@ -1,0 +1,28 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: squares = [1, 4, 9, 16, 25]",
+  "ECHO: pairs = [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2]]",
+  "ECHO: flat = [1, -1, 2, -2, 3, -3]",
+  "ECHO: each_range = [0, 1, 2, 3]",
+  "ECHO: evens = [0, 2, 4, 6, 8]",
+  "ECHO: sign = [\"neg\", \"neg\", \"zero\", \"pos\", \"pos\"]",
+  "ECHO: dangling = [\"small\", \"small\", \"big\"]",
+  "ECHO: with_let = [11, 22, 33]",
+  "ECHO: c_style = [0, 1, 3, 6, 10]",
+  "ECHO: nested_lists = [[1], [1, 2]]",
+  "ECHO: strings = [\"a\", \"b\", \"c\"]"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/07-list-comprehensions",
+ "measure": null,
+ "openscad_geometry": null,
+ "output": "echo",
+ "path": "spec/scad/fixtures/07-list-comprehensions.scad",
+ "phase": "S1",
+ "rendered_as": "echo",
+ "source_sha256": "a97eec9ce3b0a328bd98b12afa6e019470fe8b764c4d998588d4cea018702414",
+ "timed_out": false,
+ "warnings": []
+}

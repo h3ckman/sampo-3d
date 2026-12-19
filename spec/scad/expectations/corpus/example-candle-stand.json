@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "corpus/example-candle-stand",
+ "measure": {
+  "bounds": {
+   "max": [
+    29.0,
+    28.3713,
+    53.5
+   ],
+   "min": [
+    -26.516636,
+    -28.3713,
+    0.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 1,
+  "surface": 7817.149585997036,
+  "triangles": 9160,
+  "vertices": 4568,
+  "volume": 5208.316609294708,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    29.0,
+    28.371300683399056,
+    53.5
+   ],
+   "min": [
+    -26.516635012508655,
+    -28.371300683399053,
+    0.0
+   ],
+   "size": [
+    55.51663501250866,
+    56.74260136679811,
+    53.5
+   ]
+  },
+  "dimensions": 3,
+  "facets": 9160,
+  "simple": true,
+  "vertices": 4568
+ },
+ "output": "geometry",
+ "path": "openscad-examples/examples/Parametric/candleStand.scad",
+ "phase": "S4",
+ "rendered_as": "geometry",
+ "source_sha256": "a4234a820e7ce34c6f1e4d6f33e77d8951a2da96fcbf87a5d191f3c592277622",
+ "timed_out": false,
+ "warnings": []
+}

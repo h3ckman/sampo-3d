@@ -1,0 +1,26 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: \"in an expression\"",
+  "ECHO: \"plain\", 1, [1, [2, \"three\"]], named = true",
+  "ECHO: ",
+  "ECHO: v = 3",
+  "ECHO: n = 2",
+  "ECHO: n = 1",
+  "ECHO: n = 0",
+  "ECHO: f = 0",
+  "ECHO: w = 6"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/14-assert-echo",
+ "measure": null,
+ "openscad_geometry": null,
+ "output": "echo",
+ "path": "spec/scad/fixtures/14-assert-echo.scad",
+ "phase": "S1",
+ "rendered_as": "echo",
+ "source_sha256": "c6f30fc0df7ee0ed5fb652c30c87e48d3b20724ca679d96f6319cc4564e5165a",
+ "timed_out": false,
+ "warnings": []
+}

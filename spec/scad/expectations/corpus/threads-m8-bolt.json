@@ -1,0 +1,61 @@
+{
+ "defines": [],
+ "driver": "spec/scad/drivers/threads-m8-bolt.scad",
+ "driver_sha256": "67d1f2ce8ab6bc5282c57592391134c81ddb2b4d00fd007adab8bfa3aa7b6bfa",
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "corpus/threads-m8-bolt",
+ "measure": {
+  "bounds": {
+   "max": [
+    7.3055534,
+    6.326795,
+    28.0
+   ],
+   "min": [
+    -7.3055534,
+    -6.326795,
+    0.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 1,
+  "surface": 1610.680536439343,
+  "triangles": 14504,
+  "vertices": 7254,
+  "volume": 1737.1900806623573,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    7.305553499465135,
+    6.326794919243111,
+    28.0
+   ],
+   "min": [
+    -7.305553499465135,
+    -6.326794919243111,
+    0.0
+   ],
+   "size": [
+    14.61110699893027,
+    12.653589838486223,
+    28.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 14504,
+  "simple": true,
+  "vertices": 7254
+ },
+ "output": "geometry",
+ "path": "threads-scad/threads.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "567721259950359b537f8cee9adbed9dce8cccf9fa63303f461ad98d20a5e109",
+ "timed_out": false,
+ "warnings": []
+}

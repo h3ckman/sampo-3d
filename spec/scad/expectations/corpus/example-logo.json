@@ -1,0 +1,61 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: version = [2026, 11]"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "corpus/example-logo",
+ "measure": {
+  "bounds": {
+   "max": [
+    21.650528,
+    21.650528,
+    21.642815
+   ],
+   "min": [
+    -21.650528,
+    -21.650528,
+    -21.642815
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 1,
+  "surface": 9586.173025492608,
+  "triangles": 7384,
+  "vertices": 3684,
+  "volume": 18686.14640869423,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    21.65052770339337,
+    21.650527703393365,
+    21.642814684377985
+   ],
+   "min": [
+    -21.650527703393365,
+    -21.650527703393365,
+    -21.642814684377985
+   ],
+   "size": [
+    43.30105540678673,
+    43.30105540678673,
+    43.28562936875597
+   ]
+  },
+  "dimensions": 3,
+  "facets": 7384,
+  "simple": true,
+  "vertices": 3684
+ },
+ "output": "geometry",
+ "path": "openscad-examples/examples/Basics/logo.scad",
+ "phase": "S4",
+ "rendered_as": "geometry",
+ "source_sha256": "707de795bec4510c2e0a755795d2ea40079d964d550743492fcce610edcde6da",
+ "timed_out": false,
+ "warnings": []
+}

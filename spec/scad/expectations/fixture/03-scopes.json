@@ -1,0 +1,28 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: x_in_braces = 2",
+  "ECHO: y_inside_if = 3",
+  "ECHO: y_after_if = undef",
+  "ECHO: i = 1, z = 10",
+  "ECHO: i = 2, z = 20",
+  "ECHO: i = 3, z = 30",
+  "ECHO: z_after_for = undef",
+  "ECHO: inner = 2"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/03-scopes",
+ "measure": null,
+ "openscad_geometry": null,
+ "output": "echo",
+ "path": "spec/scad/fixtures/03-scopes.scad",
+ "phase": "S1",
+ "rendered_as": "echo",
+ "source_sha256": "ac08b5677528a5d9441e03d1fa1fb55c7ba76c16fd02e3887cecdc3f63b7f89b",
+ "timed_out": false,
+ "warnings": [
+  "WARNING: Ignoring unknown variable \"y\" in file 03-scopes.scad, line 16",
+  "WARNING: Ignoring unknown variable \"z\" in file 03-scopes.scad, line 21"
+ ]
+}

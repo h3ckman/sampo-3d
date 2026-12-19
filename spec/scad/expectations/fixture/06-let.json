@@ -1,0 +1,21 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: sequential = [2, 6]",
+  "ECHO: outer_a = 1",
+  "ECHO: c = 4, d = 5",
+  "ECHO: hyp = 5"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/06-let",
+ "measure": null,
+ "openscad_geometry": null,
+ "output": "echo",
+ "path": "spec/scad/fixtures/06-let.scad",
+ "phase": "S1",
+ "rendered_as": "echo",
+ "source_sha256": "391a8c43ed1d0c60362df4d182b202d36de5437934d7b12634c565e361352b31",
+ "timed_out": false,
+ "warnings": []
+}

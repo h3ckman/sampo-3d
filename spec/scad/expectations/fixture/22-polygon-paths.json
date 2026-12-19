@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/22-polygon-paths",
+ "measure": {
+  "bounds": {
+   "max": [
+    50.0,
+    10.0,
+    1.0
+   ],
+   "min": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 3,
+  "surface": 633.6204993518134,
+  "triangles": 80,
+  "vertices": 42,
+  "volume": 238.0,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    50.0,
+    10.0,
+    1.0
+   ],
+   "min": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    50.0,
+    10.0,
+    1.0
+   ]
+  },
+  "convex": false,
+  "dimensions": 3,
+  "facets": 80,
+  "triangular": true
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/22-polygon-paths.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "27306ddcd9ebcef82cd042856215e6c0de6dfe2e06c8e9aed6f647662cbe0c50",
+ "timed_out": false,
+ "warnings": []
+}

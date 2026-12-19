@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "corpus/example-hull",
+ "measure": {
+  "bounds": {
+   "max": [
+    10.0,
+    30.994522,
+    40.0
+   ],
+   "min": [
+    -10.0,
+    -30.5,
+    -9.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 1,
+  "surface": 3162.423004788582,
+  "triangles": 480,
+  "vertices": 242,
+  "volume": 8568.706726358823,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    10.0,
+    30.994521895368273,
+    40.0
+   ],
+   "min": [
+    -10.0,
+    -30.5,
+    -9.0
+   ],
+   "size": [
+    20.0,
+    61.49452189536827,
+    49.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 480,
+  "simple": true,
+  "vertices": 242
+ },
+ "output": "geometry",
+ "path": "openscad-examples/examples/Basics/hull.scad",
+ "phase": "S4",
+ "rendered_as": "geometry",
+ "source_sha256": "91929b8ca37e200344bf28d66918dad23f73dc2b38a16f488b1efa926601e0c8",
+ "timed_out": false,
+ "warnings": []
+}

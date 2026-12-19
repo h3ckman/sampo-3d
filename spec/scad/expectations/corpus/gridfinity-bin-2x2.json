@@ -1,0 +1,78 @@
+{
+ "defines": [
+  "gridx=2",
+  "gridy=2"
+ ],
+ "echo": [
+  "ECHO: \"",
+  "ECHO: \"Height breakdown:\"",
+  "ECHO: \"[\"",
+  "ECHO: [\"Total: \", 45.5479]",
+  "ECHO: [\"* BASE_HEIGHT\", 7]",
+  "ECHO: [\"  -> BASE_PROFILE_HEIGHT\", 4.75]",
+  "ECHO: [\"  -> BASE_BRIDGE_HEIGHT\", 2.25]",
+  "ECHO: [\"* Bin Height\", 35]",
+  "ECHO: [\"  -> Infill\", 33.8]",
+  "ECHO: [\"  -> Free space\", 0]",
+  "ECHO: [\"  -> Stacking Lip Support\", 1.2]",
+  "ECHO: [\"* Stacking Lip Height (Actual)\", 3.54793]",
+  "ECHO: [\"  -> Stacking Lip Height (Nominal)\", 4.4]",
+  "ECHO: [\"  -> Stacking Lip Chamfer\", -0.852072]",
+  "ECHO: \"]\""
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "corpus/gridfinity-bin-2x2",
+ "measure": {
+  "bounds": {
+   "max": [
+    41.75,
+    41.75,
+    45.547928
+   ],
+   "min": [
+    -41.75,
+    -41.75,
+    0.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 1,
+  "surface": 43742.50106949915,
+  "triangles": 13668,
+  "vertices": 6800,
+  "volume": 68184.4361291892,
+  "watertight": false
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    41.75,
+    41.75,
+    45.5479284375906
+   ],
+   "min": [
+    -41.75,
+    -41.75,
+    0.0
+   ],
+   "size": [
+    83.5,
+    83.5,
+    45.5479284375906
+   ]
+  },
+  "dimensions": 3,
+  "facets": 13668,
+  "simple": true,
+  "vertices": 6804
+ },
+ "output": "geometry",
+ "path": "gridfinity-rebuilt/gridfinity-rebuilt-bins.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "582c381faec8ba2ecc1bd58c036ad2e214810f15e8a337099d761108df415590",
+ "timed_out": false,
+ "warnings": []
+}

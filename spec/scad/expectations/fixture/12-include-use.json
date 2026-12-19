@@ -1,0 +1,63 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: lib_size = 4, used = 10, hidden = undef"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/12-include-use",
+ "measure": {
+  "bounds": {
+   "max": [
+    12.0,
+    4.0,
+    4.0
+   ],
+   "min": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 2,
+  "surface": 120.0,
+  "triangles": 24,
+  "vertices": 16,
+  "volume": 72.0,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    12.0,
+    4.0,
+    4.0
+   ],
+   "min": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    12.0,
+    4.0,
+    4.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 24,
+  "simple": true,
+  "vertices": 16
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/12-include-use.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "0c75f1ebc223af79caf90d430beb2632538f4b469e94abbe1746dcb95f300664",
+ "timed_out": false,
+ "warnings": [
+  "WARNING: Ignoring unknown variable \"used_scale\" in file 12-include-use.scad, line 10"
+ ]
+}

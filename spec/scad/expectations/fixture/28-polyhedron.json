@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/28-polyhedron",
+ "measure": {
+  "bounds": {
+   "max": [
+    65.0,
+    8.0,
+    8.0
+   ],
+   "min": [
+    0.0,
+    -4.3301272,
+    0.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 4,
+  "surface": 810.3912479164683,
+  "triangles": 30,
+  "vertices": 23,
+  "volume": 693.2371505101521,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    65.0,
+    8.0,
+    8.0
+   ],
+   "min": [
+    0.0,
+    -4.330127018922193,
+    0.0
+   ],
+   "size": [
+    65.0,
+    12.330127018922193,
+    8.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 30,
+  "simple": true,
+  "vertices": 23
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/28-polyhedron.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "29e9656a4e122ebcff387e080a69a6e04da32b591744f4279c66577de069abd4",
+ "timed_out": false,
+ "warnings": []
+}

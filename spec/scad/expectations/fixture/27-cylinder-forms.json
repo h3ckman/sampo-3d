@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/27-cylinder-forms",
+ "measure": {
+  "bounds": {
+   "max": [
+    75.0,
+    14.917829,
+    10.0
+   ],
+   "min": [
+    -3.0,
+    -14.917829,
+    -5.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 6,
+  "surface": 2701.906223625811,
+  "triangles": 398,
+  "vertices": 211,
+  "volume": 2587.8103580392767,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    75.0,
+    14.9178284305241,
+    10.0
+   ],
+   "min": [
+    -3.0,
+    -14.9178284305241,
+    -5.0
+   ],
+   "size": [
+    78.0,
+    29.8356568610482,
+    15.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 398,
+  "simple": true,
+  "vertices": 211
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/27-cylinder-forms.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "67d68da90d78f5e2b8dfe5e734b2f9d9ff9057a4a802647c6f31b4f268df1679",
+ "timed_out": false,
+ "warnings": []
+}
