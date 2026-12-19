@@ -155,6 +155,7 @@ fn check(generator: &str) {
         ids,
         "{generator}: the file's cases differ from the code's; run with UPDATE_VECTORS=1"
     );
+    let (mut worst_volume, mut worst_bounds) = (0f64, 0f64);
     for case in committed_cases {
         let id = case["id"].as_str().unwrap();
         let expected = &case["expected"];
@@ -163,6 +164,7 @@ fn check(generator: &str) {
             expected["volume"].as_f64().unwrap(),
             got["volume"].as_f64().unwrap(),
         );
+        worst_volume = worst_volume.max(((gv - ev) / ev).abs());
         assert!(
             ((gv - ev) / ev).abs() <= tv,
             "{generator}/{id}: volume {gv}, expected {ev}"
@@ -171,6 +173,7 @@ fn check(generator: &str) {
             for k in 0..3 {
                 let e = expected["bounds"][end][k].as_f64().unwrap();
                 let g = got["bounds"][end][k].as_f64().unwrap();
+                worst_bounds = worst_bounds.max((g - e).abs());
                 assert!(
                     (g - e).abs() <= tb,
                     "{generator}/{id}: bounds.{end}[{k}] {g}, expected {e}"
@@ -179,6 +182,10 @@ fn check(generator: &str) {
         }
         assert_eq!(got["pieces"], expected["pieces"], "{generator}/{id}");
     }
+    // For the CI log: how close this platform's build comes.
+    println!(
+        "VECTORS {generator}: worst volume difference {worst_volume:e} (relative), bounds {worst_bounds:e} mm"
+    );
 }
 
 #[test]
