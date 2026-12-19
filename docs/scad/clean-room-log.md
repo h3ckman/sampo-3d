@@ -24,6 +24,8 @@ The dated record the [clean-room protocol](clean-room.md) asks for: every source
 | 2026-12-19 | Engineer · SCAD S0 (Claude, AI) | `openscad/openscad` at `2127234` (tag `openscad-2026.11-RC1`): the folder listing of `examples/` (API) and 14 files from it, plus `examples/COPYING-CC0.txt` | Each file's licence notice (a CC0 dedication at its end) and its opening comment, to choose corpus files. No other folder of that repository was listed or opened |
 | 2026-12-19 | Engineer · SCAD S0 (Claude, AI) | `kennetek/gridfinity-rebuilt-openscad` `910e22d`, `mrWheel/YAPP_Box` `aaf0dc7`, `rcolyer/threads-scad` `7ff8eb1`, `xypwn/scadqr` `a27e1fe`, `Irev-Dev/Round-Anything` `061fef7`, `BelfrySCAD/BOSL2` `e3d3317` | Licence files read in full; headers searched for other licences; entry files' Customizer variables and includes read to choose each render's settings |
 | 2026-12-19 | Engineer · SCAD S0 (Claude, AI) | `h3ckman/manifold-rust` at `8eb0202` (Apache-2.0), ViewportKit `feat/generators` at `aa71c3a` | The kernel's and `viewportkit-geometry`'s public APIs, for [`geometry-additions.md`](geometry-additions.md) |
+| 2026-12-19 | Engineer · SCAD S0 (Claude, AI) | The oracle's first run, GitHub run 50536720618 (OpenSCAD 2026.11-RC1, Linux): its `expectations.json` | Black-box observation: committed as `spec/scad/expectations/`; the numbers probe's findings in [`oracle.md`](oracle.md) |
+| 2026-12-19 | Engineer · SCAD S0 (Claude, AI) | Published algorithms tested as hypotheses against `rands`' outputs: MT19937 (Matsumoto and Nishimura, 1998) and the C++ standard's `generate_canonical`; reference values from Python's `decimal`, macOS's C library and Rust's `libm` 0.2.16 (MIT) | Identifying the generator and comparing the probe's numbers; no OpenSCAD code involved |
 
 ## Contacts with forbidden sources
 None.
@@ -35,4 +37,4 @@ None.
 >
 > My general knowledge of the OpenSCAD language comes from training. For this work I checked behaviour against the sources logged here, and I didn't knowingly recall OpenSCAD's source or tests. Where I wasn't sure how OpenSCAD behaves, I wrote a probe or a fixture instead of relying on memory.
 
-No OpenSCAD outputs had been observed yet: the oracle job's first run comes after this work. Opened from OpenSCAD's repository: only the `examples/` files above and the release metadata. `marble-run.scad` was never opened.
+When this was first written, no OpenSCAD outputs had been observed yet; the first run's outputs (run 50536720618) were read on the same day, as logged above. Opened from OpenSCAD's repository: only the `examples/` files above and the release metadata. `marble-run.scad` was never opened.
