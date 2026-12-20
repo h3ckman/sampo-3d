@@ -67,12 +67,14 @@ impl Context {
     }
 
     pub async fn new() -> Result<Context, Error> {
-        let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor::from_env_or_default());
+        let instance =
+            wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
         let adapter = instance
             .request_adapter(&wgpu::RequestAdapterOptions {
                 power_preference: wgpu::PowerPreference::HighPerformance,
                 force_fallback_adapter: false,
                 compatible_surface: None,
+                apply_limit_buckets: false,
             })
             .await
             .map_err(|e| Error::Unavailable(e.to_string()))?;
@@ -91,6 +93,7 @@ impl Context {
                 required_limits: limits,
                 memory_hints: wgpu::MemoryHints::MemoryUsage,
                 trace: wgpu::Trace::Off,
+                ..Default::default()
             })
             .await
             .map_err(|e| Error::Unavailable(e.to_string()))?;
@@ -143,7 +146,7 @@ impl Context {
     #[cfg(not(target_arch = "wasm32"))]
     pub fn wait_idle(&self) -> Result<(), Error> {
         self.device
-            .poll(wgpu::PollType::Wait)
+            .poll(wgpu::PollType::wait_indefinitely())
             .map(|_| ())
             .map_err(|e| Error::Gpu(e.to_string()))
     }
@@ -162,11 +165,11 @@ impl Context {
 
     /// Runs `body`, turning the GPU errors it causes into an [`Error`].
     pub fn checked<T>(&self, body: impl FnOnce() -> T) -> Result<T, Error> {
-        self.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-        self.device.push_error_scope(wgpu::ErrorFilter::Validation);
+        let memory = self.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
+        let validation = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
         let value = body();
-        let validation = self.device.pop_error_scope();
-        let memory = self.device.pop_error_scope();
+        let validation = validation.pop();
+        let memory = memory.pop();
         #[cfg(not(target_arch = "wasm32"))]
         {
             if let Some(error) = pollster::block_on(memory) {

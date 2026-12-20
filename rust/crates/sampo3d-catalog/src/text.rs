@@ -238,10 +238,10 @@ fn connect(shape: Shape, width: f64) -> Shape {
             if box_gap(&boxes[last], &boxes[k]) >= bound {
                 continue;
             }
-            if let Some(found) = closest(&pts[k], &pts[last]) {
-                if found.0 < bound {
-                    best[k] = Some(found);
-                }
+            if let Some(found) = closest(&pts[k], &pts[last])
+                && found.0 < bound
+            {
+                best[k] = Some(found);
             }
         }
         let next = (0..n)

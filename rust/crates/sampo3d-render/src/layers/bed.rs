@@ -56,8 +56,8 @@ impl BedLayer {
             module: shader_module(context, "bed", SOURCE),
             layout: device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: Some("bed"),
-                bind_group_layouts: &[context.frame_layout()],
-                push_constant_ranges: &[],
+                bind_group_layouts: &[Some(context.frame_layout())],
+                immediate_size: 0,
             }),
             pipelines: PipelineCache::default(),
         })
@@ -120,7 +120,7 @@ impl Layer for BedLayer {
                         module,
                         entry_point: Some("colored_vertex"),
                         compilation_options: Default::default(),
-                        buffers: &[VERTICES],
+                        buffers: &[Some(VERTICES)],
                     },
                     primitive: wgpu::PrimitiveState {
                         topology,
@@ -142,7 +142,7 @@ impl Layer for BedLayer {
                             write_mask: wgpu::ColorWrites::ALL,
                         })],
                     }),
-                    multiview: None,
+                    multiview_mask: None,
                     cache: None,
                 })
         };

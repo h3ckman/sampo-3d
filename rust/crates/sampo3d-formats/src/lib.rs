@@ -295,7 +295,7 @@ pub(crate) fn linear_from_srgb(c: f32) -> f32 {
 pub(crate) fn flat_part(name: Option<String>, triangles: &[[f32; 3]]) -> Part {
     let mut positions = Vec::with_capacity(triangles.len());
     let mut normals = Vec::with_capacity(triangles.len());
-    for t in triangles.chunks_exact(3) {
+    for t in triangles.as_chunks::<3>().0 {
         if t.iter().flatten().any(|v| !v.is_finite()) {
             continue;
         }

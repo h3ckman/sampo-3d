@@ -43,8 +43,10 @@ defaults:
 
 env:
   CARGO_TERM_COLOR: always
-  RUST_TOOLCHAIN: "1.85.1"   # keep in step with rust/rust-toolchain.toml
-  CBINDGEN_VERSION: "0.29.0"
+  # The Rust toolchain is the one rust/rust-toolchain.toml pins; each job installs it from there.
+  CBINDGEN_VERSION: "0.29.4"
+  # Fuzzing needs a nightly; pinned, so a run doesn't change with the day's nightly.
+  FUZZ_TOOLCHAIN: "nightly-2026-12-19"
   # The crates that build for the web (no GPU, no platform code); a later crate adds its name.
   WASM_CRATES: "sampo3d-formats sampo3d-mesh sampo3d-generators sampo3d-geometry sampo3d-text sampo3d-catalog"
 
@@ -56,7 +58,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component clippy,rustfmt
+      - run: rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust/rust-toolchain.toml)" --profile minimal --component clippy,rustfmt
       - name: Mesa's lavapipe (Vulkan on the CPU)
         run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends mesa-vulkan-drivers libvulkan1
       - name: Format
@@ -91,14 +93,14 @@ jobs:
     timeout-minutes: 20
     env:
       # A CI tool only, never shipped (Apache-2.0 WITH LLVM-exception).
-      WASMTIME_VERSION: "28.0.0"
-      WASMTIME_SHA256: "677ce3ba138fff0ed6a03564ca7ac43a255d947973ac76e57a67a993d41246c8"
+      WASMTIME_VERSION: "51.0.2"
+      WASMTIME_SHA256: "e612cc8230a5c48671944e35d5f49ebe485c4280ab5caed201ec52b6e5f6ebfe"
     defaults:
       run:
         working-directory: rust
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --target wasm32-unknown-unknown,wasm32-wasip1
+      - run: rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" --profile minimal --target wasm32-unknown-unknown,wasm32-wasip1
       - name: Build ${{ env.WASM_CRATES }}
         run: |
           packages=()
@@ -119,13 +121,18 @@ jobs:
   apple:
     name: XCFramework, Metal and Swift with the Rust library (macOS)
     if: github.event_name != 'schedule'
-    runs-on: macos-26
+    # GitHub's Xcode 27 image (the package's tools version is 6.4), with Xcode 27.2 selected.
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Xcode 27.2
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version && swift --version
       - name: Rust toolchain and Apple targets
         run: |
-          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal \
+          rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust/rust-toolchain.toml)" --profile minimal \
             --target aarch64-apple-ios,aarch64-apple-ios-sim,aarch64-apple-darwin
       - name: The G-code layer on Metal, and its preview benchmark (1.28 M moves)
         working-directory: rust
@@ -159,11 +166,15 @@ jobs:
         run: |
           xcodebuild build -scheme Sampo3D-Package -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO -quiet
-      - name: The generators' Swift tests on an iOS Simulator (the G1 exit check and the conformance vectors)
+      # The renderer's tests make a real wgpu context, so they catch a GPU backend the Simulator's
+      # Metal can't open (wgpu 31's indirect command buffer probe aborted it, #48).
+      - name: The generators' and the renderer's Swift tests on an iOS Simulator (the G1 exit check, the conformance vectors, a context and a drawn plate)
+        # iPhone 17 on Xcode 27.2's iOS 27.2 runtime, booted first, as swift.yml's sample jobs (why: there).
         run: |
-          device="$(xcrun simctl list devices available -j \
-            | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')"
-          xcodebuild test -scheme Sampo3D-Package -destination "id=$device" -only-testing:Sampo3DGeometryTests \
+          udid="$(scripts/boot-simulator.sh "iPhone 17" 27.2)"
+          xcodebuild test -scheme Sampo3D-Package -destination "id=$udid" \
+            -only-testing:Sampo3DGeometryTests \
+            -only-testing:Sampo3DRenderTests \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO
       - name: Build the sample with the Rust library
         run: |
@@ -185,9 +196,9 @@ jobs:
         working-directory: rust/fuzz
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: rustup toolchain install nightly --profile minimal
-      - run: cargo +nightly install cargo-fuzz --locked --version 0.13.2
-      - run: cargo +nightly fuzz run gcode_bounds -- -max_total_time=120
+      - run: rustup toolchain install "$FUZZ_TOOLCHAIN" --profile minimal
+      - run: cargo +"$FUZZ_TOOLCHAIN" install cargo-fuzz --locked --version 0.13.2
+      - run: cargo +"$FUZZ_TOOLCHAIN" fuzz run gcode_bounds -- -max_total_time=120
 
   fuzz:
     name: Fuzz the readers and the G-code layer's bounds
@@ -199,14 +210,14 @@ jobs:
         working-directory: rust/fuzz
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: rustup toolchain install nightly --profile minimal
-      - run: cargo +nightly install cargo-fuzz --locked --version 0.13.2
+      - run: rustup toolchain install "$FUZZ_TOOLCHAIN" --profile minimal
+      - run: cargo +"$FUZZ_TOOLCHAIN" install cargo-fuzz --locked --version 0.13.2
       - name: Four minutes per format, seeded with the fixtures
         run: |
           for target in stl obj ply threemf gltf; do
             mkdir -p "corpus/$target"
             cp ../../spec/formats/fixtures/* "corpus/$target/"
-            cargo +nightly fuzz run "$target" "corpus/$target" -- -max_total_time=240 -rss_limit_mb=2048
+            cargo +"$FUZZ_TOOLCHAIN" fuzz run "$target" "corpus/$target" -- -max_total_time=240 -rss_limit_mb=2048
           done
       - name: Two minutes for the G-code layer's bounds
-        run: cargo +nightly fuzz run gcode_bounds -- -max_total_time=120
+        run: cargo +"$FUZZ_TOOLCHAIN" fuzz run gcode_bounds -- -max_total_time=120

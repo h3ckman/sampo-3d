@@ -285,22 +285,21 @@ pub fn lint(info: &GeneratorInfo, specs: &[SettingSpec]) -> Vec<String> {
         {
             problems.push(format!("{id}.{}: length on a non-string", spec.id));
         }
-        if let Some(group) = spec.group {
-            if !info.groups.iter().any(|g| g.id == group) {
-                problems.push(format!("{id}.{}: no group {group}", spec.id));
-            }
+        if let Some(group) = spec.group
+            && !info.groups.iter().any(|g| g.id == group)
+        {
+            problems.push(format!("{id}.{}: no group {group}", spec.id));
         }
-        if let SettingType::Enum(options) = &spec.value_type {
-            if spec
+        if let SettingType::Enum(options) = &spec.value_type
+            && spec
                 .enum_titles
                 .as_ref()
                 .is_some_and(|t| t.len() != options.len())
-            {
-                problems.push(format!(
-                    "{id}.{}: enum_titles doesn't match the options",
-                    spec.id
-                ));
-            }
+        {
+            problems.push(format!(
+                "{id}.{}: enum_titles doesn't match the options",
+                spec.id
+            ));
         }
         if let Some(when) = &spec.visible_when {
             match specs.iter().find(|s| s.id == when.setting()) {

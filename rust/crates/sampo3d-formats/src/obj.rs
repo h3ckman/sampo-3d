@@ -220,10 +220,10 @@ pub fn parse_mtl(data: &[u8]) -> HashMap<String, [f32; 4]> {
             }
             Some(keyword @ ("d" | "Tr")) => {
                 let values = floats(fields);
-                if let (Some(n), Some(&v)) = (&name, values.first()) {
-                    if let Some(c) = result.get_mut(n) {
-                        c[3] = if keyword == "d" { v } else { 1.0 - v };
-                    }
+                if let (Some(n), Some(&v)) = (&name, values.first())
+                    && let Some(c) = result.get_mut(n)
+                {
+                    c[3] = if keyword == "d" { v } else { 1.0 - v };
                 }
             }
             _ => {}

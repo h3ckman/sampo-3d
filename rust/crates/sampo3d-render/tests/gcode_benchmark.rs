@@ -9,7 +9,8 @@
 
 use std::time::{Duration, Instant};
 
-use glam::{Mat4, Vec3};
+use glam::Vec3;
+use glam::camera::rh::{proj::directx::perspective, view::look_at_mat4};
 use sampo3d_render::layers::GCodeLayer;
 use sampo3d_render::layers::gcode::{GCodeState, Palette, Segment, coloring, kind};
 use sampo3d_render::{Context, FrameInput, Scene, Target};
@@ -60,8 +61,8 @@ fn plate(moves: usize) -> (Vec<f32>, Vec<Segment>, Vec<u32>) {
 fn frame(yaw: f32) -> FrameInput {
     let target = Vec3::new(105.0, 105.0, 10.0);
     let eye = target + Vec3::new(yaw.sin() * 0.8, -yaw.cos() * 0.8, 0.6).normalize() * 320.0;
-    let view = Mat4::look_at_rh(eye, target, Vec3::Z);
-    let projection = Mat4::perspective_rh(40f32.to_radians(), 1.0, 1.0, 2000.0);
+    let view = look_at_mat4(eye, target, Vec3::Z);
+    let projection = perspective(40f32.to_radians(), 1.0, 1.0, 2000.0);
     FrameInput {
         view: view.to_cols_array(),
         projection: projection.to_cols_array(),

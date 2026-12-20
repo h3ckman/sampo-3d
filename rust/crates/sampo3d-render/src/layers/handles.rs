@@ -71,8 +71,8 @@ impl HandleLayer {
         let slots = ObjectSlots::new(context);
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("handles"),
-            bind_group_layouts: &[context.frame_layout(), &slots.layout],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(context.frame_layout()), Some(&slots.layout)],
+            immediate_size: 0,
         });
         HandleLayer {
             shapes: [
@@ -129,7 +129,7 @@ impl Layer for HandleLayer {
                         module,
                         entry_point: Some("handle_vertex"),
                         compilation_options: Default::default(),
-                        buffers: &[VERTICES],
+                        buffers: &[Some(VERTICES)],
                     },
                     primitive: wgpu::PrimitiveState {
                         cull_mode: None,
@@ -150,7 +150,7 @@ impl Layer for HandleLayer {
                             write_mask: wgpu::ColorWrites::ALL,
                         })],
                     }),
-                    multiview: None,
+                    multiview_mask: None,
                     cache: None,
                 })
         });

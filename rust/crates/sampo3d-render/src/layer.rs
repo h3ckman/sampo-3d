@@ -173,8 +173,8 @@ impl FrameUniforms {
 pub fn depth_state(write: bool, compare: wgpu::CompareFunction) -> wgpu::DepthStencilState {
     wgpu::DepthStencilState {
         format: crate::DEPTH_FORMAT,
-        depth_write_enabled: write,
-        depth_compare: compare,
+        depth_write_enabled: Some(write),
+        depth_compare: Some(compare),
         stencil: Default::default(),
         bias: Default::default(),
     }

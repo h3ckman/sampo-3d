@@ -32,7 +32,7 @@ fn unit_name(unit: Unit) -> &'static str {
 fn volume(mesh: &Mesh) -> f64 {
     let mut total = 0.0f64;
     for part in &mesh.parts {
-        for t in part.indices.chunks_exact(3) {
+        for t in part.indices.as_chunks::<3>().0 {
             let [a, b, c] = [t[0], t[1], t[2]].map(|i| part.positions[i as usize].map(f64::from));
             total += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0])
                 + a[2] * (b[0] * c[1] - b[1] * c[0]))

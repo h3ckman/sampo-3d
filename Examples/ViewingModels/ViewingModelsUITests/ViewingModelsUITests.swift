@@ -7,9 +7,16 @@ import XCTest
 final class ViewingModelsUITests: XCTestCase {
     static let models = ["Pair", "Cube"]
 
+    // The limits are tight here and on a device, as Alex ruled on 2026-12-20 (#48). CI's
+    // simulators run on a virtual GPU that is several times slower, so CI sets looser limits
+    // through these variables (swift.yml) as a guard against hangs; the benchmark tracks speed.
+
     /// How long a bundled model may take, from the tap to a 3D view the app is ready to use.
     /// The bundled files are a few kilobytes; reading one takes milliseconds.
-    static let limit: TimeInterval = 4
+    static let modelOpenLimit = Limit(variable: "SAMPO_UI_MODEL_OPEN_LIMIT_SECONDS", standard: 4)
+
+    /// How long a small file may take to be on screen, as the in-app benchmark measures it.
+    static let onScreenLimit = Limit(variable: "SAMPO_UI_ON_SCREEN_LIMIT_SECONDS", standard: 1)
 
     override func setUp() {
         continueAfterFailure = false
@@ -17,6 +24,7 @@ final class ViewingModelsUITests: XCTestCase {
 
     @MainActor
     func testBundledModelsOpen() throws {
+        let limit = try Self.modelOpenLimit.seconds()
         let app = XCUIApplication()
         app.launch()
 
@@ -26,9 +34,9 @@ final class ViewingModelsUITests: XCTestCase {
         print("Warm-up: \(Self.models[0]) opened in \(warmUp) s")
 
         for name in Self.models {
-            let elapsed = open(name, in: app, within: Self.limit * 3)
-            print("\(name) opened in \(elapsed) s")
-            XCTAssertLessThan(elapsed, Self.limit, "\(name) opened in \(elapsed) s")
+            let elapsed = open(name, in: app, within: limit * 3)
+            print("\(name) opened in \(elapsed) s (limit \(limit) s)")
+            XCTAssertLessThan(elapsed, limit, "\(name) opened in \(elapsed) s")
 
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = name
@@ -42,6 +50,7 @@ final class ViewingModelsUITests: XCTestCase {
     /// the view isn't counted, and after RealityKit's first scene, which it times on its own row.
     @MainActor
     func testSmallFilesOnScreenWithinASecond() throws {
+        let limitMilliseconds = try Int((Self.onScreenLimit.seconds() * 1000).rounded())
         let app = XCUIApplication()
         app.launch()
         showModels(in: app)
@@ -54,8 +63,8 @@ final class ViewingModelsUITests: XCTestCase {
             XCTAssertTrue(row.waitForExistence(timeout: 120), "\(file) was timed")
             let value = try XCTUnwrap(row.value as? String)
             let milliseconds = try XCTUnwrap(Int(value.split(separator: " ")[0]))
-            print("\(file) on screen in \(milliseconds) ms")
-            XCTAssertLessThan(milliseconds, 1000, "\(file) on screen in \(milliseconds) ms")
+            print("\(file) on screen in \(milliseconds) ms (limit \(limitMilliseconds) ms)")
+            XCTAssertLessThan(milliseconds, limitMilliseconds, "\(file) on screen in \(milliseconds) ms")
         }
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "Benchmark"
@@ -102,5 +111,29 @@ final class ViewingModelsUITests: XCTestCase {
         } else if sidebar.exists {
             sidebar.tap()
         }
+    }
+}
+
+/// A time limit in seconds: the environment variable's value when it's set, otherwise the
+/// standard one. A value that isn't a positive number of seconds fails the test.
+struct Limit {
+    let variable: String
+    let standard: TimeInterval
+
+    func seconds(in environment: [String: String] = ProcessInfo.processInfo.environment) throws -> TimeInterval {
+        guard let text = environment[variable] else { return standard }
+        guard let seconds = TimeInterval(text), seconds.isFinite, seconds > 0 else {
+            throw LimitError(variable: variable, text: text)
+        }
+        return seconds
+    }
+}
+
+struct LimitError: Error, CustomStringConvertible {
+    let variable: String
+    let text: String
+
+    var description: String {
+        "\(variable) is \"\(text)\", which isn't a positive number of seconds"
     }
 }
