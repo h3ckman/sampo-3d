@@ -1,6 +1,6 @@
 ---
 name: track-work
-description: Track Forge-family work in GitHub issues and the Forge Project (D-37). Use at the start of any piece of work in forge, forge-ios, forge-android, SlicerKit, ViewportKit, or h3ckman/OrcaSlicer, when it moves forward across sessions, and when it's finished; also when writing commit messages or closing comments there.
+description: Track Forge-family work in GitHub issues and the Forge Project (D-37). Use at the start of any piece of work in forge, forge-ios, forge-android, SlicerKit, sampo-3d (formerly ViewportKit), or h3ckman/OrcaSlicer, when it moves forward across sessions, and when it's finished; also when writing commit messages or closing comments there.
 ---
 Follow `docs/guides/github.md` in the forge repo (`~/Development/forge`). In short:
 

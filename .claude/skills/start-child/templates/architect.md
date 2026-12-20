@@ -14,6 +14,7 @@ Read first: the repo's `CLAUDE.md`, the decisions {{decisions}}, the plans {{pla
 - **Constraints:** {{the decisions and invariants any option must keep}}
 - **Out of scope:** {{…}}
 - **Read:** {{the code, packages and docs the design touches, by path}}
+- **What stops it:** one proposal and at most 3 fix rounds{{, and a budget: <a time or step limit>}}. If the question outgrows it, report and stop.
 
 ## Where you work
 - {{repo}}, in your own worktree `{{worktree}}`. Never `cd` into another repo or worktree, and read other repos by path.

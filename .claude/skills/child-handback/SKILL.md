@@ -83,7 +83,7 @@ A child's report is a claim. This checks it, by what the child's role hands back
 - Tick the plan and the roadmap, and add a note to the umbrella issue.
 - Retarget or update branches stacked on it.
 - **Keep every child open,** finished ones included, until the director says it's OK to archive, and archive only then. A manager asks the director; the director asks Alex when he hasn't said. Auto-archive is off, so nothing archives a session but its parent.
-- Tell the child it's done: it deletes its own branch and removes its own worktree (`worktrees-branches-prs.md`, "A session cleans up after itself"). Check that it did. Never remove a child's worktree yourself.
+- Tell the child it's done: it removes its own worktree and branch with `~/Development/forge/tools/claude/finish-worktree.sh <its worktree>`, sandbox off (`worktrees-branches-prs.md`, "A session cleans up after itself"). If the helper refuses, the child reports what it named (uncommitted changes, unmerged commits); decide from the evidence. Check that it's gone with `git worktree list`. Never remove a child's worktree yourself.
 - Check the next nightly or full run on `main`.
 
 ## 6. Stuck, failing or drifting

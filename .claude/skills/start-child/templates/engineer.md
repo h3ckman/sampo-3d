@@ -15,6 +15,8 @@ Acceptance criteria:
 
 Done means every box is ticked, or named in your report as not done.
 
+**What stops it:** at most 3 fix rounds{{, and a budget: <a time or step limit>}}. If the work outgrows it, report and stop.
+
 ## Where you work
 - {{repo}}, in your own worktree `{{worktree}}`. Never `cd` into another repo or worktree, and read other repos by path.
 - Your base, on a line of its own:
@@ -37,6 +39,7 @@ Done means every box is ticked, or named in your report as not done.
 - Keep these interfaces and invariants: {{…}}
 
 ## Steps
+Only the steps whose order or safety matters (branches, pushes, kit files, the printer, anything shared); the goal and its checks cover the rest.
 1. {{step}}. Check: `{{command}}`.
 
 - **Builds and tests** run as plain one-line commands, long ones in the background (`sandbox-and-commands.md`). Build slot: {{granted by your parent, or "none: don't build"}}. CI budget: {{…}}.
