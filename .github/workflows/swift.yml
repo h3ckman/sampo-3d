@@ -93,6 +93,12 @@ jobs:
       - name: Run the sample's UI tests on ${{ matrix.simulator }}
         env:
           SIMULATOR: ${{ matrix.simulator }}
+          # Alex's ruling, 2026-12-20 (https://github.com/h3ckman/sampo-3d/issues/48): CI's virtual
+          # GPU is several times slower than a Mac, so here the UI tests only guard against hangs
+          # and big slowdowns. They keep 4 s and 1 s by default, on a Mac and on devices; the
+          # benchmark tracks speed. xcodebuild passes TEST_RUNNER_<name> to the tests as <name>.
+          TEST_RUNNER_SAMPO_UI_MODEL_OPEN_LIMIT_SECONDS: "45"
+          TEST_RUNNER_SAMPO_UI_ON_SCREEN_LIMIT_SECONDS: "20"
         run: |
           xcodebuild test -project Examples/ViewingModels/ViewingModels.xcodeproj -scheme ViewingModels \
             -destination "platform=iOS Simulator,name=$SIMULATOR,OS=27.2" -derivedDataPath "$RUNNER_TEMP/DerivedData" \
