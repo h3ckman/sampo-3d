@@ -68,43 +68,34 @@ jobs:
     name: Sample on ${{ matrix.device }}
     runs-on: xcode-27
     timeout-minutes: 30
+    # Each simulator by name on Xcode 27.2's own iOS 27.2 runtime; xcodebuild fails if it's
+    # missing. The image also has an iOS 27.2 runtime with only the iPhone Duo, whose build
+    # (24B91016s) Xcode 27.2 can't read, so a "first iPhone" pick stalled the test runner (#48).
     strategy:
       fail-fast: false
       matrix:
-        device: [iPhone, iPad]
+        include:
+          - device: iPhone
+            simulator: iPhone 17
+          - device: iPad
+            simulator: iPad Pro 13-inch (M5)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Xcode 27.2
         run: |
           sudo xcode-select -s /Applications/Xcode_27.2.app
           xcodebuild -version && swift --version
-      - name: Pick the newest ${{ matrix.device }} simulator
-        id: simulator
-        env:
-          FAMILY: ${{ matrix.device }}
-        run: |
-          udid=$(xcrun simctl list devices available --json | python3 -c '
-          import json, os, re, sys
-          family = os.environ["FAMILY"]
-          runtimes = json.load(sys.stdin)["devices"]
-          def version(key): return [int(n) for n in re.findall(r"\d+", key.split("iOS")[-1])]
-          for key in sorted((k for k in runtimes if ".iOS-" in k), key=version, reverse=True):
-              for device in runtimes[key]:
-                  if device["name"].startswith(family + " "):
-                      print(device["udid"], file=sys.stderr, end=" ")
-                      print(device["name"], file=sys.stderr)
-                      print(device["udid"]); sys.exit()
-          sys.exit("no " + family + " simulator")')
-          echo "udid=$udid" >> "$GITHUB_OUTPUT"
       - name: The Rust library at this commit (the Swift APIs build against its headers)
         run: |
           rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust/rust-toolchain.toml)" --profile minimal \
             --target aarch64-apple-ios-sim,aarch64-apple-darwin
           scripts/build-ffi.sh --slice ios-simulator --slice macos
-      - name: Run the sample's UI tests
+      - name: Run the sample's UI tests on ${{ matrix.simulator }}
+        env:
+          SIMULATOR: ${{ matrix.simulator }}
         run: |
           xcodebuild test -project Examples/ViewingModels/ViewingModels.xcodeproj -scheme ViewingModels \
-            -destination "id=${{ steps.simulator.outputs.udid }}" -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -destination "platform=iOS Simulator,name=$SIMULATOR,OS=27.2" -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -resultBundlePath "$RUNNER_TEMP/Sample-${{ matrix.device }}.xcresult" CODE_SIGNING_ALLOWED=NO
       - name: Keep the test results and screenshots
         if: always()
