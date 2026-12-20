@@ -46,15 +46,18 @@ fn local(name: &str) -> String {
 }
 
 fn parse_xml(bytes: &[u8]) -> Result<Node> {
-    let mut reader = quick_xml::Reader::from_reader(bytes);
+    // quick-xml reads UTF-8 only and rejects a part with any other byte. Some exporters write
+    // Latin-1 names and metadata, which Sampo3D has always opened: decode once, with U+FFFD
+    // in place of bytes that aren't UTF-8, so the geometry still reads.
+    let text = String::from_utf8_lossy(bytes);
+    let mut reader = quick_xml::Reader::from_str(&text);
     let mut stack: Vec<Node> = Vec::new();
     let mut root: Option<Node> = None;
-    let mut buffer = Vec::new();
     // Attribute values are normalized as the document's XML version says (1.0 when undeclared).
     let mut version = XmlVersion::Implicit1_0;
     loop {
         let event = reader
-            .read_event_into(&mut buffer)
+            .read_event()
             .map_err(|e| crate::FormatError::Malformed(format!("XML: {e}")))?;
         match event {
             Event::Start(ref start) | Event::Empty(ref start) => {
@@ -89,15 +92,15 @@ fn parse_xml(bytes: &[u8]) -> Result<Node> {
                     None => root = Some(node),
                 }
             }
+            // The declaration only gives the version; one quick-xml can't read (`encoding`
+            // first, no version, a version other than 1.0 or 1.1) means 1.0, as no declaration
+            // does, so it never rejects a file.
             Event::Decl(ref declaration) => {
-                version = declaration
-                    .xml_version()
-                    .map_err(|e| crate::FormatError::Malformed(format!("XML: {e}")))?;
+                version = declaration.xml_version().unwrap_or(XmlVersion::Implicit1_0);
             }
             Event::Eof => break,
             _ => {}
         }
-        buffer.clear();
     }
     root.map_or_else(|| malformed("XML: no root element"), Ok)
 }
