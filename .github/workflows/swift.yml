@@ -24,8 +24,8 @@ jobs:
     name: Linux
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Official Swift image, pinned by digest (tag 6.4.3-noble).
-    container: swift:6.4.3-noble@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222
+    # Official Swift image, pinned by digest (tag 6.4.4-noble).
+    container: swift:6.4.4-noble@sha256:bebbd782deedca01bba833c13bc9c59fdedfe021d6ef297d257e2ea316998a64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: swift --version
