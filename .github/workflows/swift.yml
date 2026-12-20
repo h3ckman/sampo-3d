@@ -68,9 +68,10 @@ jobs:
     name: Sample on ${{ matrix.device }}
     runs-on: xcode-27
     timeout-minutes: 30
-    # Each simulator by name on Xcode 27.2's own iOS 27.2 runtime; xcodebuild fails if it's
-    # missing. The image also has an iOS 27.2 runtime with only the iPhone Duo, whose build
-    # (24B91016s) Xcode 27.2 can't read, so a "first iPhone" pick stalled the test runner (#48).
+    # Each simulator by name on Xcode 27.2's own iOS 27.2 runtime, booted before the tests;
+    # scripts/boot-simulator.sh fails if it's missing. The image also has an iOS 27.2 runtime with
+    # only the iPhone Duo, whose build (24B91016s) Xcode 27.2 can't read, and the iPhone's test
+    # runner stalled before any test ran when xcodebuild booted it itself (#48).
     strategy:
       fail-fast: false
       matrix:
@@ -90,9 +91,16 @@ jobs:
           rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust/rust-toolchain.toml)" --profile minimal \
             --target aarch64-apple-ios-sim,aarch64-apple-darwin
           scripts/build-ffi.sh --slice ios-simulator --slice macos
-      - name: Run the sample's UI tests on ${{ matrix.simulator }}
+      - name: Boot the ${{ matrix.simulator }} simulator (iOS 27.2)
+        id: simulator
         env:
           SIMULATOR: ${{ matrix.simulator }}
+        run: |
+          udid="$(scripts/boot-simulator.sh "$SIMULATOR" 27.2)"
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      - name: Run the sample's UI tests on ${{ matrix.simulator }}
+        env:
+          UDID: ${{ steps.simulator.outputs.udid }}
           # Alex's ruling, 2026-12-20 (https://github.com/h3ckman/sampo-3d/issues/48): CI's virtual
           # GPU is several times slower than a Mac, so here the UI tests only guard against hangs
           # and big slowdowns. They keep 4 s and 1 s by default, on a Mac and on devices; the
@@ -101,7 +109,7 @@ jobs:
           TEST_RUNNER_SAMPO_UI_ON_SCREEN_LIMIT_SECONDS: "20"
         run: |
           xcodebuild test -project Examples/ViewingModels/ViewingModels.xcodeproj -scheme ViewingModels \
-            -destination "platform=iOS Simulator,name=$SIMULATOR,OS=27.2" -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -resultBundlePath "$RUNNER_TEMP/Sample-${{ matrix.device }}.xcresult" CODE_SIGNING_ALLOWED=NO
       - name: Keep the test results and screenshots
         if: always()

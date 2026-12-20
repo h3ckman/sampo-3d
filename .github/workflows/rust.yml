@@ -169,9 +169,10 @@ jobs:
       # The renderer's tests make a real wgpu context, so they catch a GPU backend the Simulator's
       # Metal can't open (wgpu 31's indirect command buffer probe aborted it, #48).
       - name: The generators' and the renderer's Swift tests on an iOS Simulator (the G1 exit check, the conformance vectors, a context and a drawn plate)
-        # By name on Xcode 27.2's iOS 27.2 runtime, as swift.yml's sample jobs (why: there).
+        # iPhone 17 on Xcode 27.2's iOS 27.2 runtime, booted first, as swift.yml's sample jobs (why: there).
         run: |
-          xcodebuild test -scheme Sampo3D-Package -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2' \
+          udid="$(scripts/boot-simulator.sh "iPhone 17" 27.2)"
+          xcodebuild test -scheme Sampo3D-Package -destination "id=$udid" \
             -only-testing:Sampo3DGeometryTests \
             -only-testing:Sampo3DRenderTests \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO
