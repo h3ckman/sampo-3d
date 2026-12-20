@@ -71,7 +71,7 @@ Sampo3D's one native library (`sampo3d-ffi`, shipped as `Sampo3DFFI.xcframework`
 
 ## The renderer (spike)
 
-`sampo3d-render` (in `Sampo3DFFI.xcframework`) links these crates for iOS, all permissive (checked against forge D-23; Unicode-3.0 only through a build-time proc-macro). Regenerate with `cargo tree -p sampo3d-render -e normal --prefix none --format '{p} {l}' --target aarch64-apple-ios`.
+`sampo3d-render` (in `Sampo3DFFI.xcframework`) links these crates for iOS, all permissive (checked against forge D-23; Unicode-3.0 only through a build-time proc-macro). Regenerate with `cargo tree -p sampo3d-render -e normal --prefix none --format '{p} {l}' --target aarch64-apple-ios`. Until wgpu 31.0.2, the wgpu crates (wgpu, wgpu-core, wgpu-core-deps-apple, wgpu-hal, wgpu-types, naga, naga-types, wgpu-naga-bridge, wgpu-sync) come from git: [`gfx-rs/wgpu`](https://github.com/gfx-rs/wgpu) at `5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d`. That's the v31.0.1 tag plus one fix for the iOS Simulator, with the same versions and licences as below ([#52](https://github.com/h3ckman/sampo-3d/issues/52)).
 
 | Crate | License |
 |---|---|

@@ -26,6 +26,13 @@ struct RenderSceneTests {
         #expect(style.plate.w == 1)
     }
 
+    /// Every Apple platform this target builds for has Metal, the iOS Simulator included, so the
+    /// shared context must open. wgpu 31 aborted the process here on the Simulator (#48).
+    @Test func theSharedContextOpens() throws {
+        let context = try #require(RenderContext.shared, "no wgpu context on this device")
+        #expect(context.adapterDescription.contains("Metal"), "\(context.adapterDescription)")
+    }
+
     /// Draws a cube on a bed with a highlight and handles offscreen; needs a GPU.
     @Test func drawsAPlateOffscreen() throws {
         guard let context = RenderContext.shared, let scene = RenderScene(context: context) else { return }

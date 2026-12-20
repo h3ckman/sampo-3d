@@ -161,11 +161,14 @@ jobs:
         run: |
           xcodebuild build -scheme Sampo3D-Package -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO -quiet
-      - name: The generators' Swift tests on an iOS Simulator (the G1 exit check and the conformance vectors)
+      # The renderer's tests make a real wgpu context, so they catch a GPU backend the Simulator's
+      # Metal can't open (wgpu 31's indirect command buffer probe aborted it, #48).
+      - name: The generators' and the renderer's Swift tests on an iOS Simulator (the G1 exit check, the conformance vectors, a context and a drawn plate)
         run: |
           device="$(xcrun simctl list devices available -j \
             | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')"
           xcodebuild test -scheme Sampo3D-Package -destination "id=$device" -only-testing:Sampo3DGeometryTests \
+            -only-testing:Sampo3DRenderTests \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO
       - name: Build the sample with the Rust library
         run: |
