@@ -12,6 +12,7 @@ Read first: the repo's `CLAUDE.md`, `.claude/rules/coordinating-sessions.md` (Ro
 - **The plan:** {{plan path}}. Its steps, files and checks are the children's sub-plans.
 - **This wave:** {{its mantra, in a line}}. Don't: {{its don'ts}}. Every child's brief restates both.
 - **Decided already:** {{Alex's calls, linked}}. **Still Alex's:** {{…}}
+- **What stops it:** at most 3 fix rounds per child{{, and a budget: <the wave's time or session limit>}}. If the effort outgrows it, report to the director and stop.
 
 ## Where you work
 - {{repo}}, in your own worktree `{{worktree}}`, on the integration branch `{{integration branch}}` (PR {{PR}}, into {{base}}).

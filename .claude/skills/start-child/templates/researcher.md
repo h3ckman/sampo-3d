@@ -9,6 +9,7 @@ You're **Researcher · {{keyword}}**. Your parent is **{{parent title}}** (`{{pa
 - **In scope:** {{…}}
 - **Out of scope:** {{…}}
 - **Why it's asked:** {{the decision or brief it feeds}}
+- **What stops it:** {{a budget: <a time limit or number of sources>}}. If the answer needs more, report what you have and what's left.
 - **The sub-plan:** {{sub-plan}}
 - **This wave:** {{its mantra, in a line}}. Don't: {{its don'ts}}.
 

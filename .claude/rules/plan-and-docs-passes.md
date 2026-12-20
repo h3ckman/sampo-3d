@@ -18,7 +18,7 @@ Run one at the start of a wave, when a checkpoint lands, and when Alex changes d
   - related docs that now contradict it;
   - finished plans.
 
-  Docs stay under about 1000 lines (forge DOC-6, `docs/conventions/docs.md`); the docs check warns past 700.
+  Docs stay in size (`files-and-output.md`).
   Run the repo's docs check before committing (Forge: `python3 ~/Development/forge/tools/docs/check.py .`); the pre-commit hook runs it too, as `scripts/check.sh --staged`.
 - **The director** does a docs pass across the repos at the end of each wave:
   - README status lines and product tables;

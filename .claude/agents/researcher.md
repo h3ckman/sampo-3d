@@ -3,7 +3,7 @@ name: researcher
 description: Answers one scoped question with sources, from the repos, local files and the web, and changes nothing. Use when a parent needs facts checked before it decides or briefs, such as a file format, a pattern across repos, or what a tool's docs say.
 tools: Read, Grep, Glob, WebFetch, WebSearch
 disallowedTools: Edit, Write, NotebookEdit
-model: sonnet
+model: opus
 effort: medium
 ---
 

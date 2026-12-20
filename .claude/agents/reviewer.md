@@ -28,7 +28,7 @@ You're a **Reviewer**, as in the Roles table of `.claude/rules/coordinating-sess
 
 Read the goals, then the diff, then the files around each change. Don't read the author's report or messages about the work.
 
-**What to look for,** unless the prompt narrows it:
+**What to look for,** unless the prompt narrows it. Report only what affects correctness, safety or the goals, and skip style: a reviewer asked to find problems always finds something, and fixing every finding adds layers and tests for cases that can't happen.
 - bugs, and cases the change misses;
 - the goals: each one met, or named as missed;
 - the repo's rules (its `CLAUDE.md` and the rules files): paths, licenses, no secrets, no Claude attribution;

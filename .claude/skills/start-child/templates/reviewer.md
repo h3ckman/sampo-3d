@@ -14,7 +14,7 @@ Read first: the repo's `CLAUDE.md`, then only the goals: {{goals: the sub-plan's
 
   **No At line, no review:** if it's missing, stop and ask your parent (`NEEDS_CONTEXT`). Check that `git cat-file -t {{full sha}}` prints `commit` before you start.
 - **The diff:** `git diff origin/{{base branch}}...{{full sha}}`. Read all of it; renames show as `R`.
-- **The scope:** {{what to look for, numbered}}
+- **The scope:** {{what to look for, numbered}}. Report only what affects correctness, safety or these goals, and skip style.
 - **Not yours:** {{what another reviewer covers, if anything}}
 
 ## Where you work
@@ -41,7 +41,7 @@ To your parent with `SendMessage` (`to` = `{{parent id}}`), in under 15 lines th
 - Read it back with `gh pr view {{pr number}} --json reviews`, and link it in your verdict.
 - In a repo without PRs (forge-business), the same line goes in your message to your parent.
 
-After fixes, review only the new commits, at the new SHA, and send a new verdict. There are at most 3 fix rounds; after the third, list what's still wrong and your parent rules on it.
+**What stops it:** at most 3 fix rounds. After fixes, review only the new commits, at the new SHA, and send a new verdict; after the third round, list what's still wrong and your parent rules on it.
 
 ---
 This brief is `{{parent folder}}/docs/briefs/{{file}}`, in your parent's own folder. If you edit it, use the Write or Edit tool, never the shell: it sits outside your worktree, where you run no shell commands.

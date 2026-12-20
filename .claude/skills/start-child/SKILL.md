@@ -50,14 +50,15 @@ Every child has one, opened or found before it starts. In Forge repos, use the `
 - Copy the role's template and fill in every `{{…}}` from steps 2–4 and the plan. Leave out a line that doesn't apply rather than writing "n/a". Check that no `{{` is left.
 - **What every brief does** (the templates carry it):
   - opens with **Your role**: the role, its parent, and what's in and out of its lane;
-  - says the goal, the acceptance criteria, and that done means every box is ticked or named as not done;
+  - **leads with the outcome:** the goal, the checks that prove it (the acceptance criteria, each with its command or evidence: commands with their output, screenshots), and the references to follow; done means every box is ticked or named as not done;
   - names the interfaces and invariants it must keep, and what it must not change;
   - gives the repo, worktree path, branch, PR and tracking issue;
   - says what's already written, and anything uncommitted or unpushed that the child inherits;
   - says what to read first: the repo's CLAUDE.md, the plan, the decisions, the issue and the PR;
   - **points at its sub-plan** in forge `docs/plans/` (Alex, 2026-12-15), where the steps, files and checks are written out, and restates the wave's mantra and its don'ts;
-  - lists the steps in order, with the tests and how to run them here: builds and tests as plain commands in the background (`sandbox-and-commands.md`), the Terminal tab only when one can't run that way; the snapshot pictures and the browser tools for UI, and for interactive UI work while Alex is present, Xcode's tools (`sandbox-and-commands.md`, "The Xcode lane");
+  - lists steps only where their order or safety matters (branches, pushes, kit files, the printer, anything shared); elsewhere the outcome and its checks are enough. It says how to run the tests here: builds and tests as plain commands in the background (`sandbox-and-commands.md`), the Terminal tab only when one can't run that way; the snapshot pictures and the browser tools for UI, and for interactive UI work while Alex is present, Xcode's tools (`sandbox-and-commands.md`, "The Xcode lane");
   - names the folders the child owns, the CI budget, and what goes through its parent;
+  - says **what stops it:** the fix-round cap (3), and a time or step budget where one makes sense; past it, the child reports and stops;
   - says how to finish: a self-review of its diff (the `code-review` skill at medium) with what it finds fixed; the repo's `./scripts/check.sh` passing (`check-before-stop` runs it too); the report on its issue and the PR body; and a short message to its parent ("How children report", below). A reviewer, verifier or researcher changes no files, so its brief skips the self-review, `check.sh` and the PR body, and keeps the report;
 - **Its working folder is its own worktree** (`cwd`, or its own worktree at start), so it never needs `cd` into another repo or worktree. **A brief never asks a child to work in a second worktree or repo.** That work gets its own session: Terminal-panel commands run outside the sandbox and ask Alex every time.
 - **Snapshot tests** (Alex, 2026-12-15):
@@ -83,7 +84,7 @@ The defaults per role (Alex, 2026-12-16):
 | Engineer | leave it out when you run on the default (Opus); otherwise the Opus id | `medium`; `high` for risky work: concurrency, file writes, printer control, security |
 | Reviewer | as for an engineer | `medium`; `high` for a gate or a release |
 | Architect | leave it out when you run on the default (Opus); otherwise the Opus id | `high` |
-| Verifier, Researcher | the Sonnet id from the app's model picker | `medium` |
+| Verifier, Researcher | as for an engineer (no Sonnet model is enabled on Alex's account, 2026-12-19) | `medium` |
 
 - Max only when Alex asks. To change a running child's model or effort, use `set_session_model` and `set_session_effort`.
 - **Read-only or mechanical work** (surveys, audits, link and docs checks) shares the checkout. Two exceptions get their own worktree (step 8): a verifier, which builds and checks out branches, and an architect, which writes its plan on a branch of its own.
@@ -140,7 +141,7 @@ Any role may split its work (`coordinating-sessions.md`, "Splitting the work"); 
 - **Related parallel sessions talk directly** (Alex, 2026-12-16), not through a relay session. Their parent gives them a narrow rule in their briefs: what to tell each other and when (a shared interface changed, a file to stay out of, a finding the other must act on). Each such message copies the parent.
 - **A UI wave has a conventions lead** (Alex, 2026-12-16): a pinned `Reviewer` session that reviews every UI PR before it merges. The director merges only on its "ok", at the SHA it checked. Its must-fixes go back to the PR's session; its notes don't block. The director and managers ask it the convention questions, and children may too, copying their parent.
 - **Merging on reviews:** every reviewer leaves exactly one review entry on the PR at the commit it reviewed, `Approved at <full SHA>. …` or `Changes requested at <full SHA>: 1. …`, posted with `gh pr review N --comment` (a reviewer agent returns the line, and its parent posts it). Before merging, run `gh pr view N --json reviews,headRefOid`, and merge only when each named reviewer's latest entry starts `Approved at` and names the current `headRefOid`. A new push voids every earlier entry. Never `--approve` or `--request-changes`: PRs are opened from Alex's account, and GitHub rejects an author's own approval.
-- **The disk:** `guard-bash` refuses builds under 20 GB free, and `session-start` warns under 25 GB. Then the director archives merged worktrees. A removed worktree leaves its DerivedData folder behind (on 2026-12-17, about 23 GB for ten forge-ios worktrees), so the director's sweep also deletes the DerivedData folders whose `info.plist` `WorkspacePath` names a worktree that's gone, their Rust `target/` folders, and the empty `.claude/.cc-writes` folder a self-removal leaves. Children never delete things to make room; they tell their parent.
+- **The disk:** `guard-bash` refuses builds under 20 GB free, and `session-start` warns under 25 GB. Then the director archives merged worktrees: each child removes its own with `finish-worktree.sh`, sandbox off (`worktrees-branches-prs.md`, "A session cleans up after itself"). A removed worktree leaves its DerivedData folder behind (on 2026-12-17, about 23 GB for ten forge-ios worktrees), so the director's sweep also deletes the DerivedData folders whose `info.plist` `WorkspacePath` names a worktree that's gone, their Rust `target/` folders, and the empty `.claude/.cc-writes` folder a self-removal leaves. Children never delete things to make room; they tell their parent.
 
 ## Refresh points: new settings and rules
 - **Settings reload by themselves.** Claude Code watches the settings files, so permission, sandbox and hook changes reach running sessions without a pause. Model and effort are the exception (step 7).
@@ -181,7 +182,7 @@ Messages reach a session in any permission mode (`crossSessionInbound` is `accep
 `/start-child --dry-run <role> <keyword>` does steps 1, 3, 5 and 7 and starts nothing:
 - it skips `get_usage` in step 1 and the subagent in step 6, since nothing will run;
 - the brief goes to `$TMPDIR/start-child/<role>-<keyword>.md` (Write tool), with made-up facts marked as samples;
-- it prints the title, model, effort and the `start_session` call it would make; where the model picker isn't at hand, it prints the alias (`sonnet`) in place of the Sonnet id;
+- it prints the title, model, effort and the `start_session` call it would make; where the model picker isn't at hand, it prints the alias (`opus`) in place of the Opus id;
 - it opens no issue and sends no message.
 
 To test the limits, a dry run may take pretend counts in place of the live ones: `--sessions <n>` (live in the family), `--level <n>` (this session's levels below the director), `--children <n>` (this session's live children) and `--idle <n>` (how many of them are idle or unread). Step 1 then:

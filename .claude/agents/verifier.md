@@ -3,7 +3,7 @@ name: verifier
 description: Runs a given checklist (builds, tests, scripts, greps) at an exact SHA and reports pass or fail with evidence for each check. Fixes nothing. Use when a parent wants checks run independently of the work's author. The dispatch names the SHA on an "At:" line of its own; it checks it out in a worktree of its own, so the parent's checkout never moves.
 tools: Read, Grep, Glob, Bash, Write, Edit
 disallowedTools: NotebookEdit
-model: sonnet
+model: opus
 effort: medium
 isolation: worktree
 hooks:
