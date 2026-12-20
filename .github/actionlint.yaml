@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MPL-2.0
+# actionlint's settings. Its built-in list of GitHub-hosted runner labels (1.7.12, the newest
+# release) predates GitHub's xcode-27 image (generally available 2026-10-15), so the label is
+# declared here; actionlint still checks every other label. Drop it once actionlint knows it.
+self-hosted-runner:
+  labels:
+    - xcode-27

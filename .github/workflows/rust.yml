@@ -121,10 +121,15 @@ jobs:
   apple:
     name: XCFramework, Metal and Swift with the Rust library (macOS)
     if: github.event_name != 'schedule'
-    runs-on: macos-26
+    # GitHub's Xcode 27 image (the package's tools version is 6.4), with Xcode 27.2 selected.
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Xcode 27.2
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version && swift --version
       - name: Rust toolchain and Apple targets
         run: |
           rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust/rust-toolchain.toml)" --profile minimal \
