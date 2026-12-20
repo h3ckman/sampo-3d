@@ -1,0 +1,230 @@
+{
+  "category": "test",
+  "core": "1.0",
+  "form": {
+    "groups": [
+      {
+        "id": "size",
+        "title": "Size"
+      },
+      {
+        "id": "label",
+        "title": "Label"
+      },
+      {
+        "advanced": true,
+        "id": "fit",
+        "title": "Fit"
+      }
+    ]
+  },
+  "format": 2,
+  "id": "test-box",
+  "keywords": [
+    "box",
+    "test"
+  ],
+  "outputs": [
+    {
+      "id": "boxes",
+      "title": "{label} Boxes"
+    }
+  ],
+  "presets": [
+    {
+      "id": "cube",
+      "title": "Cube",
+      "values": {
+        "depth": 10,
+        "height": 10,
+        "width": 10
+      }
+    }
+  ],
+  "printing": {
+    "colorChanges": "none",
+    "orientation": "flat"
+  },
+  "settings": {
+    "additionalProperties": false,
+    "properties": {
+      "clearance": {
+        "default": 0.2,
+        "description": "Gap between parts that fit together.",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "title": "Clearance",
+        "type": "number",
+        "x-advanced": true,
+        "x-default-from": "printer.fit_clearance",
+        "x-group": "fit",
+        "x-unit": "mm"
+      },
+      "copies": {
+        "default": 1,
+        "description": "How many boxes, side by side.",
+        "maximum": 8,
+        "minimum": 1,
+        "title": "Copies",
+        "type": "integer",
+        "x-group": "size"
+      },
+      "corner": {
+        "default": "square",
+        "enum": [
+          "square",
+          "rounded",
+          "chamfer"
+        ],
+        "title": "Corner",
+        "x-enum-titles": [
+          "Square",
+          "Round",
+          "Cut"
+        ],
+        "x-group": "size"
+      },
+      "corner_size": {
+        "default": 0.0,
+        "maximum": 5.0,
+        "minimum": 0.0,
+        "title": "Corner Size",
+        "type": "number",
+        "x-group": "size",
+        "x-unit": "mm",
+        "x-visible-when": {
+          "properties": {
+            "corner": {
+              "not": {
+                "const": "square"
+              }
+            }
+          }
+        }
+      },
+      "depth": {
+        "default": 10.0,
+        "description": "Depth of each box.",
+        "maximum": 200.0,
+        "minimum": 1.0,
+        "title": "Depth",
+        "type": "number",
+        "x-group": "size",
+        "x-unit": "mm"
+      },
+      "engrave": {
+        "default": false,
+        "title": "Engrave",
+        "type": "boolean",
+        "x-group": "label"
+      },
+      "engrave_depth": {
+        "default": 0.6,
+        "maximum": 2.0,
+        "minimum": 0.2,
+        "title": "Engrave Depth",
+        "type": "number",
+        "x-group": "label",
+        "x-unit": "mm",
+        "x-visible-when": {
+          "properties": {
+            "engrave": {
+              "const": true
+            }
+          }
+        }
+      },
+      "font": {
+        "default": "fredoka-bold",
+        "maxLength": 200,
+        "title": "Font",
+        "type": "string",
+        "x-group": "label",
+        "x-kind": "font"
+      },
+      "height": {
+        "default": 5.0,
+        "description": "Height of each box.",
+        "maximum": 100.0,
+        "minimum": 0.5,
+        "title": "Height",
+        "type": "number",
+        "x-group": "size",
+        "x-unit": "mm"
+      },
+      "holes": {
+        "default": 0,
+        "description": "Holes in each box's floor.",
+        "maximum": 255,
+        "minimum": 0,
+        "title": "Holes",
+        "type": "integer",
+        "x-group": "size"
+      },
+      "label": {
+        "default": "Box",
+        "description": "The text on the boxes.",
+        "maxLength": 12,
+        "minLength": 1,
+        "title": "Label",
+        "type": "string",
+        "x-group": "label"
+      },
+      "radius": {
+        "default": 1.0,
+        "description": "Radius of a rounded corner.",
+        "maximum": 5.0,
+        "minimum": 0.5,
+        "title": "Radius",
+        "type": "number",
+        "x-group": "size",
+        "x-unit": "mm",
+        "x-visible-when": {
+          "properties": {
+            "corner": {
+              "const": "rounded"
+            }
+          }
+        }
+      },
+      "tilt": {
+        "default": -5.0,
+        "maximum": 45.0,
+        "minimum": -45.0,
+        "title": "Tilt",
+        "type": "number",
+        "x-group": "fit",
+        "x-unit": "deg"
+      },
+      "wall": {
+        "default": 0.8,
+        "description": "Thickness of each wall.",
+        "maximum": 2.2,
+        "minimum": 0.4,
+        "multipleOf": 0.1,
+        "title": "Wall",
+        "type": "number",
+        "x-group": "size",
+        "x-unit": "mm"
+      },
+      "width": {
+        "default": 20.0,
+        "description": "Width of each box.",
+        "maximum": 200.0,
+        "minimum": 1.0,
+        "multipleOf": 0.5,
+        "title": "Width",
+        "type": "number",
+        "x-group": "size",
+        "x-unit": "mm"
+      }
+    },
+    "required": [
+      "width"
+    ],
+    "type": "object"
+  },
+  "summary": "Boxes in a row, for the generator framework's tests.",
+  "title": "Test Box",
+  "version": 1
+}

@@ -15,85 +15,119 @@ let appleExcludes = ["Resources"]
 
 // The RealityKit renderer and ModelViewer, on Apple platforms.
 #if canImport(Darwin)
-let realityKitProducts: [Product] = [.library(name: "ViewportKitRealityKit", targets: ["ViewportKitRealityKit"])]
+let realityKitProducts: [Product] = [.library(name: "Sampo3DRealityKit", targets: ["Sampo3DRealityKit"])]
 let realityKitTargets: [Target] = [
-    .target(name: "ViewportKitRealityKit", dependencies: ["ViewportKit", "ViewportKitFormats"],
+    .target(name: "Sampo3DRealityKit", dependencies: ["Sampo3D", "Sampo3DFormats"],
             resources: [.process("Resources")]),
-    .testTarget(name: "ViewportKitRealityKitTests", dependencies: ["ViewportKitRealityKit", "ViewportKit", "ViewportKitFormats"]),
+    .testTarget(name: "Sampo3DRealityKitTests", dependencies: ["Sampo3DRealityKit", "Sampo3D", "Sampo3DFormats"]),
 ]
 #else
 let realityKitProducts: [Product] = []
 let realityKitTargets: [Target] = []
 #endif
 
-// The Rust readers (rust/, forge D-53) as an XCFramework: the local build from
-// scripts/build-formats.sh when it exists, else the release rust/formats.lock.json names.
-// Without either, ViewportKitFormats reads with its Swift readers.
-func rustReaders() -> (targets: [Target], dependencies: [Target.Dependency]) {
-    guard let binary = rustBinary("ViewportKitFormatsFFI", lock: "formats.lock.json") else { return ([], []) }
-    return ([binary, .target(name: "ViewportKitFormatsRust", dependencies: ["ViewportKitFormatsFFI"])],
-            ["ViewportKitFormatsRust"])
-}
+// The Rust library (rust/crates/sampo3d-ffi, VK-14): one XCFramework, Sampo3DFFI, holding
+// the readers (forge D-53), the wgpu renderer (forge D-56) and the generators with the geometry
+// core (forge D-61), so an app carries one copy of Rust's std.
+// Its headers declare the C modules Swift imports: sampo3d_formats_ffiFFI (the readers'
+// UniFFI bindings in Sampo3DFormatsRust), sampo3d_generators_ffiFFI (the generators'
+// bindings in Sampo3DGeneratorsRust) and Sampo3DRenderFFI (the renderer's C API).
+// It's the local build from scripts/build-ffi.sh when it exists, else the release
+// rust/ffi.lock.json names. With neither (and on Linux), Sampo3DFormats reads with its Swift
+// readers, and the renderer and Sampo3DGeometry are absent.
+let rustFFIName = "Sampo3DFFI"
 
-let rust = rustReaders()
-
-/// A Rust XCFramework: the local build in rust/build when it exists, else the release its lock
-/// file in rust/ names, else nil.
-func rustBinary(_ name: String, lock: String) -> Target? {
+/// The Rust XCFramework: the local build in rust/build when it exists, else the release
+/// rust/ffi.lock.json names, else nil.
+func rustBinary() -> Target? {
     #if canImport(Darwin)
     let root = Context.packageDirectory + "/rust"
-    if FileManager.default.fileExists(atPath: root + "/build/\(name).xcframework") {
-        return .binaryTarget(name: name, path: "rust/build/\(name).xcframework")
+    if FileManager.default.fileExists(atPath: root + "/build/\(rustFFIName).xcframework") {
+        return .binaryTarget(name: rustFFIName, path: "rust/build/\(rustFFIName).xcframework")
     }
-    guard let data = FileManager.default.contents(atPath: root + "/" + lock),
+    guard let data = FileManager.default.contents(atPath: root + "/ffi.lock.json"),
           let file = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
           let release = file["binary"] as? [String: Any],
           let url = release["url"] as? String, let checksum = release["checksum"] as? String else { return nil }
-    return .binaryTarget(name: name, url: url, checksum: checksum)
+    return .binaryTarget(name: rustFFIName, url: url, checksum: checksum)
     #else
     return nil
     #endif
 }
 
-// The wgpu renderer (rust/crates/viewportkit-render, forge D-56), from the local build or the
-// release rust/render.lock.json names. ViewportKitRender is its Swift API for any host (the
-// C module comes with it, for layers the API doesn't wrap, such as SlicerKit's G-code);
-// ViewportKitWGPU draws a ModelScene with it. Every app links one copy through this package.
-func wgpuRenderer() -> (products: [Product], targets: [Target]) {
+let rustFFI = rustBinary()
+
+/// What the Rust static library needs from the system (rustc --print native-static-libs).
+func rustLinker() -> [LinkerSetting] {
     #if canImport(Darwin)
-    guard let binary = rustBinary("ViewportKitRenderFFI", lock: "render.lock.json") else { return ([], []) }
-    // What the Rust static library needs from the system (rustc --print native-static-libs).
-    let linker: [LinkerSetting] = ["Metal", "QuartzCore", "CoreGraphics", "Foundation"].map { .linkedFramework($0) }
+    return ["Metal", "QuartzCore", "CoreGraphics", "Foundation"].map { .linkedFramework($0) }
         + [.linkedLibrary("objc"), .linkedLibrary("iconv")]
-    return ([.library(name: "ViewportKitRender", targets: ["ViewportKitRender", "ViewportKitRenderFFI"]),
-             .library(name: "ViewportKitWGPU", targets: ["ViewportKitWGPU"])],
-            [binary,
-             .target(name: "ViewportKitRender", dependencies: ["ViewportKitRenderFFI"], linkerSettings: linker),
-             .testTarget(name: "ViewportKitRenderTests", dependencies: ["ViewportKitRender"]),
-             .target(name: "ViewportKitWGPU",
-                     dependencies: ["ViewportKit", "ViewportKitFormats", "ViewportKitRealityKit", "ViewportKitRender",
-                                    "ViewportKitRenderFFI"])])
+    #else
+    return []
+    #endif
+}
+
+// The readers' Swift bindings, when the library is there. The library carries the renderer too,
+// so what it needs from the system comes along.
+func rustReaders(_ ffi: Target?) -> (targets: [Target], dependencies: [Target.Dependency]) {
+    guard let binary = ffi?.name else { return ([], []) }
+    return ([.target(name: "Sampo3DFormatsRust", dependencies: [.target(name: binary)], linkerSettings: rustLinker())],
+            ["Sampo3DFormatsRust"])
+}
+
+let rust = rustReaders(rustFFI)
+
+// Sampo3DRender is the renderer's Swift API for any host (the C module comes with it, for
+// layers the API doesn't wrap, such as SlicerKit's G-code); Sampo3DWGPU draws a ModelScene
+// with it. Every app links one copy through this package (VK-13).
+func wgpuRenderer(_ ffi: Target?) -> (products: [Product], targets: [Target]) {
+    #if canImport(Darwin)
+    guard let binary = ffi?.name else { return ([], []) }
+    return ([.library(name: "Sampo3DRender", targets: ["Sampo3DRender", binary]),
+             .library(name: "Sampo3DWGPU", targets: ["Sampo3DWGPU"])],
+            [.target(name: "Sampo3DRender", dependencies: [.target(name: binary)], linkerSettings: rustLinker()),
+             .testTarget(name: "Sampo3DRenderTests", dependencies: ["Sampo3DRender"]),
+             .target(name: "Sampo3DWGPU",
+                     dependencies: ["Sampo3D", "Sampo3DFormats", "Sampo3DRealityKit", "Sampo3DRender",
+                                    .target(name: binary)])])
     #else
     return ([], [])
     #endif
 }
 
-let wgpu = wgpuRenderer()
+let wgpu = wgpuRenderer(rustFFI)
+
+// Sampo3DGeometry is the generators' Swift API (parts from values, the geometry core),
+// over their UniFFI bindings in Sampo3DGeneratorsRust.
+func geometry(_ ffi: Target?) -> (products: [Product], targets: [Target]) {
+    #if canImport(Darwin)
+    guard let binary = ffi?.name else { return ([], []) }
+    return ([.library(name: "Sampo3DGeometry", targets: ["Sampo3DGeometry"])],
+            [.target(name: "Sampo3DGeneratorsRust", dependencies: [.target(name: binary)],
+                     linkerSettings: rustLinker()),
+             .target(name: "Sampo3DGeometry", dependencies: ["Sampo3DFormats", "Sampo3DGeneratorsRust"]),
+             .testTarget(name: "Sampo3DGeometryTests", dependencies: ["Sampo3DGeometry", "Sampo3DFormats"])])
+    #else
+    return ([], [])
+    #endif
+}
+
+let geometryKit = geometry(rustFFI)
 
 let package = Package(
-    name: "ViewportKit",
+    name: "Sampo3D",
     defaultLocalization: "en",
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
-        .library(name: "ViewportKit", targets: ["ViewportKit"]),
-        .library(name: "ViewportKitFormats", targets: ["ViewportKitFormats"]),
-    ] + realityKitProducts + wgpu.products,
+        .library(name: "Sampo3D", targets: ["Sampo3D"]),
+        .library(name: "Sampo3DFormats", targets: ["Sampo3DFormats"]),
+    ] + realityKitProducts + wgpu.products + geometryKit.products,
     targets: [
-        .target(name: "ViewportKit", exclude: appleExcludes, resources: appleResources),
-        .testTarget(name: "ViewportKitTests", dependencies: ["ViewportKit"]),
+        .target(name: "Sampo3D", exclude: appleExcludes, resources: appleResources),
+        .testTarget(name: "Sampo3DTests", dependencies: ["Sampo3D"]),
         // Readers for common 3D files into a plain mesh: the Rust readers when linked, Swift
         // readers otherwise, Model I/O for USD.
-        .target(name: "ViewportKitFormats", dependencies: ["ViewportKit"] + rust.dependencies),
-        .testTarget(name: "ViewportKitFormatsTests", dependencies: ["ViewportKitFormats"]),
-    ] + rust.targets + realityKitTargets + wgpu.targets
+        .target(name: "Sampo3DFormats", dependencies: ["Sampo3D"] + rust.dependencies),
+        .testTarget(name: "Sampo3DFormatsTests", dependencies: ["Sampo3DFormats"]),
+    ] + [rustFFI].compactMap { $0 } + rust.targets + realityKitTargets + wgpu.targets + geometryKit.targets
 )

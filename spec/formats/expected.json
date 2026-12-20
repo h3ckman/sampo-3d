@@ -1,5 +1,5 @@
 {
-  "about": "ViewportKit's format conformance suite (docs/spec.md, Formats): each case reads a file from fixtures/ and states what any reader must produce. Lengths are millimetres with Z up; colours are linear RGBA; volume is the signed volume enclosed (positive when triangles wind outward). Tolerances: lengths 0.01, colours 0.001, volume 0.1 %.",
+  "about": "Sampo3D's format conformance suite (docs/spec.md, Formats): each case reads a file from fixtures/ and states what any reader must produce. Lengths are millimetres with Z up; colours are linear RGBA; volume is the signed volume enclosed (positive when triangles wind outward). Tolerances: lengths 0.01, colours 0.001, volume 0.1 %.",
   "cases": [
     { "name": "binary STL whose header starts with \"solid\"", "file": "cube-binary.stl",
       "expect": { "unit": "millimeters", "triangles": 12, "parts": 1, "min": [0, 0, 0], "max": [10, 10, 10], "volume": 1000,

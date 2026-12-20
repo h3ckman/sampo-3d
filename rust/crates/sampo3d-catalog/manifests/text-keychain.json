@@ -1,0 +1,155 @@
+{
+  "category": "text",
+  "core": "1.0",
+  "form": {
+    "groups": [
+      {
+        "id": "text",
+        "title": "Text"
+      },
+      {
+        "id": "plate",
+        "title": "Plate"
+      },
+      {
+        "id": "ring",
+        "title": "Ring Hole"
+      }
+    ]
+  },
+  "format": 2,
+  "id": "text-keychain",
+  "keywords": [
+    "keychain",
+    "name",
+    "tag",
+    "gift"
+  ],
+  "outputs": [
+    {
+      "id": "keychain",
+      "title": "{text} Keychain"
+    }
+  ],
+  "presets": [
+    {
+      "id": "classic",
+      "title": "Classic",
+      "values": {
+        "font": "fredoka-bold"
+      }
+    }
+  ],
+  "printing": {
+    "colorChanges": "none",
+    "orientation": "flat"
+  },
+  "settings": {
+    "additionalProperties": false,
+    "properties": {
+      "border": {
+        "default": 2.5,
+        "description": "How far the plate reaches past the letters.",
+        "maximum": 10.0,
+        "minimum": 1.0,
+        "title": "Border",
+        "type": "number",
+        "x-group": "plate",
+        "x-unit": "mm"
+      },
+      "font": {
+        "default": "fredoka-bold",
+        "description": "The font the letters are set in.",
+        "maxLength": 200,
+        "title": "Font",
+        "type": "string",
+        "x-group": "text",
+        "x-kind": "font"
+      },
+      "hole": {
+        "default": 4.0,
+        "description": "Diameter of the ring hole.",
+        "maximum": 8.0,
+        "minimum": 2.5,
+        "title": "Hole Diameter",
+        "type": "number",
+        "x-group": "ring",
+        "x-unit": "mm",
+        "x-visible-when": {
+          "properties": {
+            "ring_side": {
+              "not": {
+                "const": "none"
+              }
+            }
+          }
+        }
+      },
+      "letter_height": {
+        "default": 14.0,
+        "description": "Height of a capital letter.",
+        "maximum": 40.0,
+        "minimum": 6.0,
+        "multipleOf": 0.5,
+        "title": "Letter Height",
+        "type": "number",
+        "x-group": "text",
+        "x-unit": "mm"
+      },
+      "plate_thickness": {
+        "default": 2.4,
+        "description": "Thickness of the plate under the letters.",
+        "maximum": 10.0,
+        "minimum": 1.2,
+        "title": "Plate Thickness",
+        "type": "number",
+        "x-group": "plate",
+        "x-unit": "mm"
+      },
+      "raised": {
+        "default": 1.2,
+        "description": "How far the letters stand above the plate.",
+        "maximum": 5.0,
+        "minimum": 0.6,
+        "title": "Raised Height",
+        "type": "number",
+        "x-group": "plate",
+        "x-unit": "mm"
+      },
+      "ring_side": {
+        "default": "left",
+        "description": "Which end the ring hole is on.",
+        "enum": [
+          "left",
+          "right",
+          "none"
+        ],
+        "title": "Ring Hole",
+        "x-enum-titles": [
+          "Left",
+          "Right",
+          "No Ring Hole"
+        ],
+        "x-group": "ring"
+      },
+      "text": {
+        "default": "Thingforge",
+        "description": "The word or name on the keychain.",
+        "maxLength": 24,
+        "minLength": 1,
+        "title": "Text",
+        "type": "string",
+        "x-group": "text"
+      }
+    },
+    "required": [
+      "text",
+      "font",
+      "letter_height"
+    ],
+    "type": "object"
+  },
+  "summary": "A name on a plate that follows the letters, with a ring hole.",
+  "title": "Name Keychain",
+  "version": 1
+}

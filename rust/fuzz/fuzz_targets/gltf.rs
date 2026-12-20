@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 #![no_main]
 use libfuzzer_sys::fuzz_target;
-use viewportkit_formats::{Format, NoResources, ReadOptions, read};
+use sampo3d_formats::{Format, NoResources, ReadOptions, read};
 
 // Any bytes: an error is fine, a panic or a hang is a bug. The budget keeps memory bounded.
 fuzz_target!(|data: &[u8]| {

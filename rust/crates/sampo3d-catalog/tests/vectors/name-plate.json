@@ -1,0 +1,136 @@
+{
+  "cases": [
+    {
+      "expected": {
+        "bounds": {
+          "max": [
+            77.011536,
+            18.748142,
+            4.0
+          ],
+          "min": [
+            -77.011536,
+            -18.748142,
+            0.0
+          ]
+        },
+        "pieces": 1,
+        "volume": 18921.9054
+      },
+      "id": "default",
+      "note": "Every default: Thingforge raised on a rounded plate",
+      "segments": 96,
+      "values": {
+        "depth": 1.0,
+        "font": "fredoka-bold",
+        "letter_height": 20.0,
+        "margin": 5.0,
+        "shape": "rounded",
+        "text": "Thingforge",
+        "text_style": "raised",
+        "thickness": 3.0
+      }
+    },
+    {
+      "expected": {
+        "bounds": {
+          "max": [
+            48.642742,
+            20.82613,
+            4.0
+          ],
+          "min": [
+            -48.642742,
+            -20.82613,
+            0.0
+          ]
+        },
+        "pieces": 1,
+        "volume": 9970.5517
+      },
+      "id": "script-emma",
+      "note": "A joined script on an oval: Emma in Pacifico",
+      "segments": 96,
+      "values": {
+        "depth": 1.0,
+        "font": "pacifico",
+        "letter_height": 20.0,
+        "margin": 5.0,
+        "shape": "oval",
+        "text": "Emma",
+        "text_style": "raised",
+        "thickness": 3.0
+      }
+    },
+    {
+      "expected": {
+        "bounds": {
+          "max": [
+            182.455765,
+            13.257556,
+            4.0
+          ],
+          "min": [
+            -182.455765,
+            -13.257556,
+            0.0
+          ]
+        },
+        "pieces": 1,
+        "volume": 30723.8623
+      },
+      "id": "long-text",
+      "note": "The longest text (40 characters) on a pill",
+      "segments": 96,
+      "values": {
+        "depth": 1.0,
+        "font": "fredoka-bold",
+        "letter_height": 12.0,
+        "margin": 5.0,
+        "shape": "pill",
+        "text": "Thingforge Workshop, Room 204, Floor Two",
+        "text_style": "raised",
+        "thickness": 3.0
+      }
+    },
+    {
+      "expected": {
+        "bounds": {
+          "max": [
+            27.561504,
+            15.665486,
+            4.0
+          ],
+          "min": [
+            -27.561504,
+            -15.662017,
+            0.0
+          ]
+        },
+        "pieces": 1,
+        "volume": 5030.5574
+      },
+      "id": "follow-letters-cut-in",
+      "note": "A plate that follows the letters, the text cut in",
+      "segments": 96,
+      "values": {
+        "depth": 1.5,
+        "font": "fredoka-bold",
+        "letter_height": 20.0,
+        "margin": 5.0,
+        "shape": "follow_letters",
+        "text": "Mia",
+        "text_style": "cut_in",
+        "thickness": 4.0
+      }
+    }
+  ],
+  "format": 1,
+  "generator": "name-plate",
+  "note": "Measured from Sampo3D's geometry core (sampo3d-catalog) with the bundled fonts, which every platform draws from the same bytes; plate and text as in the generator's code. Round shapes and round offsets are 96-gons.",
+  "tolerance": {
+    "bounds": 0.001,
+    "volume": 0.001
+  },
+  "version": 1
+}

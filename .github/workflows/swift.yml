@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: MPL-2.0
-# Builds and tests ViewportKit: the camera maths and gesture rules on Linux and macOS (with the
+# Builds and tests Sampo3D: the camera maths and gesture rules on Linux and macOS (with the
 # spec's test vectors), the whole package for the iOS Simulator, the DocC catalog, and the sample,
 # run through its UI tests on an iPhone and an iPad simulator.
 name: Swift
 
 on:
   pull_request:
-    paths: ["Package.swift", "Sources/**", "Tests/**", "spec/**", "Examples/**", "rust/crates/viewportkit-render/**", ".github/workflows/swift.yml"]
+    paths: ["Package.swift", "Sources/**", "Tests/**", "spec/**", "Examples/**", "rust/crates/sampo3d-render/**", ".github/workflows/swift.yml"]
   push:
     branches: [main]
-    paths: ["Package.swift", "Sources/**", "Tests/**", "spec/**", "Examples/**", "rust/crates/viewportkit-render/**", ".github/workflows/swift.yml"]
+    paths: ["Package.swift", "Sources/**", "Tests/**", "spec/**", "Examples/**", "rust/crates/sampo3d-render/**", ".github/workflows/swift.yml"]
   workflow_dispatch:
 
 permissions:
@@ -39,15 +39,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: xcodebuild -version && swift --version
-      - name: The renderer at this commit (the Swift API builds against its header)
+      - name: The Rust library at this commit (the Swift APIs build against its headers)
         run: |
           rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust/rust-toolchain.toml)" --profile minimal \
             --target aarch64-apple-ios-sim,aarch64-apple-darwin
-          scripts/build-render.sh --slice ios-simulator --slice macos
+          scripts/build-ffi.sh --slice ios-simulator --slice macos
       - run: swift test
       - name: Build for the iOS Simulator
         run: |
-          xcodebuild build -scheme ViewportKit-Package -destination 'generic/platform=iOS Simulator' \
+          xcodebuild build -scheme Sampo3D-Package -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO
       - name: Build the sample for the iOS Simulator
         run: |
@@ -55,7 +55,7 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO
       - name: Build the documentation
         run: |
-          xcodebuild docbuild -scheme ViewportKit -destination 'generic/platform=iOS Simulator' \
+          xcodebuild docbuild -scheme Sampo3D -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO
 
   sample:
@@ -88,11 +88,11 @@ jobs:
                       print(device["udid"]); sys.exit()
           sys.exit("no " + family + " simulator")')
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
-      - name: The renderer at this commit (the Swift API builds against its header)
+      - name: The Rust library at this commit (the Swift APIs build against its headers)
         run: |
           rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust/rust-toolchain.toml)" --profile minimal \
             --target aarch64-apple-ios-sim,aarch64-apple-darwin
-          scripts/build-render.sh --slice ios-simulator --slice macos
+          scripts/build-ffi.sh --slice ios-simulator --slice macos
       - name: Run the sample's UI tests
         run: |
           xcodebuild test -project Examples/ViewingModels/ViewingModels.xcodeproj -scheme ViewingModels \

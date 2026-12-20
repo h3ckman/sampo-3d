@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MPL-2.0
+[package]
+name = "sampo3d-generators"
+description = "The generator contract: settings manifests, values checked as JSON, findings and named parts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+sampo3d-mesh = { workspace = true, features = ["serde"] }
+sampo3d-generators-derive.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 import SwiftUI
-import ViewportKit
-import ViewportKitFormats
-import ViewportKitRealityKit
-import ViewportKitWGPU
+import Sampo3D
+import Sampo3DFormats
+import Sampo3DRealityKit
+import Sampo3DWGPU
 
 /// One model on a 235 mm plate: navigate, tap to select, drag to arrange, switch tools, undo,
 /// and share a USDZ or a picture.
@@ -19,7 +19,7 @@ struct PlateScreen: View {
     @State private var camera: ViewportCamera?
     @State private var state = LoadState.loading
     @AppStorage("PlateRenderer") private var renderer = PlateRenderer.preferred
-    #if canImport(ViewportKitRenderFFI)
+    #if canImport(Sampo3DRenderFFI)
     @State private var wgpu: WGPUPlateRenderer?
     #endif
 
@@ -27,7 +27,7 @@ struct PlateScreen: View {
         case wgpu = "wgpu", realityKit = "RealityKit"
         var id: Self { self }
         static var available: [PlateRenderer] {
-            #if canImport(ViewportKitRenderFFI)
+            #if canImport(Sampo3DRenderFFI)
             allCases
             #else
             [.realityKit]
@@ -57,7 +57,7 @@ struct PlateScreen: View {
 
     @ViewBuilder
     private var plate: some View {
-        #if canImport(ViewportKitRenderFFI)
+        #if canImport(Sampo3DRenderFFI)
         if renderer == .wgpu, let wgpu {
             WGPUModelSceneView(renderer: wgpu, camera: $camera)
         } else {
@@ -100,7 +100,7 @@ struct PlateScreen: View {
             let url = file.url
             let mesh = try await Task.detached(priority: .userInitiated) { try ViewportMesh(contentsOf: url) }.value
             await scene.add(mesh, name: file.name)
-            #if canImport(ViewportKitRenderFFI)
+            #if canImport(Sampo3DRenderFFI)
             wgpu = WGPUPlateRenderer(scene: scene)
             #endif
             state = .ready

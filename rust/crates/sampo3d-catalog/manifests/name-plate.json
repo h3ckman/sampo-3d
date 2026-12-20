@@ -1,0 +1,143 @@
+{
+  "category": "text",
+  "core": "1.0",
+  "form": {
+    "groups": [
+      {
+        "id": "text",
+        "title": "Text"
+      },
+      {
+        "id": "plate",
+        "title": "Plate"
+      }
+    ]
+  },
+  "format": 2,
+  "id": "name-plate",
+  "keywords": [
+    "name",
+    "plate",
+    "sign",
+    "door",
+    "desk",
+    "label"
+  ],
+  "outputs": [
+    {
+      "id": "plate",
+      "title": "{text} Name Plate"
+    }
+  ],
+  "printing": {
+    "colorChanges": "none",
+    "orientation": "flat"
+  },
+  "settings": {
+    "additionalProperties": false,
+    "properties": {
+      "depth": {
+        "default": 1.0,
+        "description": "How far the letters stand up, or how deep they're cut.",
+        "maximum": 5.0,
+        "minimum": 0.6,
+        "title": "Depth",
+        "type": "number",
+        "x-group": "text",
+        "x-unit": "mm"
+      },
+      "font": {
+        "default": "fredoka-bold",
+        "description": "The font the letters are set in.",
+        "maxLength": 200,
+        "title": "Font",
+        "type": "string",
+        "x-group": "text",
+        "x-kind": "font"
+      },
+      "letter_height": {
+        "default": 20.0,
+        "description": "Height of a capital letter.",
+        "maximum": 60.0,
+        "minimum": 6.0,
+        "multipleOf": 0.5,
+        "title": "Letter Height",
+        "type": "number",
+        "x-group": "text",
+        "x-unit": "mm"
+      },
+      "margin": {
+        "default": 5.0,
+        "description": "Space between the letters and the plate's edge.",
+        "maximum": 30.0,
+        "minimum": 1.0,
+        "title": "Margin",
+        "type": "number",
+        "x-group": "plate",
+        "x-unit": "mm"
+      },
+      "shape": {
+        "default": "rounded",
+        "description": "The plate's outline.",
+        "enum": [
+          "rectangle",
+          "rounded",
+          "pill",
+          "oval",
+          "follow_letters"
+        ],
+        "title": "Shape",
+        "x-enum-titles": [
+          "Rectangle",
+          "Rounded Rectangle",
+          "Pill",
+          "Oval",
+          "Follow the Letters"
+        ],
+        "x-group": "plate"
+      },
+      "text": {
+        "default": "Thingforge",
+        "description": "The words on the plate.",
+        "maxLength": 40,
+        "minLength": 1,
+        "title": "Text",
+        "type": "string",
+        "x-group": "text"
+      },
+      "text_style": {
+        "default": "raised",
+        "description": "Whether the letters stand on the plate or are cut into it.",
+        "enum": [
+          "raised",
+          "cut_in"
+        ],
+        "title": "Text Style",
+        "x-enum-titles": [
+          "Raised",
+          "Cut In"
+        ],
+        "x-group": "text"
+      },
+      "thickness": {
+        "default": 3.0,
+        "description": "Thickness of the plate.",
+        "maximum": 10.0,
+        "minimum": 1.5,
+        "title": "Thickness",
+        "type": "number",
+        "x-group": "plate",
+        "x-unit": "mm"
+      }
+    },
+    "required": [
+      "text",
+      "font",
+      "letter_height"
+    ],
+    "type": "object"
+  },
+  "summary": "A name or short text on a shaped plate, raised or cut in.",
+  "title": "Name Plate",
+  "version": 1
+}

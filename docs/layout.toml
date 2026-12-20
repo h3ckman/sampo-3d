@@ -1,11 +1,12 @@
-# The docs check's layout for ViewportKit. Format: forge tools/docs/checks/config.py.
+# The docs check's layout for Sampo3D. Format: forge tools/docs/checks/config.py.
 version = 1
 
 # A small repo: its kept-current docs sit directly in docs/. decisions.md stays one file (forge#207,
 # Ruling 5); spec.md is the contract other implementations follow.
 loose = ["README.md", "roadmap.md", "decisions.md", "spec.md"]
+# plans/ holds plans; conventions/ holds the rulebooks (forge DOC-13).
 areas = []
-folders = ["plans"]
+folders = ["plans", "conventions"]
 
 # Checks named here fail; the rest warn.
 fail = ["loose", "folder", "area", "depth", "name", "dated", "stutter", "docpath", "sibling", "rule",

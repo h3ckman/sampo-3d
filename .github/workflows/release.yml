@@ -1,18 +1,17 @@
 # SPDX-License-Identifier: MPL-2.0
 #
-# Publishes a ViewportKit version: one GitHub release with the Rust XCFrameworks
-# (ViewportKitFormatsFFI, ViewportKitRenderFFI) and SHA256SUMS attached. Started by hand.
+# Publishes a Sampo3D version: one GitHub release with the Rust XCFramework
+# (Sampo3DFFI, VK-14) and SHA256SUMS attached. Started by hand.
 #
-#   1. binaries (macOS): scripts/release-binaries.sh <version> builds both XCFrameworks for iOS,
-#      the iOS Simulator and macOS, zips them, writes SHA256SUMS and points rust/formats.lock.json
-#      and rust/render.lock.json at this version's release assets; the Swift tests then run
-#      against them.
-#   2. publish: commits the lock files, drafts the release on that commit with the zips,
+#   1. binaries (macOS): scripts/release-binaries.sh <version> builds the XCFramework for iOS,
+#      the iOS Simulator and macOS, zips it, writes SHA256SUMS and points rust/ffi.lock.json at
+#      this version's release asset; the Swift tests then run against it.
+#   2. publish: commits the lock file, drafts the release on that commit with the zips,
 #      SHA256SUMS and the notes, downloads the uploaded assets and checks them against
-#      SHA256SUMS and the committed lock files, then publishes the release, which tags the
+#      SHA256SUMS and the committed lock file, then publishes the release, which tags the
 #      commit. The same commit then goes to main (or, if main moved, a PR brings it there).
 #
-# So the tag's Package.swift always names binaries attached to the same release. dry_run does
+# So the tag's Package.swift always names the binary attached to the same release. dry_run does
 # everything up to publishing, then deletes the draft and its branch.
 #
 # The notes come from the Release note in each pull request since the last version (forge D-57,
@@ -25,7 +24,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "ViewportKit version, without a v (for example 0.2.0)"
+        description: "Sampo3D version, without a v (for example 0.2.0)"
         required: true
       intro:
         description: "Optional paragraph to open the release notes"
@@ -75,7 +74,7 @@ jobs:
           fi
 
   binaries:
-    name: Build the XCFrameworks
+    name: Build the XCFramework
     needs: check
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 60
@@ -94,18 +93,17 @@ jobs:
         run: scripts/release-binaries.sh "$VERSION"
 
       - name: The committed Swift bindings match the crate
-        run: git diff --exit-code Sources/ViewportKitFormatsRust
+        run: git diff --exit-code Sources/Sampo3DFormatsRust Sources/Sampo3DGeneratorsRust
 
-      - name: Swift tests against the new binaries
-        run: swift test --filter ViewportKitFormatsTests
+      - name: Swift tests against the new binary
+        run: swift test
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-binaries
           path: |
             rust/build/release/
-            rust/formats.lock.json
-            rust/render.lock.json
+            rust/ffi.lock.json
           if-no-files-found: error
           retention-days: 14
 
@@ -130,15 +128,16 @@ jobs:
           name: release-binaries
           path: built
 
-      - name: Commit the lock files
+      - name: Commit the lock file
         id: commit
         run: |
-          cp built/formats.lock.json built/render.lock.json rust/
-          git diff rust/formats.lock.json rust/render.lock.json
+          cp built/ffi.lock.json rust/
+          git add rust/ffi.lock.json
+          git diff --cached rust/ffi.lock.json
           if [ "$DRY_RUN" = true ]; then branch="release/$VERSION-dry-run-$GITHUB_RUN_ID"; else branch="release/$VERSION"; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "ViewportKit $VERSION" -m "The lock files name the XCFrameworks attached to the $VERSION release."
+          git commit -am "Sampo3D $VERSION" -m "The lock file names the XCFramework attached to the $VERSION release."
           git push origin "HEAD:refs/heads/$branch"
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -161,17 +160,17 @@ jobs:
           cat notes.md >> "$GITHUB_STEP_SUMMARY"
 
       # Nothing is public until the uploaded assets have been checked against SHA256SUMS and
-      # the committed lock files.
+      # the committed lock file.
       - name: Draft the release and check its assets
         env:
           SHA: ${{ steps.commit.outputs.sha }}
         run: |
-          gh release create "$VERSION" --draft --target "$SHA" --title "ViewportKit $VERSION" --notes-file notes.md \
+          gh release create "$VERSION" --draft --target "$SHA" --title "Sampo3D $VERSION" --notes-file notes.md \
             built/build/release/*.zip built/build/release/SHA256SUMS
           mkdir check && cd check
           gh release download "$VERSION"
           shasum -a 256 -c SHA256SUMS
-          for lock in formats render; do
+          for lock in ffi; do
             git show "$SHA:rust/$lock.lock.json" > "$lock.lock.json"
             file=$(basename "$(jq -r .binary.url "$lock.lock.json")")
             want=$(awk -v f="$file" '$2 == f { print $1 }' SHA256SUMS)
@@ -196,7 +195,7 @@ jobs:
         if: ${{ !inputs.dry_run }}
         run: |
           gh release edit "$VERSION" --draft=false --latest
-          for lock in rust/formats.lock.json rust/render.lock.json; do
+          for lock in rust/ffi.lock.json; do
             got=$(curl -fsSL "$(jq -r .binary.url "$lock")" | shasum -a 256 | cut -d' ' -f1)
             [ "$got" = "$(jq -r .binary.checksum "$lock")" ] || { echo "::error::$lock's asset doesn't match after publishing."; exit 1; }
           done
@@ -215,7 +214,7 @@ jobs:
           if git push origin "$SHA:refs/heads/main"; then
             git push origin --delete "$BRANCH"
           else
-            gh pr create --base main --head "$BRANCH" --title "ViewportKit $VERSION: lock files" \
+            gh pr create --base main --head "$BRANCH" --title "Sampo3D $VERSION: lock file" \
               --body "$(printf '%s\n\n## Release note\n```release-note\nnone\n```' \
-                "main moved while $VERSION was released; this brings its release commit (the lock files naming the $VERSION release's XCFrameworks) to main.")"
+                "main moved while $VERSION was released; this brings its release commit (the lock file naming the $VERSION release's XCFramework) to main.")"
           fi

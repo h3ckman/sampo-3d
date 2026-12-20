@@ -1,8 +1,8 @@
-# Third-party notices: the Rust readers
+# Third-party notices: the Rust library
 
-The readers' library (`viewportkit-formats-ffi`, shipped in `ViewportKitFormatsFFI.xcframework`) links these crates, all under permissive licences (checked against forge D-23). Regenerate with `cargo tree -p viewportkit-formats-ffi -e normal --prefix none --format '{p} {l}'`.
+Sampo3D's one native library (`sampo3d-ffi`, shipped as `Sampo3DFFI.xcframework`, VK-14) links the crates in both tables below. The readers (`sampo3d-formats-ffi`) link these crates, all under permissive licenses (checked against forge D-23). Regenerate with `cargo tree -p sampo3d-formats-ffi -e normal --prefix none --format '{p} {l}'`.
 
-| Crate | Licence |
+| Crate | License |
 |---|---|
 | adler2 v2.0.1 | 0BSD OR MIT OR Apache-2.0 |
 | anyhow v1.0.105 | MIT OR Apache-2.0 |
@@ -61,9 +61,9 @@ The readers' library (`viewportkit-formats-ffi`, shipped in `ViewportKitFormatsF
 
 ## The renderer (spike)
 
-`viewportkit-render` (static library `ViewportKitRenderFFI.xcframework`) links these crates for iOS, all permissive (checked against forge D-23; Unicode-3.0 only through a build-time proc-macro). Regenerate with `cargo tree -p viewportkit-render -e normal --prefix none --format '{p} {l}' --target aarch64-apple-ios`.
+`sampo3d-render` (in `Sampo3DFFI.xcframework`) links these crates for iOS, all permissive (checked against forge D-23; Unicode-3.0 only through a build-time proc-macro). Regenerate with `cargo tree -p sampo3d-render -e normal --prefix none --format '{p} {l}' --target aarch64-apple-ios`.
 
-| Crate | Licence |
+| Crate | License |
 |---|---|
 | arrayvec v0.7.9 | MIT OR Apache-2.0 |
 | bit-set v0.8.0 | Apache-2.0 OR MIT |
@@ -129,4 +129,75 @@ The readers' library (`viewportkit-formats-ffi`, shipped in `ViewportKitFormatsF
 
 ### The G-code layer
 
-The G-code layer (`viewportkit-render`'s `layers::gcode`) adds no crates. It came from SlicerKit's `gpu/sk-gcode-render` (MPL-2.0, written from scratch). Its shaders port GCodeKitUI's own Metal shaders to WGSL. It contains no code from OrcaSlicer, PrusaSlicer, Bambu Studio or any other slicer. Tests only: `serde_json` (MIT OR Apache-2.0) reads the spec's vectors. Fuzzing only: `libfuzzer-sys` (MIT OR Apache-2.0, with LLVM's libFuzzer under Apache-2.0 WITH LLVM-exception).
+The G-code layer (`sampo3d-render`'s `layers::gcode`) adds no crates. It came from SlicerKit's `gpu/sk-gcode-render` (MPL-2.0, written from scratch). Its shaders port GCodeKitUI's own Metal shaders to WGSL. It contains no code from OrcaSlicer, PrusaSlicer, Bambu Studio or any other slicer. Tests only: `serde_json` (MIT OR Apache-2.0) reads the spec's vectors. Fuzzing only: `libfuzzer-sys` (MIT OR Apache-2.0, with LLVM's libFuzzer under Apache-2.0 WITH LLVM-exception).
+
+## The geometry core
+
+`sampo3d-mesh` and `sampo3d-generators` (the mesh type and the generator framework) link these crates, all permissive (checked against forge D-23; Unicode-3.0 and the proc-macro crates only at build time, through `sampo3d-generators-derive` and `serde_derive`). They add no crate the readers don't already list. Regenerate with `cargo tree -p sampo3d-generators -e normal,build --prefix none --format '{p} {l}'`.
+
+| Crate | License |
+|---|---|
+| itoa v1.0.19 | MIT OR Apache-2.0 |
+| memchr v2.8.4 | Unlicense OR MIT |
+| proc-macro2 v1.0.107 | MIT OR Apache-2.0 |
+| quote v1.0.47 | MIT OR Apache-2.0 |
+| serde v1.0.230 | MIT OR Apache-2.0 |
+| serde_core v1.0.230 | MIT OR Apache-2.0 |
+| serde_derive v1.0.230 | MIT OR Apache-2.0 |
+| serde_json v1.0.157 | MIT OR Apache-2.0 |
+| syn v2.0.119 | MIT OR Apache-2.0 |
+| syn v3.0.10 | MIT OR Apache-2.0 |
+| unicode-ident v1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 |
+| zmij v1.0.23 | MIT |
+
+The generators' manifests are built by our own derive rather than schemars, which the plan named; schemars isn't a dependency.
+
+### Geometry
+
+`sampo3d-geometry` (solids and 2D shapes for the generators) adds Manifold in pure Rust, from our fork [`h3ckman/manifold-rust`](https://github.com/h3ckman/manifold-rust) pinned by commit (`8eb0202b0d3223aa89f170e5475b657335139ec9`, version 0.19.9), and the crates it brings, all permissive (checked against forge D-23; `rustversion` only at build time, as a proc-macro). It contains no C++ Manifold code: the fork's `cpp-reference` submodule is fetched with it but never built. The crates below are the ones the geometry core above doesn't already list. Regenerate with `cargo tree -p sampo3d-geometry -e normal --prefix none --format '{p} {l}'`.
+
+| Crate | License |
+|---|---|
+| cfg-if v1.0.5 | MIT OR Apache-2.0 |
+| clipper2-rust v2.0.4 | BSL-1.0 |
+| dashu-base v0.5.1 | MIT OR Apache-2.0 |
+| dashu-int v0.5.1 | MIT OR Apache-2.0 |
+| dashu-ratio v0.5.1 | MIT OR Apache-2.0 |
+| manifold-rust v0.19.9 (git, h3ckman fork) | Apache-2.0 |
+| num-modular v0.6.5 | Apache-2.0 |
+| num-traits v0.2.19 | MIT OR Apache-2.0 |
+| rustc-hash v2.1.4 | Apache-2.0 OR MIT |
+| rustversion v1.0.23 | MIT OR Apache-2.0 |
+| static_assertions v1.1.0 | MIT OR Apache-2.0 |
+
+### Text
+
+`sampo3d-text` (fonts, shaping and glyph outlines for the generators) adds rustybuzz, the Rust port of HarfBuzz's shaping (MIT; not HarfBuzz's C library), ttf-parser, which rustybuzz re-exports and the crate draws outlines with, and RustCrypto's `sha2` for a font's SHA-256, with the crates they bring, all permissive (checked against forge D-23; `version_check` only at build time). The crates below are the ones the geometry core and geometry above don't already list. Regenerate with `cargo tree -p sampo3d-text -e normal,build --prefix none --format '{p} {l}'`.
+
+| Crate | License |
+|---|---|
+| bitflags v2.13.2 | MIT OR Apache-2.0 |
+| block-buffer v0.10.4 | MIT OR Apache-2.0 |
+| bytemuck v1.25.2 | Zlib OR Apache-2.0 OR MIT |
+| core_maths v0.1.1 | MIT |
+| cpufeatures v0.2.17 | MIT OR Apache-2.0 |
+| crypto-common v0.1.7 | MIT OR Apache-2.0 |
+| digest v0.10.7 | MIT OR Apache-2.0 |
+| generic-array v0.14.7 | MIT |
+| libc v0.2.191 | MIT OR Apache-2.0 |
+| libm v0.2.16 | MIT |
+| log v0.4.35 | MIT OR Apache-2.0 |
+| rustybuzz v0.20.1 | MIT |
+| sha2 v0.10.9 | MIT OR Apache-2.0 |
+| smallvec v1.16.6 | MIT OR Apache-2.0 |
+| ttf-parser v0.25.1 | MIT OR Apache-2.0 |
+| typenum v1.20.1 | MIT OR Apache-2.0 |
+| unicode-bidi-mirroring v0.4.0 | MIT/Apache-2.0 |
+| unicode-ccc v0.4.0 | MIT/Apache-2.0 |
+| unicode-properties v0.1.5 | (MIT OR Apache-2.0) AND Unicode-3.0 |
+| unicode-script v0.5.9 | MIT OR Apache-2.0 |
+| version_check v0.9.5 | MIT/Apache-2.0 |
+
+### Fonts
+
+With its default `bundled-fonts` feature, `sampo3d-text` compiles in 19 font files from `third_party/fonts/`: 17 under the SIL Open Font License 1.1 and Roboto Slab and Yellowtail under Apache-2.0, each with its license file beside it. [`third_party/fonts/README.md`](../third_party/fonts/README.md) lists their sources, the subsetting, the Reserved Font Names and each file's SHA-256.

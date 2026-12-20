@@ -1,0 +1,157 @@
+// SPDX-License-Identifier: MPL-2.0
+import Foundation
+import Testing
+@testable import Sampo3DFormats
+
+let specFolder = URL(fileURLWithPath: #filePath)
+    .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    .appendingPathComponent("spec/formats")
+
+func fixture(_ name: String) -> URL { specFolder.appendingPathComponent("fixtures/\(name)") }
+
+/// The signed volume enclosed by a closed mesh, positive when it winds outward.
+func signedVolume(_ mesh: ViewportMesh) -> Double {
+    var total = 0.0
+    for part in mesh.parts {
+        for t in stride(from: 0, to: part.indices.count, by: 3) {
+            let a = SIMD3<Double>(part.positions[Int(part.indices[t])]), b = SIMD3<Double>(part.positions[Int(part.indices[t + 1])])
+            let c = SIMD3<Double>(part.positions[Int(part.indices[t + 2])])
+            total += (a.x * (b.y * c.z - b.z * c.y) - a.y * (b.x * c.z - b.z * c.x) + a.z * (b.x * c.y - b.y * c.x)) / 6
+        }
+    }
+    return total
+}
+
+func near(_ a: [Float], _ b: [Float], _ tolerance: Float) -> Bool {
+    a.count == b.count && zip(a, b).allSatisfy { abs($0 - $1) <= tolerance }
+}
+
+@Suite("Formats")
+struct FormatTests {
+    /// `spec/formats/expected.json`: the conformance suite the Rust readers pass too.
+    @Test("The format conformance suite")
+    func conformance() throws {
+        let suite = try JSONSerialization.jsonObject(with: Data(contentsOf: specFolder.appendingPathComponent("expected.json")))
+            as! [String: Any]
+        let cases = suite["cases"] as! [[String: Any]]
+        #expect(cases.count >= 15)
+        for test in cases {
+            let name = test["name"] as! String
+            var options = ViewportReadOptions()
+            if let given = test["options"] as? [String: Any] {
+                options.unit = (given["unit"] as? String).flatMap(ViewportUnit.init(rawValue:))
+                options.upAxis = (given["upAxis"] as? String).flatMap(ViewportUpAxis.init(rawValue:))
+                if let maximum = given["maximumTriangles"] as? Int { options.maximumTriangleCount = maximum }
+            }
+            let result: Result<ViewportMesh, Error>
+            if let file = test["file"] as? String {
+                var data = try Data(contentsOf: fixture(file))
+                if let cut = test["truncate"] as? Int { data.removeLast(cut) }
+                let format = ViewportFileFormat(pathExtension: (file as NSString).pathExtension)!
+                let noResources = test["noResources"] as? Bool == true
+                result = Result {
+                    if test["truncate"] == nil, !noResources { try ViewportMesh(contentsOf: fixture(file), options: options) }
+                    else { try ViewportMesh(data: data, format: format, options: options) }
+                }
+            } else {
+                let ext = test["format"] as! String
+                result = Result { try ViewportMesh(data: Data((test["bytes"] as! String).utf8),
+                                                   format: ViewportFileFormat(pathExtension: ext)!, options: options) }
+            }
+            if let error = test["error"] as? String {
+                switch (result, error) {
+                case (.failure(ViewportFormatError.tooLarge), "tooLarge"), (.failure(ViewportFormatError.malformed), "malformed"),
+                     (.failure(ViewportFormatError.empty), "empty"):
+                    break
+                default:
+                    Issue.record("\(name): expected \(error), got \(result)")
+                }
+                continue
+            }
+            let mesh: ViewportMesh
+            do { mesh = try result.get() } catch { Issue.record("\(name): \(error)"); continue }
+            let expect = test["expect"] as! [String: Any]
+            func floats(_ key: String) -> [Float]? { (expect[key] as? [Double])?.map(Float.init) }
+            if let unit = expect["unit"] as? String { #expect(mesh.sourceUnit.rawValue == unit, "\(name): unit") }
+            if let triangles = expect["triangles"] as? Int { #expect(mesh.triangleCount == triangles, "\(name): triangles") }
+            if let parts = expect["parts"] as? Int { #expect(mesh.parts.count == parts, "\(name): parts") }
+            if let vertices = expect["vertices"] as? Int { #expect(mesh.parts[0].positions.count == vertices, "\(name): vertices") }
+            if let names = expect["names"] as? [String] { #expect(mesh.parts.map(\.name) == names, "\(name): names") }
+            let box = mesh.bounds!
+            if let min = floats("min") { #expect(near([box.min.x, box.min.y, box.min.z], min, 0.01), "\(name): min \(box.min)") }
+            if let max = floats("max") { #expect(near([box.max.x, box.max.y, box.max.z], max, 0.01), "\(name): max \(box.max)") }
+            if let volume = expect["volume"] as? Double {
+                #expect(abs(signedVolume(mesh) - volume) <= volume * 0.001, "\(name): volume \(signedVolume(mesh))")
+            }
+            if let normal = floats("firstNormal"), let first = mesh.parts[0].normals?.first {
+                #expect(near([first.x, first.y, first.z], normal, 0.001), "\(name): first normal")
+            }
+            if let color = floats("firstVertexColor") {
+                let first = mesh.parts[0].colors?.first ?? .zero
+                #expect(near([first.x, first.y, first.z, first.w], color, 0.001), "\(name): first vertex colour \(first)")
+            }
+            if let colors = expect["partColors"] as? [Any] {
+                for (part, want) in zip(mesh.parts, colors) {
+                    if let want = want as? [Double] {
+                        let c = part.color ?? .zero
+                        #expect(near([c.x, c.y, c.z, c.w], want.map(Float.init), 0.001), "\(name): part colour")
+                    } else {
+                        #expect(part.color == nil, "\(name): part colour should be nil")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test("USD through Model I/O, with the stage's unit and up axis", .enabled(if: canReadUSD))
+    func usd() throws {
+        let mesh = try ViewportMesh(contentsOf: fixture("cube.usda"))
+        #expect(mesh.sourceUnit == .centimeters && mesh.triangleCount == 12)
+        #expect(close(mesh.bounds!.max - mesh.bounds!.min, SIMD3(100, 100, 100), 0.1))
+    }
+
+    @Test("Unknown extensions, and which readers run")
+    func errors() throws {
+        #expect(throws: ViewportFormatError.unsupportedFormat("step")) {
+            try ViewportMesh(contentsOf: URL(fileURLWithPath: "/tmp/part.step"))
+        }
+        #expect(ViewportFileFormat(pathExtension: "GLB") == .gltf && ViewportFileFormat(pathExtension: "usdz") == .usd)
+        #if canImport(Sampo3DFormatsRust)
+        #expect(ViewportMesh.usesSharedReaders)
+        #endif
+    }
+}
+
+func close(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ tolerance: Float = 1e-3) -> Bool {
+    ((a - b) * (a - b)).sum().squareRoot() < tolerance
+}
+
+#if canImport(ModelIO)
+let canReadUSD = true
+#else
+let canReadUSD = false
+#endif
+
+@Suite("ZIP and DEFLATE")
+struct InflateTests {
+    @Test("Fixed and dynamic Huffman blocks, and stored blocks")
+    func inflate() throws {
+        // "hello hello hello" deflated with fixed codes (zlib level 9, raw).
+        let fixed: [UInt8] = [0xCB, 0x48, 0xCD, 0xC9, 0xC9, 0x57, 0xC8, 0x40, 0x90, 0x00]
+        #expect(String(decoding: try Inflate.decompress(fixed), as: UTF8.self) == "hello hello hello")
+        // A stored block holding "abc".
+        let stored: [UInt8] = [0x01, 0x03, 0x00, 0xFC, 0xFF, 0x61, 0x62, 0x63]
+        #expect(try Inflate.decompress(stored) == Array("abc".utf8))
+        #expect(throws: ViewportFormatError.self) { try Inflate.decompress([0x07]) }
+    }
+
+    @Test("The 3MF fixture's deflated and stored entries match their sizes")
+    func zip() throws {
+        let archive = try ZipArchive(Data(contentsOf: fixture("pair-inches.3mf")))
+        for name in ["3D/3dmodel.model", "3D/other.model", "_rels/.rels"] {
+            let entry = try #require(archive.entries[name])
+            #expect(try archive.file(name)?.count == entry.size)
+        }
+        #expect(try archive.file("/3D/3DMODEL.model") != nil, "paths match loosely")
+    }
+}

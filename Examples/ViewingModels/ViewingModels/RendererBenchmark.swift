@@ -3,10 +3,10 @@ import QuartzCore
 import simd
 import SwiftUI
 import UIKit
-import ViewportKit
-import ViewportKitFormats
-import ViewportKitRealityKit
-import ViewportKitWGPU
+import Sampo3D
+import Sampo3DFormats
+import Sampo3DRealityKit
+import Sampo3DWGPU
 
 /// Draws the same plate with RealityKit and with the wgpu renderer and times them: the first
 /// frame after adding a mesh, frame intervals while orbiting (driven through the viewport's
@@ -84,7 +84,7 @@ final class Run {
     let renderer: RendererBenchmark.Renderer
     let size: RendererBenchmark.Size
     let scene = ModelScene(stage: ViewportBounds(min: .zero, max: SIMD3(235, 235, 250)))
-    #if canImport(ViewportKitRenderFFI)
+    #if canImport(Sampo3DRenderFFI)
     @ObservationIgnored private(set) var wgpu: WGPUPlateRenderer?
     #endif
     @ObservationIgnored private let mesh: ViewportMesh
@@ -111,7 +111,7 @@ final class Run {
         self.report = report
         memoryBefore = Memory.footprintMB()
         started = CACurrentMediaTime()
-        #if canImport(ViewportKitRenderFFI)
+        #if canImport(Sampo3DRenderFFI)
         if renderer == .wgpu {
             let wgpu = WGPUPlateRenderer(scene: scene)
             wgpu.onFirstFrame = { [weak self] in
@@ -219,14 +219,14 @@ private struct RunView: View {
                     Color.clear.onAppear { run.didAppear(proxy) }
                 }
             case .wgpu:
-                #if canImport(ViewportKitRenderFFI)
+                #if canImport(Sampo3DRenderFFI)
                 if let wgpu = run.wgpu {
                     WGPUModelSceneView(renderer: wgpu, camera: $camera) { proxy in
                         Color.clear.onAppear { run.didAppear(proxy) }
                     }
                 }
                 #else
-                Text("Build the renderer with scripts/build-render.sh")
+                Text("Build the Rust library with scripts/build-ffi.sh")
                 #endif
             }
         }
