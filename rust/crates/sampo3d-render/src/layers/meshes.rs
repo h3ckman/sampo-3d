@@ -88,13 +88,13 @@ impl MeshLayer {
         stride: usize,
         indices: &[u32],
     ) -> Result<u32, Error> {
-        if stride < 3 || positions.len() % stride != 0 {
+        if stride < 3 || !positions.len().is_multiple_of(stride) {
             return Err(Error::InvalidArgument(
                 "positions must be whole vertices of at least three floats".into(),
             ));
         }
         let vertex_count = positions.len() / stride;
-        if indices.len() % 3 != 0 || indices.iter().any(|&i| i as usize >= vertex_count) {
+        if !indices.len().is_multiple_of(3) || indices.iter().any(|&i| i as usize >= vertex_count) {
             return Err(Error::InvalidArgument(
                 "indices must be whole triangles of vertices that exist".into(),
             ));
@@ -115,7 +115,7 @@ impl MeshLayer {
         let packed = pack(positions);
         let (mut local_min, mut local_max) =
             (Vec3::splat(f32::INFINITY), Vec3::splat(f32::NEG_INFINITY));
-        for p in packed.chunks_exact(3) {
+        for p in packed.as_chunks::<3>().0 {
             let p = Vec3::new(p[0], p[1], p[2]);
             if p.is_finite() {
                 local_min = local_min.min(p);
@@ -238,8 +238,8 @@ impl MeshLayer {
                 .device()
                 .create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                     label: Some("meshes"),
-                    bind_group_layouts: &[context.frame_layout(), &slots.layout],
-                    push_constant_ranges: &[],
+                    bind_group_layouts: &[Some(context.frame_layout()), Some(&slots.layout)],
+                    immediate_size: 0,
                 })
         });
         let module = self.module.get_or_insert_with(|| {
@@ -280,7 +280,7 @@ fn pipeline(
     module: &wgpu::ShaderModule,
     label: &str,
     (vertex, fragment): (&str, &str),
-    buffers: &[wgpu::VertexBufferLayout<'_>],
+    buffers: &[Option<wgpu::VertexBufferLayout<'_>>],
     targets: &[Option<wgpu::ColorTargetState>],
     samples: u32,
 ) -> wgpu::RenderPipeline {
@@ -310,7 +310,7 @@ fn pipeline(
                 compilation_options: Default::default(),
                 targets,
             }),
-            multiview: None,
+            multiview_mask: None,
             cache: None,
         })
 }
@@ -364,7 +364,7 @@ impl Layer for MeshLayer {
                 &module,
                 "flat meshes",
                 ("flat_vertex", "flat_fragment"),
-                &[POSITIONS],
+                &[Some(POSITIONS)],
                 &target,
                 samples,
             ),
@@ -374,7 +374,7 @@ impl Layer for MeshLayer {
                 &module,
                 "smooth meshes",
                 ("smooth_vertex", "smooth_fragment"),
-                &[POSITIONS, NORMALS],
+                &[Some(POSITIONS), Some(NORMALS)],
                 &target,
                 samples,
             ),
@@ -415,7 +415,7 @@ impl Layer for MeshLayer {
                     &module,
                     "pick meshes",
                     ("flat_vertex", "pick_fragment"),
-                    &[POSITIONS],
+                    &[Some(POSITIONS)],
                     &targets,
                     1,
                 )

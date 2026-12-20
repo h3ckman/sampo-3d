@@ -6,6 +6,7 @@
 use std::collections::HashMap;
 use std::io::{Cursor, Read};
 
+use quick_xml::XmlVersion;
 use quick_xml::events::Event;
 
 use crate::{
@@ -40,9 +41,8 @@ impl Node {
     }
 }
 
-fn local(name: &[u8]) -> String {
-    let name = String::from_utf8_lossy(name);
-    name.rsplit(':').next().unwrap_or(&name).to_string()
+fn local(name: &str) -> String {
+    name.rsplit(':').next().unwrap_or(name).to_string()
 }
 
 fn parse_xml(bytes: &[u8]) -> Result<Node> {
@@ -50,6 +50,8 @@ fn parse_xml(bytes: &[u8]) -> Result<Node> {
     let mut stack: Vec<Node> = Vec::new();
     let mut root: Option<Node> = None;
     let mut buffer = Vec::new();
+    // Attribute values are normalized as the document's XML version says (1.0 when undeclared).
+    let mut version = XmlVersion::Implicit1_0;
     loop {
         let event = reader
             .read_event_into(&mut buffer)
@@ -59,7 +61,7 @@ fn parse_xml(bytes: &[u8]) -> Result<Node> {
                 let mut attributes = HashMap::new();
                 for attribute in start.attributes().flatten() {
                     let value = attribute
-                        .unescape_value()
+                        .normalized_value(version)
                         .map(|v| v.into_owned())
                         .unwrap_or_default();
                     attributes.insert(local(attribute.key.as_ref()), value);
@@ -86,6 +88,11 @@ fn parse_xml(bytes: &[u8]) -> Result<Node> {
                     Some(parent) => parent.children.push(node),
                     None => root = Some(node),
                 }
+            }
+            Event::Decl(ref declaration) => {
+                version = declaration
+                    .xml_version()
+                    .map_err(|e| crate::FormatError::Malformed(format!("XML: {e}")))?;
             }
             Event::Eof => break,
             _ => {}
@@ -310,6 +317,7 @@ impl Package {
         let found = (0..self.archive.len()).find(|&i| {
             self.archive
                 .name_for_index(i)
+                .and_then(|n| n.ok())
                 .is_some_and(|n| n == name || n.eq_ignore_ascii_case(name))
         });
         let Some(index) = found else { return Ok(None) };

@@ -229,7 +229,9 @@ impl fmt::Debug for GCodeLayer {
 /// The most moves one layer can hold on this device.
 pub fn max_moves(context: &Context) -> u64 {
     let limits = context.device().limits();
-    let binding = u64::from(limits.max_storage_buffer_binding_size).min(limits.max_buffer_size);
+    let binding = limits
+        .max_storage_buffer_binding_size
+        .min(limits.max_buffer_size);
     (binding / std::mem::size_of::<Segment>() as u64)
         .min(binding / 12 - 1)
         .min(bounds::MAX_MOVES)
@@ -265,7 +267,7 @@ impl GCodeLayer {
                 points.len()
             )));
         }
-        if grid.len() % 6 != 0 {
+        if !grid.len().is_multiple_of(6) {
             return Err(Error::InvalidArgument(
                 "grid vertices come in pairs of three floats".into(),
             ));
@@ -297,8 +299,8 @@ impl GCodeLayer {
         });
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("G-code"),
-            bind_group_layouts: &[context.frame_layout(), &layout],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(context.frame_layout()), Some(&layout)],
+            immediate_size: 0,
         });
         // With wgpu's bounds checks on: turning them off measured no faster (SlicerKit SK-32),
         // and move buffers come from files of any origin. `bounds` keeps the CPU-side checks
@@ -424,7 +426,7 @@ impl GCodeLayer {
                         vertex: &str,
                         fragment: &str,
                         topology,
-                        buffers: &[wgpu::VertexBufferLayout<'_>]| {
+                        buffers: &[Option<wgpu::VertexBufferLayout<'_>>]| {
                 context
                     .device()
                     .create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -456,7 +458,7 @@ impl GCodeLayer {
                                 write_mask: wgpu::ColorWrites::ALL,
                             })],
                         }),
-                        multiview: None,
+                        multiview_mask: None,
                         cache: None,
                     })
             };
@@ -487,7 +489,7 @@ impl GCodeLayer {
                     "marker_vertex",
                     "shaded_fragment",
                     triangles,
-                    &[marker_layout],
+                    &[Some(marker_layout)],
                 ),
                 travel: make("travel moves", "travel_vertex", "line_fragment", lines, &[]),
                 grid: make(
@@ -495,7 +497,7 @@ impl GCodeLayer {
                     "grid_vertex",
                     "line_fragment",
                     lines,
-                    &[grid_layout],
+                    &[Some(grid_layout)],
                 ),
             }
         })
@@ -602,7 +604,12 @@ fn buffer_with(
         usage,
         mapped_at_creation: true,
     });
-    buffer.slice(..).get_mapped_range_mut()[..contents.len()].copy_from_slice(contents);
+    buffer
+        .slice(..)
+        .get_mapped_range_mut()
+        .expect("a buffer mapped at creation maps whole")
+        .slice(..contents.len())
+        .copy_from_slice(contents);
     buffer.unmap();
     buffer
 }
@@ -684,7 +691,8 @@ mod tests {
     #[test]
     fn the_light_sits_above_and_behind_the_viewer() {
         // Camera at (0, -100, 0) looking toward +Y: back is -Y.
-        let view = glam::Mat4::look_at_rh(Vec3::new(0.0, -100.0, 0.0), Vec3::ZERO, Vec3::Z);
+        let view =
+            glam::camera::rh::view::look_at_mat4(Vec3::new(0.0, -100.0, 0.0), Vec3::ZERO, Vec3::Z);
         let uniforms = GCodeUniforms::new(
             &GCodeState {
                 tool_count: 40,

@@ -39,8 +39,8 @@ impl HighlightLayer {
                 .device()
                 .create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                     label: Some("highlights"),
-                    bind_group_layouts: &[context.frame_layout()],
-                    push_constant_ranges: &[],
+                    bind_group_layouts: &[Some(context.frame_layout())],
+                    immediate_size: 0,
                 }),
             pipelines: PipelineCache::default(),
         }
@@ -49,7 +49,7 @@ impl HighlightLayer {
     /// The triangles to draw, three vertices each: x, y, z in millimetres and r, g, b, a.
     /// A count that isn't a multiple of three is refused.
     pub fn set(&mut self, context: &Context, vertices: &[[f32; 7]]) -> Result<(), Error> {
-        if vertices.len() % 3 != 0 {
+        if !vertices.len().is_multiple_of(3) {
             return Err(Error::InvalidArgument(format!(
                 "{} highlight vertices aren't whole triangles",
                 vertices.len()
@@ -101,7 +101,7 @@ impl Layer for HighlightLayer {
                         module,
                         entry_point: Some("colored_vertex"),
                         compilation_options: Default::default(),
-                        buffers: &[VERTICES],
+                        buffers: &[Some(VERTICES)],
                     },
                     primitive: wgpu::PrimitiveState {
                         cull_mode: None,
@@ -122,7 +122,7 @@ impl Layer for HighlightLayer {
                             write_mask: wgpu::ColorWrites::ALL,
                         })],
                     }),
-                    multiview: None,
+                    multiview_mask: None,
                     cache: None,
                 })
         });

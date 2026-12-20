@@ -55,7 +55,7 @@ pub(crate) fn bed(size: Vec3, step: f32, style: &BedStyle) -> Bed {
     let under = -0.2;
     let plate = style.plate;
     let (grid, strong, edges) = (style.minor, style.major, style.volume);
-    let major = |i: u32| style.major_every > 0 && i % style.major_every == 0;
+    let major = |i: u32| style.major_every > 0 && i.is_multiple_of(style.major_every);
     let corner = |px, py| ColoredVertex {
         position: [px, py, under],
         color: plate,

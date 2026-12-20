@@ -459,39 +459,38 @@ fn check_field(f: &Field, fields: &[Field], g: &GeneratorAttrs) -> Result<()> {
             "default_from needs a default too, for when there's no printer",
         ));
     }
-    if let Some(unit) = &a.unit {
-        if !UNITS.contains(&unit.value().as_str()) {
-            return Err(Error::new_spanned(unit, "unit is mm, deg or percent"));
-        }
+    if let Some(unit) = &a.unit
+        && !UNITS.contains(&unit.value().as_str())
+    {
+        return Err(Error::new_spanned(unit, "unit is mm, deg or percent"));
     }
-    if let Some(kind) = &a.kind {
-        if !KINDS.contains(&kind.value().as_str()) {
-            return Err(Error::new_spanned(
-                kind,
-                "kind is font, image, color or printer-axis",
-            ));
-        }
+    if let Some(kind) = &a.kind
+        && !KINDS.contains(&kind.value().as_str())
+    {
+        return Err(Error::new_spanned(
+            kind,
+            "kind is font, image, color or printer-axis",
+        ));
     }
-    if let Some(key) = &a.default_from {
-        if !CONTEXT_KEYS.iter().any(|(k, _)| *k == key.value()) {
-            return Err(Error::new_spanned(
-                key,
-                "default_from is printer.bed, printer.nozzle, printer.fit_clearance, \
+    if let Some(key) = &a.default_from
+        && !CONTEXT_KEYS.iter().any(|(k, _)| *k == key.value())
+    {
+        return Err(Error::new_spanned(
+            key,
+            "default_from is printer.bed, printer.nozzle, printer.fit_clearance, \
                  printer.layer_height or preferences.material",
-            ));
-        }
+        ));
     }
-    if let Some(group) = &a.group {
-        if !g
+    if let Some(group) = &a.group
+        && !g
             .groups
             .iter()
             .any(|(id, _, _)| id.value() == group.value())
-        {
-            return Err(Error::new_spanned(
-                group,
-                "no such group; declare it with #[generator(group(id = …, title = …))]",
-            ));
-        }
+    {
+        return Err(Error::new_spanned(
+            group,
+            "no such group; declare it with #[generator(group(id = …, title = …))]",
+        ));
     }
     if let Some((_, Some(max))) = &a.length {
         let n = int_value(max)?;

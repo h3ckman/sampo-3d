@@ -117,7 +117,7 @@ impl Mesh {
 
     /// A mesh from flat indices, three per triangle (the readers' and GPU buffers' layout).
     pub fn from_flat(positions: Vec<[f32; 3]>, indices: &[u32]) -> Result<Mesh, MeshError> {
-        if indices.len() % 3 != 0 {
+        if !indices.len().is_multiple_of(3) {
             return Err(MeshError::IndexCount(indices.len()));
         }
         if let Some(&index) = indices.iter().find(|&&i| i as usize >= positions.len()) {
@@ -127,7 +127,9 @@ impl Mesh {
             });
         }
         let triangles = indices
-            .chunks_exact(3)
+            .as_chunks::<3>()
+            .0
+            .iter()
             .map(|t| [t[0], t[1], t[2]])
             .collect();
         Ok(Mesh {
