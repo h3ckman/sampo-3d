@@ -1,6 +1,6 @@
 {
-  "version": "1.4.0",
-  "commit": "0ff9c0f1569e2a83d14b46d6f7195e0ada9bc70e",
+  "version": "1.4.1",
+  "commit": "95685d49448cdf2d05778511052fd94ae3cd0327",
   "files": {
     "scripts/check.sh": {
       "mode": "100755",
