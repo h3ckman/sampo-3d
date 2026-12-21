@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "generator": "box-with-lid",
+  "version": 1,
+  "tolerance": {"volume": 0.001, "bounds": 0.001},
+  "note": "PartMaker's box with a lid: an open box and a lid with a lip, side by side on X with 10 mm between them; the lid's lip is 1.2 mm thick and min(5, inner_height / 2) high",
+  "cases": [
+    {
+      "id": "sd-cards",
+      "note": "Lip 5 mm high",
+      "values": {"inner_width": 60, "inner_depth": 40, "inner_height": 25, "wall": 2, "clearance": 0.3},
+      "segments": 96,
+      "expected": {
+        "volume": 22820.8,
+        "bounds": {"min": [-69.0, -22.0, 0.0], "max": [69.0, 22.0, 27.0]},
+        "pieces": 2
+      }
+    },
+    {
+      "id": "shallow",
+      "note": "Lip 3 mm high: half the inside height",
+      "values": {"inner_width": 30, "inner_depth": 20, "inner_height": 6, "wall": 2, "clearance": 0.3},
+      "segments": 96,
+      "expected": {
+        "volume": 4894.08,
+        "bounds": {"min": [-39.0, -12.0, 0.0], "max": [39.0, 12.0, 8.0]},
+        "pieces": 2
+      }
+    },
+    {
+      "id": "large",
+      "values": {"inner_width": 100, "inner_depth": 80, "inner_height": 50, "wall": 2.4, "clearance": 0.2},
+      "segments": 96,
+      "expected": {
+        "volume": 89131.392,
+        "bounds": {"min": [-109.8, -42.4, 0.0], "max": [109.8, 42.4, 52.4]},
+        "pieces": 2
+      }
+    }
+  ]
+}

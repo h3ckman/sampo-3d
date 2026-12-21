@@ -150,20 +150,29 @@ public enum Generators {
                              context: GeneratorContext = GeneratorContext()) async throws -> GeneratorResult {
         let valuesJSON = GeneratorValue.object(values).jsonString
         let contextJSON = context.json.jsonString
+        return try await runOnBuildQueue { handle in
+            try run(id, valuesJSON: valuesJSON, contextJSON: contextJSON, cancel: handle)
+        }
+    }
+
+    /// Runs `work` on the build queue, at most ``maxConcurrentBuilds`` at once, handing it a
+    /// handle that cancelling the calling task cancels. A task cancelled before the call, or
+    /// while the work waits its turn, throws `CancellationError` without running it.
+    static func runOnBuildQueue<Value: Sendable>(
+        _ work: @escaping @Sendable (CancelHandle) throws -> Value
+    ) async throws -> Value {
         let handle = CancelHandle()
-        let pending = PendingBuild()
+        let pending = PendingBuild<Value>()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 pending.wait(continuation)
                 buildQueue.addOperation {
-                    // Cancelled while it waited its turn: already answered, nothing to build.
+                    // Cancelled while it waited its turn: already answered, nothing to run.
                     guard !handle.isCancelled() else {
                         pending.finish(.failure(CancellationError()))
                         return
                     }
-                    pending.finish(Result {
-                        try run(id, valuesJSON: valuesJSON, contextJSON: contextJSON, cancel: handle)
-                    })
+                    pending.finish(Result { try work(handle) })
                 }
             }
         } onCancel: {
@@ -190,18 +199,18 @@ public enum Generators {
 
     /// One build's answer, given once: by the build when it ends, or at once when its task is
     /// cancelled, so a cancelled build that's still waiting its turn doesn't wait to throw.
-    private final class PendingBuild: Sendable {
+    private final class PendingBuild<Value: Sendable>: Sendable {
         private enum State {
             case starting
-            case waiting(CheckedContinuation<GeneratorResult, any Error>)
-            case answered(Result<GeneratorResult, any Error>)
+            case waiting(CheckedContinuation<Value, any Error>)
+            case answered(Result<Value, any Error>)
             case done
         }
 
         private let state = OSAllocatedUnfairLock<State>(uncheckedState: .starting)
 
-        func wait(_ continuation: CheckedContinuation<GeneratorResult, any Error>) {
-            let early: Result<GeneratorResult, any Error>? = state.withLockUnchecked { state in
+        func wait(_ continuation: CheckedContinuation<Value, any Error>) {
+            let early: Result<Value, any Error>? = state.withLockUnchecked { state in
                 if case .answered(let result) = state {
                     state = .done
                     return result
@@ -212,8 +221,8 @@ public enum Generators {
             if let early { continuation.resume(with: early) }
         }
 
-        func finish(_ result: Result<GeneratorResult, any Error>) {
-            let continuation: CheckedContinuation<GeneratorResult, any Error>? = state.withLockUnchecked { state in
+        func finish(_ result: Result<Value, any Error>) {
+            let continuation: CheckedContinuation<Value, any Error>? = state.withLockUnchecked { state in
                 switch state {
                 case .starting:
                     state = .answered(result)

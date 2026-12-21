@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "generator": "round-holder",
+  "version": 1,
+  "tolerance": {"volume": 0.001, "bounds": 0.001},
+  "note": "PartMaker's round holder: a cup whose inside is the held size plus clearance, its floor as thick as its wall",
+  "cases": [
+    {
+      "id": "default",
+      "note": "PartMaker's defaults",
+      "values": {"holds_diameter": 40, "height": 40, "wall": 2, "clearance": 0.3},
+      "segments": 96,
+      "expected": {
+        "volume": 13286.2951,
+        "bounds": {"min": [-22.3, -22.3, 0.0], "max": [22.3, 22.3, 40.0]},
+        "pieces": 1
+      }
+    },
+    {
+      "id": "spray-bottle",
+      "values": {"holds_diameter": 75, "height": 60, "wall": 2, "clearance": 0.3},
+      "segments": 96,
+      "expected": {
+        "volume": 38204.8874,
+        "bounds": {"min": [-39.8, -39.8, 0.0], "max": [39.8, 39.8, 60.0]},
+        "pieces": 1
+      }
+    },
+    {
+      "id": "thick-wall",
+      "values": {"holds_diameter": 20, "height": 15, "wall": 3, "clearance": 0.2},
+      "segments": 96,
+      "expected": {
+        "volume": 4285.5897,
+        "bounds": {"min": [-13.2, -13.2, 0.0], "max": [13.2, 13.2, 15.0]},
+        "pieces": 1
+      }
+    }
+  ]
+}

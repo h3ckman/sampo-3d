@@ -178,6 +178,12 @@ public struct ViewportReadOptions: Hashable, Sendable {
         self.upAxis = upAxis
         self.maximumTriangleCount = maximumTriangleCount
     }
+
+    /// The file's numbers as they are: no scale to millimeters and no turn to Z up, whatever the
+    /// file states. For a scan whose first step converts units itself, such as a `MeshRecipe`
+    /// (in Sampo3DGeometry) that starts with `convertUnits`: read the recipe's source this way,
+    /// or its units are converted twice.
+    public static let unconverted = ViewportReadOptions(unit: .millimeters, upAxis: .z)
 }
 
 /// Why a file couldn't be read.

@@ -1,0 +1,79 @@
+{
+  "category": "parts",
+  "core": "1.0",
+  "form": {
+    "groups": [
+      {
+        "id": "size",
+        "title": "Size"
+      }
+    ]
+  },
+  "format": 2,
+  "id": "spacer",
+  "keywords": [
+    "spacer",
+    "standoff",
+    "washer",
+    "bushing",
+    "shim",
+    "ring",
+    "sleeve",
+    "collar"
+  ],
+  "outputs": [
+    {
+      "id": "spacer",
+      "title": "Spacer"
+    }
+  ],
+  "printing": {
+    "colorChanges": "none",
+    "orientation": "flat",
+    "supports": "none"
+  },
+  "settings": {
+    "additionalProperties": false,
+    "properties": {
+      "height": {
+        "default": 10.0,
+        "description": "How tall the ring stands.",
+        "maximum": 300.0,
+        "minimum": 0.2,
+        "title": "Height",
+        "type": "number",
+        "x-group": "size",
+        "x-unit": "mm"
+      },
+      "hole_diameter": {
+        "default": 5.2,
+        "description": "The hole's diameter: a screw's size plus 0.2 mm for a free fit.",
+        "maximum": 290.0,
+        "minimum": 0.5,
+        "title": "Hole Diameter",
+        "type": "number",
+        "x-group": "size",
+        "x-unit": "mm"
+      },
+      "outer_diameter": {
+        "default": 12.0,
+        "description": "The ring's outside diameter.",
+        "maximum": 300.0,
+        "minimum": 3.0,
+        "title": "Outside Diameter",
+        "type": "number",
+        "x-group": "size",
+        "x-unit": "mm"
+      }
+    },
+    "required": [
+      "outer_diameter",
+      "hole_diameter",
+      "height"
+    ],
+    "type": "object"
+  },
+  "summary": "A ring with a hole through it: a washer, standoff or bushing.",
+  "title": "Spacer",
+  "version": 1
+}

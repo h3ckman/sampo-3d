@@ -948,6 +948,63 @@ public func FfiConverterTypeBuiltParts_lift(_ buf: RustBuffer) throws -> BuiltPa
 
 
 /**
+ * A cut mesh and what the cut did.
+ */
+public struct CutMesh: Equatable, Hashable {
+    public var mesh: ToolMesh
+    public var report: ToolCutReport
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(mesh: ToolMesh, report: ToolCutReport) {
+        self.mesh = mesh
+        self.report = report
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension CutMesh: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCutMesh: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CutMesh {
+        return
+            try CutMesh(
+                mesh: FfiConverterTypeToolMesh.read(from: &buf), 
+                report: FfiConverterTypeToolCutReport.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CutMesh, into buf: inout [UInt8]) {
+        FfiConverterTypeToolMesh.write(value.mesh, into: &buf)
+        FfiConverterTypeToolCutReport.write(value.report, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCutMesh_lift(_ buf: RustBuffer) throws -> CutMesh {
+    return try FfiConverterTypeCutMesh.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeCutMesh_lower(_ value: CutMesh) -> RustBuffer {
+    return FfiConverterTypeCutMesh.lower(value)
+}
+
+
+/**
  * An axis-aligned box in millimeters: x, y and z each.
  */
 public struct PartBounds: Equatable, Hashable {
@@ -1108,6 +1165,442 @@ public func FfiConverterTypePartStats_lift(_ buf: RustBuffer) throws -> PartStat
 
 
 /**
+ * A repaired mesh and what changed.
+ */
+public struct RepairedMesh: Equatable, Hashable {
+    public var mesh: ToolMesh
+    public var report: ToolRepairReport
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(mesh: ToolMesh, report: ToolRepairReport) {
+        self.mesh = mesh
+        self.report = report
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension RepairedMesh: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRepairedMesh: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RepairedMesh {
+        return
+            try RepairedMesh(
+                mesh: FfiConverterTypeToolMesh.read(from: &buf), 
+                report: FfiConverterTypeToolRepairReport.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: RepairedMesh, into buf: inout [UInt8]) {
+        FfiConverterTypeToolMesh.write(value.mesh, into: &buf)
+        FfiConverterTypeToolRepairReport.write(value.report, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRepairedMesh_lift(_ buf: RustBuffer) throws -> RepairedMesh {
+    return try FfiConverterTypeRepairedMesh.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeRepairedMesh_lower(_ value: RepairedMesh) -> RustBuffer {
+    return FfiConverterTypeRepairedMesh.lower(value)
+}
+
+
+/**
+ * [`sampo3d_mesh::CutReport`].
+ */
+public struct ToolCutReport: Equatable, Hashable {
+    public var cappedLoops: UInt64
+    public var openLoops: UInt64
+    public var capArea: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(cappedLoops: UInt64, openLoops: UInt64, capArea: Double) {
+        self.cappedLoops = cappedLoops
+        self.openLoops = openLoops
+        self.capArea = capArea
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ToolCutReport: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeToolCutReport: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ToolCutReport {
+        return
+            try ToolCutReport(
+                cappedLoops: FfiConverterUInt64.read(from: &buf), 
+                openLoops: FfiConverterUInt64.read(from: &buf), 
+                capArea: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ToolCutReport, into buf: inout [UInt8]) {
+        FfiConverterUInt64.write(value.cappedLoops, into: &buf)
+        FfiConverterUInt64.write(value.openLoops, into: &buf)
+        FfiConverterDouble.write(value.capArea, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeToolCutReport_lift(_ buf: RustBuffer) throws -> ToolCutReport {
+    return try FfiConverterTypeToolCutReport.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeToolCutReport_lower(_ value: ToolCutReport) -> RustBuffer {
+    return FfiConverterTypeToolCutReport.lower(value)
+}
+
+
+/**
+ * [`sampo3d_mesh::Health`].
+ */
+public struct ToolHealth: Equatable, Hashable {
+    public var boundaryEdges: UInt64
+    public var nonManifoldEdges: UInt64
+    public var misorientedEdges: UInt64
+    public var components: UInt64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(boundaryEdges: UInt64, nonManifoldEdges: UInt64, misorientedEdges: UInt64, components: UInt64) {
+        self.boundaryEdges = boundaryEdges
+        self.nonManifoldEdges = nonManifoldEdges
+        self.misorientedEdges = misorientedEdges
+        self.components = components
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ToolHealth: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeToolHealth: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ToolHealth {
+        return
+            try ToolHealth(
+                boundaryEdges: FfiConverterUInt64.read(from: &buf), 
+                nonManifoldEdges: FfiConverterUInt64.read(from: &buf), 
+                misorientedEdges: FfiConverterUInt64.read(from: &buf), 
+                components: FfiConverterUInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ToolHealth, into buf: inout [UInt8]) {
+        FfiConverterUInt64.write(value.boundaryEdges, into: &buf)
+        FfiConverterUInt64.write(value.nonManifoldEdges, into: &buf)
+        FfiConverterUInt64.write(value.misorientedEdges, into: &buf)
+        FfiConverterUInt64.write(value.components, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeToolHealth_lift(_ buf: RustBuffer) throws -> ToolHealth {
+    return try FfiConverterTypeToolHealth.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeToolHealth_lower(_ value: ToolHealth) -> RustBuffer {
+    return FfiConverterTypeToolHealth.lower(value)
+}
+
+
+/**
+ * A mesh as flat arrays: x, y, z per position (millimeters, Z up) and three indices per
+ * triangle, counterclockwise seen from outside.
+ */
+public struct ToolMesh: Equatable, Hashable {
+    public var positions: [Float]
+    public var indices: [UInt32]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(positions: [Float], indices: [UInt32]) {
+        self.positions = positions
+        self.indices = indices
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ToolMesh: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeToolMesh: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ToolMesh {
+        return
+            try ToolMesh(
+                positions: FfiConverterSequenceFloat.read(from: &buf), 
+                indices: FfiConverterSequenceUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ToolMesh, into buf: inout [UInt8]) {
+        FfiConverterSequenceFloat.write(value.positions, into: &buf)
+        FfiConverterSequenceUInt32.write(value.indices, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeToolMesh_lift(_ buf: RustBuffer) throws -> ToolMesh {
+    return try FfiConverterTypeToolMesh.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeToolMesh_lower(_ value: ToolMesh) -> RustBuffer {
+    return FfiConverterTypeToolMesh.lower(value)
+}
+
+
+/**
+ * A plane: a point on it and its normal (towards the kept side), x, y and z each.
+ */
+public struct ToolPlane: Equatable, Hashable {
+    public var point: [Double]
+    public var normal: [Double]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(point: [Double], normal: [Double]) {
+        self.point = point
+        self.normal = normal
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ToolPlane: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeToolPlane: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ToolPlane {
+        return
+            try ToolPlane(
+                point: FfiConverterSequenceDouble.read(from: &buf), 
+                normal: FfiConverterSequenceDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ToolPlane, into buf: inout [UInt8]) {
+        FfiConverterSequenceDouble.write(value.point, into: &buf)
+        FfiConverterSequenceDouble.write(value.normal, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeToolPlane_lift(_ buf: RustBuffer) throws -> ToolPlane {
+    return try FfiConverterTypeToolPlane.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeToolPlane_lower(_ value: ToolPlane) -> RustBuffer {
+    return FfiConverterTypeToolPlane.lower(value)
+}
+
+
+/**
+ * [`sampo3d_mesh::RepairOptions`].
+ */
+public struct ToolRepairOptions: Equatable, Hashable {
+    public var weldTolerance: Double
+    public var minimumComponentShare: Double
+    public var fillHoles: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(weldTolerance: Double, minimumComponentShare: Double, fillHoles: Bool) {
+        self.weldTolerance = weldTolerance
+        self.minimumComponentShare = minimumComponentShare
+        self.fillHoles = fillHoles
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ToolRepairOptions: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeToolRepairOptions: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ToolRepairOptions {
+        return
+            try ToolRepairOptions(
+                weldTolerance: FfiConverterDouble.read(from: &buf), 
+                minimumComponentShare: FfiConverterDouble.read(from: &buf), 
+                fillHoles: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ToolRepairOptions, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.weldTolerance, into: &buf)
+        FfiConverterDouble.write(value.minimumComponentShare, into: &buf)
+        FfiConverterBool.write(value.fillHoles, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeToolRepairOptions_lift(_ buf: RustBuffer) throws -> ToolRepairOptions {
+    return try FfiConverterTypeToolRepairOptions.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeToolRepairOptions_lower(_ value: ToolRepairOptions) -> RustBuffer {
+    return FfiConverterTypeToolRepairOptions.lower(value)
+}
+
+
+/**
+ * [`sampo3d_mesh::RepairReport`].
+ */
+public struct ToolRepairReport: Equatable, Hashable {
+    public var weldedVertices: UInt64
+    public var removedFaces: UInt64
+    public var removedComponents: UInt64
+    public var flippedFaces: UInt64
+    public var filledHoles: UInt64
+    public var addedFaces: UInt64
+    public var health: ToolHealth
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(weldedVertices: UInt64, removedFaces: UInt64, removedComponents: UInt64, flippedFaces: UInt64, filledHoles: UInt64, addedFaces: UInt64, health: ToolHealth) {
+        self.weldedVertices = weldedVertices
+        self.removedFaces = removedFaces
+        self.removedComponents = removedComponents
+        self.flippedFaces = flippedFaces
+        self.filledHoles = filledHoles
+        self.addedFaces = addedFaces
+        self.health = health
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ToolRepairReport: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeToolRepairReport: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ToolRepairReport {
+        return
+            try ToolRepairReport(
+                weldedVertices: FfiConverterUInt64.read(from: &buf), 
+                removedFaces: FfiConverterUInt64.read(from: &buf), 
+                removedComponents: FfiConverterUInt64.read(from: &buf), 
+                flippedFaces: FfiConverterUInt64.read(from: &buf), 
+                filledHoles: FfiConverterUInt64.read(from: &buf), 
+                addedFaces: FfiConverterUInt64.read(from: &buf), 
+                health: FfiConverterTypeToolHealth.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ToolRepairReport, into buf: inout [UInt8]) {
+        FfiConverterUInt64.write(value.weldedVertices, into: &buf)
+        FfiConverterUInt64.write(value.removedFaces, into: &buf)
+        FfiConverterUInt64.write(value.removedComponents, into: &buf)
+        FfiConverterUInt64.write(value.flippedFaces, into: &buf)
+        FfiConverterUInt64.write(value.filledHoles, into: &buf)
+        FfiConverterUInt64.write(value.addedFaces, into: &buf)
+        FfiConverterTypeToolHealth.write(value.health, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeToolRepairReport_lift(_ buf: RustBuffer) throws -> ToolRepairReport {
+    return try FfiConverterTypeToolRepairReport.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeToolRepairReport_lower(_ value: ToolRepairReport) -> RustBuffer {
+    return FfiConverterTypeToolRepairReport.lower(value)
+}
+
+
+/**
  * Why a build made nothing.
  */
 public 
@@ -1250,6 +1743,304 @@ public func FfiConverterTypeGeneratorsError_lift(_ buf: RustBuffer) throws -> Ge
     return FfiConverterTypeGeneratorsError.lower(value)
 }
 
+
+/**
+ * Why a mesh tool made nothing.
+ */
+public 
+enum MeshToolError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
+
+    
+    
+    /**
+     * The arrays aren't a mesh: positions not in threes, or an index past the positions.
+     */
+    case BadMesh(reason: String
+    )
+    /**
+     * A value the tool can't use (a plane with a zero normal, a scale of 0).
+     */
+    case BadValue(reason: String
+    )
+    /**
+     * The recipe isn't format-1 JSON this core can replay.
+     */
+    case BadRecipe(reason: String
+    )
+    /**
+     * The [`CancelHandle`] was cancelled.
+     */
+    case Cancelled
+    /**
+     * The core panicked; a bug in the core, never in the mesh.
+     */
+    case Panicked(reason: String
+    )
+
+    
+
+    
+
+    
+    public var errorDescription: String? {
+        String(reflecting: self)
+    }
+    
+}
+
+#if compiler(>=6)
+extension MeshToolError: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMeshToolError: FfiConverterRustBuffer {
+    typealias SwiftType = MeshToolError
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MeshToolError {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+
+        
+
+        
+        case 1: return .BadMesh(
+            reason: try FfiConverterString.read(from: &buf)
+            )
+        case 2: return .BadValue(
+            reason: try FfiConverterString.read(from: &buf)
+            )
+        case 3: return .BadRecipe(
+            reason: try FfiConverterString.read(from: &buf)
+            )
+        case 4: return .Cancelled
+        case 5: return .Panicked(
+            reason: try FfiConverterString.read(from: &buf)
+            )
+
+         default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: MeshToolError, into buf: inout [UInt8]) {
+        switch value {
+
+        
+
+        
+        
+        case let .BadMesh(reason):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(reason, into: &buf)
+            
+        
+        case let .BadValue(reason):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(reason, into: &buf)
+            
+        
+        case let .BadRecipe(reason):
+            writeInt(&buf, Int32(3))
+            FfiConverterString.write(reason, into: &buf)
+            
+        
+        case .Cancelled:
+            writeInt(&buf, Int32(4))
+        
+        
+        case let .Panicked(reason):
+            writeInt(&buf, Int32(5))
+            FfiConverterString.write(reason, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMeshToolError_lift(_ buf: RustBuffer) throws -> MeshToolError {
+    return try FfiConverterTypeMeshToolError.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeMeshToolError_lower(_ value: MeshToolError) -> RustBuffer {
+    return FfiConverterTypeMeshToolError.lower(value)
+}
+
+
+/**
+ * [`sampo3d_mesh::Axis`].
+ */
+
+public enum ToolAxis: Equatable, Hashable {
+    
+    case x
+    case y
+    case z
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ToolAxis: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeToolAxis: FfiConverterRustBuffer {
+    typealias SwiftType = ToolAxis
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ToolAxis {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .x
+        
+        case 2: return .y
+        
+        case 3: return .z
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: ToolAxis, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .x:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .y:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .z:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeToolAxis_lift(_ buf: RustBuffer) throws -> ToolAxis {
+    return try FfiConverterTypeToolAxis.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeToolAxis_lower(_ value: ToolAxis) -> RustBuffer {
+    return FfiConverterTypeToolAxis.lower(value)
+}
+
+
+
+/**
+ * [`sampo3d_mesh::SourceUpAxis`].
+ */
+
+public enum ToolUpAxis: Equatable, Hashable {
+    
+    case y
+    case z
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ToolUpAxis: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeToolUpAxis: FfiConverterRustBuffer {
+    typealias SwiftType = ToolUpAxis
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ToolUpAxis {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .y
+        
+        case 2: return .z
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: ToolUpAxis, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .y:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .z:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeToolUpAxis_lift(_ buf: RustBuffer) throws -> ToolUpAxis {
+    return try FfiConverterTypeToolUpAxis.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeToolUpAxis_lower(_ value: ToolUpAxis) -> RustBuffer {
+    return FfiConverterTypeToolUpAxis.lower(value)
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionDouble: FfiConverterRustBuffer {
+    typealias SwiftType = Double?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterDouble.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterDouble.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
@@ -1319,6 +2110,31 @@ fileprivate struct FfiConverterSequenceFloat: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterFloat.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceDouble: FfiConverterRustBuffer {
+    typealias SwiftType = [Double]
+
+    public static func write(_ value: [Double], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterDouble.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Double] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Double]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterDouble.read(from: &buf))
         }
         return seq
     }
@@ -1428,6 +2244,131 @@ public func registerFont(id: String, bytes: Data)throws  -> String  {
     )
 })
 }
+/**
+ * Standing on Z = 0, its footprint centered on the origin.
+ */
+public func meshCenterOnBed(mesh: ToolMesh)throws  -> ToolMesh  {
+    return try  FfiConverterTypeToolMesh_lift(try rustCallWithError(FfiConverterTypeMeshToolError_lift) {
+        uniffiCallStatus in
+    uniffi_sampo3d_generators_ffi_fn_func_mesh_center_on_bed(
+        FfiConverterTypeToolMesh_lower(mesh),uniffiCallStatus
+    )
+})
+}
+/**
+ * From a source in `meters_per_unit` with `up_axis` up to millimeters, Z up.
+ */
+public func meshConvertUnits(mesh: ToolMesh, metersPerUnit: Double, upAxis: ToolUpAxis)throws  -> ToolMesh  {
+    return try  FfiConverterTypeToolMesh_lift(try rustCallWithError(FfiConverterTypeMeshToolError_lift) {
+        uniffiCallStatus in
+    uniffi_sampo3d_generators_ffi_fn_func_mesh_convert_units(
+        FfiConverterTypeToolMesh_lower(mesh),
+        FfiConverterDouble.lower(metersPerUnit),
+        FfiConverterTypeToolUpAxis_lower(upAxis),uniffiCallStatus
+    )
+})
+}
+/**
+ * The part on the normal's side of `plane`, capped flat.
+ */
+public func meshCut(mesh: ToolMesh, plane: ToolPlane, cancel: CancelHandle)throws  -> CutMesh  {
+    return try  FfiConverterTypeCutMesh_lift(try rustCallWithError(FfiConverterTypeMeshToolError_lift) {
+        uniffiCallStatus in
+    uniffi_sampo3d_generators_ffi_fn_func_mesh_cut(
+        FfiConverterTypeToolMesh_lower(mesh),
+        FfiConverterTypeToolPlane_lower(plane),
+        FfiConverterTypeCancelHandle_lower(cancel),uniffiCallStatus
+    )
+})
+}
+/**
+ * Fewer triangles, the shape kept, down to about `target_triangles`.
+ */
+public func meshDecimate(mesh: ToolMesh, targetTriangles: UInt64, cancel: CancelHandle)throws  -> ToolMesh  {
+    return try  FfiConverterTypeToolMesh_lift(try rustCallWithError(FfiConverterTypeMeshToolError_lift) {
+        uniffiCallStatus in
+    uniffi_sampo3d_generators_ffi_fn_func_mesh_decimate(
+        FfiConverterTypeToolMesh_lower(mesh),
+        FfiConverterUInt64.lower(targetTriangles),
+        FfiConverterTypeCancelHandle_lower(cancel),uniffiCallStatus
+    )
+})
+}
+/**
+ * Edge counts and pieces: whether a slicer can fill it.
+ */
+public func meshHealth(mesh: ToolMesh)throws  -> ToolHealth  {
+    return try  FfiConverterTypeToolHealth_lift(try rustCallWithError(FfiConverterTypeMeshToolError_lift) {
+        uniffiCallStatus in
+    uniffi_sampo3d_generators_ffi_fn_func_mesh_health(
+        FfiConverterTypeToolMesh_lower(mesh),uniffiCallStatus
+    )
+})
+}
+/**
+ * Welded, cleaned, oriented outward and closed.
+ */
+public func meshRepair(mesh: ToolMesh, options: ToolRepairOptions, cancel: CancelHandle)throws  -> RepairedMesh  {
+    return try  FfiConverterTypeRepairedMesh_lift(try rustCallWithError(FfiConverterTypeMeshToolError_lift) {
+        uniffiCallStatus in
+    uniffi_sampo3d_generators_ffi_fn_func_mesh_repair(
+        FfiConverterTypeToolMesh_lower(mesh),
+        FfiConverterTypeToolRepairOptions_lower(options),
+        FfiConverterTypeCancelHandle_lower(cancel),uniffiCallStatus
+    )
+})
+}
+/**
+ * Grown or shrunk by `factor` about the center of its footprint at its base.
+ */
+public func meshScale(mesh: ToolMesh, factor: Double)throws  -> ToolMesh  {
+    return try  FfiConverterTypeToolMesh_lift(try rustCallWithError(FfiConverterTypeMeshToolError_lift) {
+        uniffiCallStatus in
+    uniffi_sampo3d_generators_ffi_fn_func_mesh_scale(
+        FfiConverterTypeToolMesh_lower(mesh),
+        FfiConverterDouble.lower(factor),uniffiCallStatus
+    )
+})
+}
+/**
+ * The factor that makes the bounding box `target_mm` long along `axis`, if there is one.
+ */
+public func meshScaleFactor(mesh: ToolMesh, targetMm: Double, axis: ToolAxis)throws  -> Double?  {
+    return try  FfiConverterOptionDouble.lift(try rustCallWithError(FfiConverterTypeMeshToolError_lift) {
+        uniffiCallStatus in
+    uniffi_sampo3d_generators_ffi_fn_func_mesh_scale_factor(
+        FfiConverterTypeToolMesh_lower(mesh),
+        FfiConverterDouble.lower(targetMm),
+        FfiConverterTypeToolAxis_lower(axis),uniffiCallStatus
+    )
+})
+}
+/**
+ * Where to cut for a flat base: the lowest flat region.
+ */
+public func meshSuggestedBase(mesh: ToolMesh, clearance: Double, fallbackShare: Double)throws  -> ToolPlane  {
+    return try  FfiConverterTypeToolPlane_lift(try rustCallWithError(FfiConverterTypeMeshToolError_lift) {
+        uniffiCallStatus in
+    uniffi_sampo3d_generators_ffi_fn_func_mesh_suggested_base(
+        FfiConverterTypeToolMesh_lower(mesh),
+        FfiConverterDouble.lower(clearance),
+        FfiConverterDouble.lower(fallbackShare),uniffiCallStatus
+    )
+})
+}
+/**
+ * Replays a `MeshRecipe` (its JSON file, format 1) on the source mesh, in its own units.
+ */
+public func recipeApply(recipeJson: String, source: ToolMesh, cancel: CancelHandle)throws  -> ToolMesh  {
+    return try  FfiConverterTypeToolMesh_lift(try rustCallWithError(FfiConverterTypeMeshToolError_lift) {
+        uniffiCallStatus in
+    uniffi_sampo3d_generators_ffi_fn_func_recipe_apply(
+        FfiConverterString.lower(recipeJson),
+        FfiConverterTypeToolMesh_lower(source),
+        FfiConverterTypeCancelHandle_lower(cancel),uniffiCallStatus
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -1460,6 +2401,36 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sampo3d_generators_ffi_checksum_func_register_font() != 29189) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sampo3d_generators_ffi_checksum_func_mesh_center_on_bed() != 39921) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sampo3d_generators_ffi_checksum_func_mesh_convert_units() != 57605) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sampo3d_generators_ffi_checksum_func_mesh_cut() != 57396) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sampo3d_generators_ffi_checksum_func_mesh_decimate() != 22026) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sampo3d_generators_ffi_checksum_func_mesh_health() != 28208) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sampo3d_generators_ffi_checksum_func_mesh_repair() != 2516) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sampo3d_generators_ffi_checksum_func_mesh_scale() != 4481) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sampo3d_generators_ffi_checksum_func_mesh_scale_factor() != 53023) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sampo3d_generators_ffi_checksum_func_mesh_suggested_base() != 65311) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sampo3d_generators_ffi_checksum_func_recipe_apply() != 13590) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sampo3d_generators_ffi_checksum_method_cancelhandle_cancel() != 34617) {

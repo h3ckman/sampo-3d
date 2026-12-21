@@ -1,6 +1,6 @@
 # Sampo3D interaction spec
 
-**Status:** current for 0.1 (2026-12-11) · **Updated:** 2026-12-11 (the G-code move buffer)
+**Status:** current for 0.1 (2026-12-11) · **Updated:** 2026-12-21 (the writers and the mesh tools)
 
 What every Sampo3D implementation does with a camera and with input, stated so another implementation (Kotlin on Android, later) can match it exactly. The Swift reference is `ViewportCamera` and `ViewportInput`; the test vectors in [`spec/vectors`](../spec/vectors) are the contract. Decisions behind it: [`decisions.md`](decisions.md) VK-4 and VK-5.
 
@@ -91,6 +91,11 @@ Each file in `spec/vectors/` is one JSON object:
 Every reader turns bytes into parts (positions, optional normals and colours, triangle indices, an optional part colour) in **millimetres with Z up**. STL, OBJ, PLY and 3MF are millimetres and Z up unless the file says otherwise (3MF's `unit`); glTF is metres and Y up (x, y, z becomes x, −z, y). Options override the unit and up axis and set a triangle budget (20 million by default). Colours are linear RGBA (sRGB values in files are converted). Mirroring transforms flip the winding back so triangles stay counter-clockwise from outside.
 
 The conformance suite is [`spec/formats/expected.json`](../spec/formats/expected.json) with the files in `spec/formats/fixtures`: each case names a file (or inline bytes), options, and the unit, triangle and part counts, part names, bounds, enclosed volume, normals and colours a reader must produce, or the error it must give (`tooLarge`, `malformed`, `empty`). The Rust crate and the Swift package both run it.
+
+The writers: **binary STL**, millimeters, facet normals from the winding, the caller's text as the 80-byte header (cut at a character boundary; a header starting `solid` is written after `binary `). **3MF** (core specification 1.3): one object per part, each placed by its build item's 12-number transform (row-major 4×3, points as row vectors), unit `millimeter`, the caller's metadata (3MF's own names, or `prefix:name` in a namespace the caller declares), an optional PNG thumbnail with its package relationship, entries deflated with fixed times so the same input writes the same bytes. Both read back through the readers above.
+
+## Mesh tools
+The tools that make a scan printable, ported from forge-ios MeshKit and pinned to its output: **units** (a source's meters per unit and up axis to millimeters, Z up), **repair** (weld within a tolerance, drop degenerate and repeated triangles and a third triangle on an edge, drop specks below a share of the largest piece, orient consistently, fill holes by ear clipping or a fan, orient outward), the **plane cut** (keep the normal's side, cap each closed rim flat with its holes) and its **suggested base** (the lowest flat band, else a sliver off the bottom), **decimation** (quadric edge collapses that keep a watertight mesh watertight), **scale** about the footprint's center at the base, and **centering** on the bed. They compute in `f64` and work on any triangles, manifold or not. A **`MeshRecipe`** (forge-ios `spec/mesh-recipe.schema.json`, format 1) lists the steps by `op` (`convertUnits`, `repair`, `decimate`, `planeCut`, `scale`, `centerOnBed`); the core replays them in order, in `f64` from first to last, and refuses an unknown step or a newer format.
 
 
 ## The G-code move buffer

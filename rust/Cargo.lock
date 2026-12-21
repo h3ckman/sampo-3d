@@ -1164,6 +1164,7 @@ version = "0.1.0"
 dependencies = [
  "base64",
  "quick-xml",
+ "sampo3d-mesh",
  "serde",
  "serde_json",
  "zip",
@@ -1225,6 +1226,7 @@ name = "sampo3d-mesh"
 version = "0.1.0"
 dependencies = [
  "serde",
+ "serde_json",
 ]
 
 [[package]]

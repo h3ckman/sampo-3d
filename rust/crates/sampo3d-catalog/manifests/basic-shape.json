@@ -1,0 +1,239 @@
+{
+  "category": "shapes",
+  "core": "1.0",
+  "form": {
+    "groups": [
+      {
+        "id": "shape",
+        "title": "Shape"
+      },
+      {
+        "id": "size",
+        "title": "Size"
+      }
+    ]
+  },
+  "format": 2,
+  "id": "basic-shape",
+  "keywords": [
+    "shape",
+    "box",
+    "cube",
+    "cylinder",
+    "tube",
+    "hexagon",
+    "prism",
+    "cone",
+    "pyramid",
+    "calibration"
+  ],
+  "outputs": [
+    {
+      "id": "shape",
+      "title": "Shape"
+    }
+  ],
+  "printing": {
+    "colorChanges": "none",
+    "orientation": "flat",
+    "supports": "none"
+  },
+  "settings": {
+    "additionalProperties": false,
+    "properties": {
+      "across_flats": {
+        "default": 10.0,
+        "description": "The hexagon's width between opposite flat sides.",
+        "maximum": 150.0,
+        "minimum": 3.0,
+        "title": "Across Flats",
+        "type": "number",
+        "x-group": "size",
+        "x-unit": "mm",
+        "x-visible-when": {
+          "properties": {
+            "shape": {
+              "const": "hex_prism"
+            }
+          }
+        }
+      },
+      "base": {
+        "default": 30.0,
+        "description": "The pyramid's square base, along each side.",
+        "maximum": 200.0,
+        "minimum": 2.0,
+        "title": "Base",
+        "type": "number",
+        "x-group": "size",
+        "x-unit": "mm",
+        "x-visible-when": {
+          "properties": {
+            "shape": {
+              "const": "pyramid"
+            }
+          }
+        }
+      },
+      "bottom_diameter": {
+        "default": 30.0,
+        "description": "The cone's diameter at the bottom.",
+        "maximum": 200.0,
+        "minimum": 2.0,
+        "title": "Bottom Diameter",
+        "type": "number",
+        "x-group": "size",
+        "x-unit": "mm",
+        "x-visible-when": {
+          "properties": {
+            "shape": {
+              "const": "cone"
+            }
+          }
+        }
+      },
+      "depth": {
+        "default": 20.0,
+        "description": "The box's depth, front to back.",
+        "maximum": 250.0,
+        "minimum": 5.0,
+        "title": "Depth",
+        "type": "number",
+        "x-group": "size",
+        "x-unit": "mm",
+        "x-visible-when": {
+          "properties": {
+            "shape": {
+              "const": "box"
+            }
+          }
+        }
+      },
+      "diameter": {
+        "default": 20.0,
+        "description": "The cylinder's diameter.",
+        "maximum": 200.0,
+        "minimum": 2.0,
+        "title": "Diameter",
+        "type": "number",
+        "x-group": "size",
+        "x-unit": "mm",
+        "x-visible-when": {
+          "properties": {
+            "shape": {
+              "const": "cylinder"
+            }
+          }
+        }
+      },
+      "height": {
+        "default": 20.0,
+        "description": "How tall the shape stands.",
+        "maximum": 200.0,
+        "minimum": 0.1,
+        "title": "Height",
+        "type": "number",
+        "x-group": "size",
+        "x-unit": "mm"
+      },
+      "inner_diameter": {
+        "default": 5.2,
+        "description": "The tube's hole: a screw's size plus 0.2 mm for a free fit.",
+        "maximum": 140.0,
+        "minimum": 1.0,
+        "title": "Hole Diameter",
+        "type": "number",
+        "x-group": "size",
+        "x-unit": "mm",
+        "x-visible-when": {
+          "properties": {
+            "shape": {
+              "const": "tube"
+            }
+          }
+        }
+      },
+      "outer_diameter": {
+        "default": 12.0,
+        "description": "The tube's outside diameter.",
+        "maximum": 150.0,
+        "minimum": 3.0,
+        "title": "Outside Diameter",
+        "type": "number",
+        "x-group": "size",
+        "x-unit": "mm",
+        "x-visible-when": {
+          "properties": {
+            "shape": {
+              "const": "tube"
+            }
+          }
+        }
+      },
+      "shape": {
+        "default": "box",
+        "description": "Which shape to make.",
+        "enum": [
+          "box",
+          "cylinder",
+          "tube",
+          "hex_prism",
+          "cone",
+          "pyramid"
+        ],
+        "title": "Shape",
+        "x-enum-titles": [
+          "Box",
+          "Cylinder",
+          "Tube",
+          "Hex Prism",
+          "Cone",
+          "Pyramid"
+        ],
+        "x-group": "shape"
+      },
+      "top_diameter": {
+        "default": 0.0,
+        "description": "The cone's diameter at the top: 0 for a point.",
+        "maximum": 200.0,
+        "minimum": 0.0,
+        "title": "Top Diameter",
+        "type": "number",
+        "x-group": "size",
+        "x-unit": "mm",
+        "x-visible-when": {
+          "properties": {
+            "shape": {
+              "const": "cone"
+            }
+          }
+        }
+      },
+      "width": {
+        "default": 20.0,
+        "description": "The box's width, left to right.",
+        "maximum": 250.0,
+        "minimum": 5.0,
+        "title": "Width",
+        "type": "number",
+        "x-group": "size",
+        "x-unit": "mm",
+        "x-visible-when": {
+          "properties": {
+            "shape": {
+              "const": "box"
+            }
+          }
+        }
+      }
+    },
+    "required": [
+      "shape",
+      "height"
+    ],
+    "type": "object"
+  },
+  "summary": "A simple solid: a box, cylinder, tube, hexagonal prism, cone or pyramid.",
+  "title": "Basic Shape",
+  "version": 1
+}

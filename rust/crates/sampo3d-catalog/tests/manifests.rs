@@ -55,7 +55,18 @@ fn check_dir(manifests: Vec<Value>, dir: &Path) {
 fn shipped_manifests_are_committed() {
     let registry = registry();
     assert_eq!(registry.lint(), Vec::<String>::new());
-    assert_eq!(registry.ids(), ["text-keychain", "name-plate"]);
+    assert_eq!(
+        registry.ids(),
+        [
+            "text-keychain",
+            "name-plate",
+            "spacer",
+            "round-holder",
+            "box-with-lid",
+            "block",
+            "basic-shape"
+        ]
+    );
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("manifests");
     check_dir(registry.all(), &dir);
 }
@@ -97,7 +108,22 @@ fn manifests_keep_the_format_2_rules() {
             assert!(m.get(key).is_some(), "{id}: no {key}");
         }
         assert_eq!(m["format"], 2);
-        assert_eq!(m["category"], "text");
+        let category = m["category"].as_str().unwrap();
+        assert!(
+            [
+                "text",
+                "storage",
+                "organizers",
+                "image",
+                "household",
+                "tabletop",
+                "calibration",
+                "parts",
+                "shapes"
+            ]
+            .contains(&category),
+            "{id}: category {category}"
+        );
         assert!(m["summary"].as_str().unwrap().len() <= 200);
         let settings = &m["settings"];
         assert_eq!(settings["type"], "object");

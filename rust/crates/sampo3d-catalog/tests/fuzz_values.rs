@@ -3,7 +3,9 @@
 //! never panic: they build or come back as error findings. The same harness as
 //! sampo3d-generators' `fuzz_values`, over the catalog.
 
-use sampo3d_catalog::{Keychain, NamePlate, registry};
+use sampo3d_catalog::{
+    BasicShape, Block, BoxWithLid, Keychain, NamePlate, RoundHolder, Spacer, registry,
+};
 use sampo3d_generators::{BuildError, Context, Generator, SettingSpec, SettingType};
 use serde_json::{Map, Value, json};
 
@@ -92,7 +94,14 @@ fn random_value(rng: &mut Rng, spec: &SettingSpec) -> Value {
     }
 }
 
-fn fuzz(id: &str, specs: &[SettingSpec], seed: u64, rounds: usize) -> (usize, usize) {
+/// `pieces`: how many pieces every build makes.
+fn fuzz(
+    id: &str,
+    specs: &[SettingSpec],
+    pieces: usize,
+    seed: u64,
+    rounds: usize,
+) -> (usize, usize) {
     let registry = registry();
     let mut rng = Rng(seed);
     let (mut built, mut invalid) = (0, 0);
@@ -114,7 +123,7 @@ fn fuzz(id: &str, specs: &[SettingSpec], seed: u64, rounds: usize) -> (usize, us
                 assert!(!findings.iter().any(|f| f.is_error()), "{values}");
                 let stats = b.parts.stats();
                 assert!(stats.watertight, "{values}");
-                assert_eq!(stats.pieces, 1, "{values}");
+                assert_eq!(stats.pieces, pieces, "{values}");
                 built += 1;
             }
             Err(BuildError::Invalid { findings: f }) => {
@@ -130,7 +139,7 @@ fn fuzz(id: &str, specs: &[SettingSpec], seed: u64, rounds: usize) -> (usize, us
 
 #[test]
 fn random_keychain_values_never_panic() {
-    let (built, invalid) = fuzz("text-keychain", &Keychain::settings(), 0x5EED_0001, 300);
+    let (built, invalid) = fuzz("text-keychain", &Keychain::settings(), 1, 0x5EED_0001, 300);
     assert!(
         built > 30 && invalid > 30,
         "{built} built, {invalid} invalid"
@@ -139,9 +148,26 @@ fn random_keychain_values_never_panic() {
 
 #[test]
 fn random_name_plate_values_never_panic() {
-    let (built, invalid) = fuzz("name-plate", &NamePlate::settings(), 0x5EED_0002, 300);
+    let (built, invalid) = fuzz("name-plate", &NamePlate::settings(), 1, 0x5EED_0002, 300);
     assert!(
         built > 30 && invalid > 30,
         "{built} built, {invalid} invalid"
     );
+}
+
+#[test]
+fn random_part_values_never_panic() {
+    for (seed, id, specs, pieces) in [
+        (0x5EED_0003, "spacer", Spacer::settings(), 1),
+        (0x5EED_0004, "round-holder", RoundHolder::settings(), 1),
+        (0x5EED_0005, "box-with-lid", BoxWithLid::settings(), 2),
+        (0x5EED_0006, "block", Block::settings(), 1),
+        (0x5EED_0007, "basic-shape", BasicShape::settings(), 1),
+    ] {
+        let (built, invalid) = fuzz(id, &specs, pieces, seed, 300);
+        assert!(
+            built > 30 && invalid > 30,
+            "{id}: {built} built, {invalid} invalid"
+        );
+    }
 }
