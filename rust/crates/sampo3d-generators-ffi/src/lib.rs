@@ -456,7 +456,18 @@ mod tests {
     fn the_catalog_is_listed() {
         let listed: Vec<Value> = serde_json::from_str(&manifests()).unwrap();
         let ids: Vec<&str> = listed.iter().map(|m| m["id"].as_str().unwrap()).collect();
-        assert_eq!(ids, ["text-keychain", "name-plate"]);
+        assert_eq!(
+            ids,
+            [
+                "text-keychain",
+                "name-plate",
+                "spacer",
+                "round-holder",
+                "box-with-lid",
+                "block",
+                "basic-shape"
+            ]
+        );
         let built = build(
             "text-keychain".into(),
             r#"{"text": "Mia"}"#.into(),
