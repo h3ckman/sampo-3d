@@ -543,6 +543,22 @@ fileprivate struct FfiConverterFloat: FfiConverterPrimitive {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterDouble: FfiConverterPrimitive {
+    typealias FfiType = Double
+    typealias SwiftType = Double
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Double {
+        return try lift(readDouble(&buf))
+    }
+
+    public static func write(_ value: Double, into buf: inout [UInt8]) {
+        writeDouble(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterString: FfiConverter {
     typealias SwiftType = String
     typealias FfiType = RustBuffer
@@ -1006,6 +1022,268 @@ public func FfiConverterTypeFfiReadOptions_lift(_ buf: RustBuffer) throws -> Ffi
 }
 
 
+/**
+ * A metadata entry of a 3MF's model.
+ */
+public struct FfiThreeMfMetadata: Equatable, Hashable {
+    public var name: String
+    public var value: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String, value: String) {
+        self.name = name
+        self.value = value
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension FfiThreeMfMetadata: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFfiThreeMfMetadata: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FfiThreeMfMetadata {
+        return
+            try FfiThreeMfMetadata(
+                name: FfiConverterString.read(from: &buf), 
+                value: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FfiThreeMfMetadata, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.value, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFfiThreeMfMetadata_lift(_ buf: RustBuffer) throws -> FfiThreeMfMetadata {
+    return try FfiConverterTypeFfiThreeMfMetadata.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeFfiThreeMfMetadata_lower(_ value: FfiThreeMfMetadata) -> RustBuffer {
+    return FfiConverterTypeFfiThreeMfMetadata.lower(value)
+}
+
+
+/**
+ * An XML namespace for metadata names.
+ */
+public struct FfiThreeMfNamespace: Equatable, Hashable {
+    public var prefix: String
+    public var uri: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(prefix: String, uri: String) {
+        self.prefix = prefix
+        self.uri = uri
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension FfiThreeMfNamespace: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFfiThreeMfNamespace: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FfiThreeMfNamespace {
+        return
+            try FfiThreeMfNamespace(
+                prefix: FfiConverterString.read(from: &buf), 
+                uri: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FfiThreeMfNamespace, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.prefix, into: &buf)
+        FfiConverterString.write(value.uri, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFfiThreeMfNamespace_lift(_ buf: RustBuffer) throws -> FfiThreeMfNamespace {
+    return try FfiConverterTypeFfiThreeMfNamespace.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeFfiThreeMfNamespace_lower(_ value: FfiThreeMfNamespace) -> RustBuffer {
+    return FfiConverterTypeFfiThreeMfNamespace.lower(value)
+}
+
+
+/**
+ * One object of a 3MF.
+ */
+public struct FfiThreeMfObject: Equatable, Hashable {
+    public var name: String
+    /**
+     * x, y, z per position, millimeters.
+     */
+    public var positions: [Float]
+    public var indices: [UInt32]
+    /**
+     * Twelve numbers, row-major 4×3, points as row vectors.
+     */
+    public var transform: [Double]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String, 
+        /**
+         * x, y, z per position, millimeters.
+         */positions: [Float], indices: [UInt32], 
+        /**
+         * Twelve numbers, row-major 4×3, points as row vectors.
+         */transform: [Double]) {
+        self.name = name
+        self.positions = positions
+        self.indices = indices
+        self.transform = transform
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension FfiThreeMfObject: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFfiThreeMfObject: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FfiThreeMfObject {
+        return
+            try FfiThreeMfObject(
+                name: FfiConverterString.read(from: &buf), 
+                positions: FfiConverterSequenceFloat.read(from: &buf), 
+                indices: FfiConverterSequenceUInt32.read(from: &buf), 
+                transform: FfiConverterSequenceDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FfiThreeMfObject, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterSequenceFloat.write(value.positions, into: &buf)
+        FfiConverterSequenceUInt32.write(value.indices, into: &buf)
+        FfiConverterSequenceDouble.write(value.transform, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFfiThreeMfObject_lift(_ buf: RustBuffer) throws -> FfiThreeMfObject {
+    return try FfiConverterTypeFfiThreeMfObject.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeFfiThreeMfObject_lower(_ value: FfiThreeMfObject) -> RustBuffer {
+    return FfiConverterTypeFfiThreeMfObject.lower(value)
+}
+
+
+/**
+ * A 3MF package's contents.
+ */
+public struct FfiThreeMfPackage: Equatable, Hashable {
+    public var objects: [FfiThreeMfObject]
+    public var metadata: [FfiThreeMfMetadata]
+    public var namespaces: [FfiThreeMfNamespace]
+    /**
+     * A PNG.
+     */
+    public var thumbnail: Data?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(objects: [FfiThreeMfObject], metadata: [FfiThreeMfMetadata], namespaces: [FfiThreeMfNamespace], 
+        /**
+         * A PNG.
+         */thumbnail: Data?) {
+        self.objects = objects
+        self.metadata = metadata
+        self.namespaces = namespaces
+        self.thumbnail = thumbnail
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension FfiThreeMfPackage: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFfiThreeMfPackage: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FfiThreeMfPackage {
+        return
+            try FfiThreeMfPackage(
+                objects: FfiConverterSequenceTypeFfiThreeMfObject.read(from: &buf), 
+                metadata: FfiConverterSequenceTypeFfiThreeMfMetadata.read(from: &buf), 
+                namespaces: FfiConverterSequenceTypeFfiThreeMfNamespace.read(from: &buf), 
+                thumbnail: FfiConverterOptionData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FfiThreeMfPackage, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeFfiThreeMfObject.write(value.objects, into: &buf)
+        FfiConverterSequenceTypeFfiThreeMfMetadata.write(value.metadata, into: &buf)
+        FfiConverterSequenceTypeFfiThreeMfNamespace.write(value.namespaces, into: &buf)
+        FfiConverterOptionData.write(value.thumbnail, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFfiThreeMfPackage_lift(_ buf: RustBuffer) throws -> FfiThreeMfPackage {
+    return try FfiConverterTypeFfiThreeMfPackage.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeFfiThreeMfPackage_lower(_ value: FfiThreeMfPackage) -> RustBuffer {
+    return FfiConverterTypeFfiThreeMfPackage.lower(value)
+}
+
+
 
 public enum FfiFormat: Equatable, Hashable {
     
@@ -1343,6 +1621,114 @@ public func FfiConverterTypeFfiUpAxis_lift(_ buf: RustBuffer) throws -> FfiUpAxi
 }
 
 
+
+/**
+ * Why a mesh couldn't be written.
+ */
+public 
+enum FfiWriteError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
+
+    
+    
+    case BadIndices(reason: String
+    )
+    case TooLarge(triangles: UInt64
+    )
+    case Invalid(reason: String
+    )
+    case Archive(reason: String
+    )
+
+    
+
+    
+
+    
+    public var errorDescription: String? {
+        String(reflecting: self)
+    }
+    
+}
+
+#if compiler(>=6)
+extension FfiWriteError: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFfiWriteError: FfiConverterRustBuffer {
+    typealias SwiftType = FfiWriteError
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FfiWriteError {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+
+        
+
+        
+        case 1: return .BadIndices(
+            reason: try FfiConverterString.read(from: &buf)
+            )
+        case 2: return .TooLarge(
+            triangles: try FfiConverterUInt64.read(from: &buf)
+            )
+        case 3: return .Invalid(
+            reason: try FfiConverterString.read(from: &buf)
+            )
+        case 4: return .Archive(
+            reason: try FfiConverterString.read(from: &buf)
+            )
+
+         default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: FfiWriteError, into buf: inout [UInt8]) {
+        switch value {
+
+        
+
+        
+        
+        case let .BadIndices(reason):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(reason, into: &buf)
+            
+        
+        case let .TooLarge(triangles):
+            writeInt(&buf, Int32(2))
+            FfiConverterUInt64.write(triangles, into: &buf)
+            
+        
+        case let .Invalid(reason):
+            writeInt(&buf, Int32(3))
+            FfiConverterString.write(reason, into: &buf)
+            
+        
+        case let .Archive(reason):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(reason, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFfiWriteError_lift(_ buf: RustBuffer) throws -> FfiWriteError {
+    return try FfiConverterTypeFfiWriteError.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeFfiWriteError_lower(_ value: FfiWriteError) -> RustBuffer {
+    return FfiConverterTypeFfiWriteError.lower(value)
+}
+
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
@@ -1540,6 +1926,31 @@ fileprivate struct FfiConverterSequenceFloat: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceDouble: FfiConverterRustBuffer {
+    typealias SwiftType = [Double]
+
+    public static func write(_ value: [Double], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterDouble.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Double] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Double]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterDouble.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeFfiPart: FfiConverterRustBuffer {
     typealias SwiftType = [FfiPart]
 
@@ -1561,6 +1972,81 @@ fileprivate struct FfiConverterSequenceTypeFfiPart: FfiConverterRustBuffer {
         return seq
     }
 }
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeFfiThreeMfMetadata: FfiConverterRustBuffer {
+    typealias SwiftType = [FfiThreeMfMetadata]
+
+    public static func write(_ value: [FfiThreeMfMetadata], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeFfiThreeMfMetadata.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [FfiThreeMfMetadata] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [FfiThreeMfMetadata]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeFfiThreeMfMetadata.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeFfiThreeMfNamespace: FfiConverterRustBuffer {
+    typealias SwiftType = [FfiThreeMfNamespace]
+
+    public static func write(_ value: [FfiThreeMfNamespace], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeFfiThreeMfNamespace.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [FfiThreeMfNamespace] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [FfiThreeMfNamespace]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeFfiThreeMfNamespace.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeFfiThreeMfObject: FfiConverterRustBuffer {
+    typealias SwiftType = [FfiThreeMfObject]
+
+    public static func write(_ value: [FfiThreeMfObject], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeFfiThreeMfObject.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [FfiThreeMfObject] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [FfiThreeMfObject]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeFfiThreeMfObject.read(from: &buf))
+        }
+        return seq
+    }
+}
 /**
  * Reads a file's bytes into a mesh in millimetres with Z up.
  */
@@ -1572,6 +2058,31 @@ public func readMesh(data: Data, format: FfiFormat, options: FfiReadOptions, res
         FfiConverterTypeFfiFormat_lower(format),
         FfiConverterTypeFfiReadOptions_lower(options),
         FfiConverterOptionTypeFfiResources.lower(resources),uniffiCallStatus
+    )
+})
+}
+/**
+ * A 3MF package's bytes.
+ */
+public func write3mf(package: FfiThreeMfPackage)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeFfiWriteError_lift) {
+        uniffiCallStatus in
+    uniffi_sampo3d_formats_ffi_fn_func_write_3mf(
+        FfiConverterTypeFfiThreeMfPackage_lower(package),uniffiCallStatus
+    )
+})
+}
+/**
+ * Binary STL: x, y, z per position (millimeters), three indices per triangle, and the
+ * 80-byte header's text.
+ */
+public func writeStl(positions: [Float], indices: [UInt32], header: String)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeFfiWriteError_lift) {
+        uniffiCallStatus in
+    uniffi_sampo3d_formats_ffi_fn_func_write_stl(
+        FfiConverterSequenceFloat.lower(positions),
+        FfiConverterSequenceUInt32.lower(indices),
+        FfiConverterString.lower(header),uniffiCallStatus
     )
 })
 }
@@ -1592,6 +2103,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.contractVersionMismatch
     }
     if (uniffi_sampo3d_formats_ffi_checksum_func_read_mesh() != 32453) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sampo3d_formats_ffi_checksum_func_write_3mf() != 26665) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sampo3d_formats_ffi_checksum_func_write_stl() != 18751) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sampo3d_formats_ffi_checksum_method_ffiresources_load() != 42662) {

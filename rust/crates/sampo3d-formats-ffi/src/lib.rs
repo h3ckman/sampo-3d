@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
-//! The readers through UniFFI. Positions, normals and colours cross as flat `f32` arrays
-//! (three or four per vertex) so a large mesh crosses in a few copies, not one per vertex.
+//! The readers and writers through UniFFI. Positions, normals and colours cross as flat `f32`
+//! arrays (three or four per vertex) so a large mesh crosses in a few copies, not one per
+//! vertex.
 use std::sync::Arc;
 
 use sampo3d_formats as formats;
@@ -153,4 +154,144 @@ pub fn read_mesh(
             })
             .collect(),
     })
+}
+
+/// Why a mesh couldn't be written.
+#[derive(uniffi::Error, Debug, Clone, PartialEq)]
+pub enum FfiWriteError {
+    BadIndices { reason: String },
+    TooLarge { triangles: u64 },
+    Invalid { reason: String },
+    Archive { reason: String },
+}
+
+impl std::error::Error for FfiWriteError {}
+
+impl std::fmt::Display for FfiWriteError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            FfiWriteError::BadIndices { reason } => write!(f, "bad indices: {reason}"),
+            FfiWriteError::TooLarge { triangles } => write!(f, "{triangles} triangles"),
+            FfiWriteError::Invalid { reason } => write!(f, "invalid: {reason}"),
+            FfiWriteError::Archive { reason } => write!(f, "archive: {reason}"),
+        }
+    }
+}
+
+impl From<formats::WriteError> for FfiWriteError {
+    fn from(e: formats::WriteError) -> FfiWriteError {
+        match e {
+            formats::WriteError::BadIndices(reason) => FfiWriteError::BadIndices { reason },
+            formats::WriteError::TooLarge(triangles) => FfiWriteError::TooLarge { triangles },
+            formats::WriteError::Invalid(reason) => FfiWriteError::Invalid { reason },
+            formats::WriteError::Archive(reason) => FfiWriteError::Archive { reason },
+        }
+    }
+}
+
+fn points(flat: &[f32]) -> Result<Vec<[f32; 3]>, FfiWriteError> {
+    if !flat.len().is_multiple_of(3) {
+        return Err(FfiWriteError::BadIndices {
+            reason: format!(
+                "{} position numbers is not a whole number of points",
+                flat.len()
+            ),
+        });
+    }
+    Ok(flat
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .map(|p| [p[0], p[1], p[2]])
+        .collect())
+}
+
+/// Binary STL: x, y, z per position (millimeters), three indices per triangle, and the
+/// 80-byte header's text.
+#[uniffi::export]
+pub fn write_stl(
+    positions: Vec<f32>,
+    indices: Vec<u32>,
+    header: String,
+) -> Result<Vec<u8>, FfiWriteError> {
+    Ok(formats::write_stl(&points(&positions)?, &indices, &header)?)
+}
+
+/// One object of a 3MF.
+#[derive(uniffi::Record)]
+pub struct FfiThreeMfObject {
+    pub name: String,
+    /// x, y, z per position, millimeters.
+    pub positions: Vec<f32>,
+    pub indices: Vec<u32>,
+    /// Twelve numbers, row-major 4×3, points as row vectors.
+    pub transform: Vec<f64>,
+}
+
+/// A metadata entry of a 3MF's model.
+#[derive(uniffi::Record)]
+pub struct FfiThreeMfMetadata {
+    pub name: String,
+    pub value: String,
+}
+
+/// An XML namespace for metadata names.
+#[derive(uniffi::Record)]
+pub struct FfiThreeMfNamespace {
+    pub prefix: String,
+    pub uri: String,
+}
+
+/// A 3MF package's contents.
+#[derive(uniffi::Record)]
+pub struct FfiThreeMfPackage {
+    pub objects: Vec<FfiThreeMfObject>,
+    pub metadata: Vec<FfiThreeMfMetadata>,
+    pub namespaces: Vec<FfiThreeMfNamespace>,
+    /// A PNG.
+    pub thumbnail: Option<Vec<u8>>,
+}
+
+/// A 3MF package's bytes.
+#[uniffi::export]
+pub fn write_3mf(package: FfiThreeMfPackage) -> Result<Vec<u8>, FfiWriteError> {
+    let objects = package
+        .objects
+        .into_iter()
+        .map(|o| {
+            let transform = <[f64; 12]>::try_from(o.transform.as_slice()).map_err(|_| {
+                FfiWriteError::Invalid {
+                    reason: format!(
+                        "object {:?}: a transform has twelve numbers, not {}",
+                        o.name,
+                        o.transform.len()
+                    ),
+                }
+            })?;
+            Ok(formats::ThreeMfObject {
+                positions: points(&o.positions)?,
+                name: o.name,
+                indices: o.indices,
+                transform,
+            })
+        })
+        .collect::<Result<Vec<_>, FfiWriteError>>()?;
+    let package = formats::ThreeMfPackage {
+        objects,
+        metadata: package
+            .metadata
+            .into_iter()
+            .map(|m| formats::ThreeMfMetadata {
+                name: m.name,
+                value: m.value,
+            })
+            .collect(),
+        namespaces: package
+            .namespaces
+            .into_iter()
+            .map(|n| (n.prefix, n.uri))
+            .collect(),
+        thumbnail: package.thumbnail,
+    };
+    Ok(package.write()?)
 }

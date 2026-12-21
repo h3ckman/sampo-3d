@@ -249,7 +249,8 @@ import Sampo3DFormats
                 worstVolume = max(worstVolume, volumeDifference)
                 #expect(volumeDifference <= file.tolerance.volume, "\(name): volume \(volume), expected \(e.volume)")
                 #expect(pieces == e.pieces, "\(name): \(pieces) pieces, expected \(e.pieces)")
-                #expect(result.parts.allSatisfy(\.stats.isWatertight), "\(name): not watertight")
+                let watertight = result.parts.allSatisfy { $0.stats.isWatertight }
+                #expect(watertight, "\(name): not watertight")
                 #expect(!boxes.isEmpty, "\(name)")
                 for (got, expected, end) in [(low, e.bounds.min, "min"), (high, e.bounds.max, "max")] {
                     for axis in 0..<3 {

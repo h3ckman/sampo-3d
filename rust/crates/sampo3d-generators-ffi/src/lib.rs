@@ -9,6 +9,9 @@
 //! The shipped generators are sampo3d-catalog's; [`fonts`] and [`register_font`] reach its
 //! font table, which the text generators' `font` setting names ids in.
 //!
+//! [`mesh_tools`] carries the mesh tools (repair, plane cut, decimate, scale, `MeshRecipe`
+//! replay) to the same Swift product.
+//!
 //! Besides the shipped generators there is one hidden one, [`selftest::ID`] (`core-selftest`),
 //! which [`manifests`] never lists but [`check`] and [`build`] find by id: each platform builds
 //! it to check its build of the core end to end.
@@ -22,6 +25,7 @@ use sampo3d_generators::{BuildError, CancelFlag, Context, Finding, Registry};
 use sampo3d_mesh::Stats;
 use serde_json::Value;
 
+pub mod mesh_tools;
 pub mod selftest;
 
 uniffi::setup_scaffolding!();
