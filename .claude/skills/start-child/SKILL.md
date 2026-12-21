@@ -51,6 +51,7 @@ Every child has one, opened or found before it starts. In Forge repos, use the `
 - **What every brief does** (the templates carry it):
   - opens with **Your role**: the role, its parent, and what's in and out of its lane;
   - **leads with the outcome:** the goal, the checks that prove it (the acceptance criteria, each with its command or evidence: commands with their output, screenshots), and the references to follow; done means every box is ticked or named as not done;
+  - gives the child's `/goal` line, the same text as its issue's "Done when" (`~/Development/forge/tools/github/track.py goal <ref>` prints it), with any wait it may stop on ("While waiting", below);
   - names the interfaces and invariants it must keep, and what it must not change;
   - gives the repo, worktree path, branch, PR and tracking issue;
   - says what's already written, and anything uncommitted or unpushed that the child inherits;
@@ -58,12 +59,13 @@ Every child has one, opened or found before it starts. In Forge repos, use the `
   - **points at its sub-plan** in forge `docs/plans/` (Alex, 2026-12-15), where the steps, files and checks are written out, and restates the wave's mantra and its don'ts;
   - lists steps only where their order or safety matters (branches, pushes, kit files, the printer, anything shared); elsewhere the outcome and its checks are enough. It says how to run the tests here: builds and tests as plain commands in the background (`sandbox-and-commands.md`), the Terminal tab only when one can't run that way; the snapshot pictures and the browser tools for UI, and for interactive UI work while Alex is present, Xcode's tools (`sandbox-and-commands.md`, "The Xcode lane");
   - names the folders the child owns, the CI budget, and what goes through its parent;
+  - never hands a child a step on forge `docs/guides/working-with-claude.md`, "Ask Alex first", even one he approved: give him the command, or take the step in the session where he said yes;
   - says **what stops it:** the fix-round cap (3), and a time or step budget where one makes sense; past it, the child reports and stops;
   - says how to finish: a self-review of its diff (the `code-review` skill at medium) with what it finds fixed; the repo's `./scripts/check.sh` passing (`check-before-stop` runs it too); the report on its issue and the PR body; and a short message to its parent ("How children report", below). A reviewer, verifier or researcher changes no files, so its brief skips the self-review, `check.sh` and the PR body, and keeps the report;
 - **Its working folder is its own worktree** (`cwd`, or its own worktree at start), so it never needs `cd` into another repo or worktree. **A brief never asks a child to work in a second worktree or repo.** That work gets its own session: Terminal-panel commands run outside the sandbox and ask Alex every time.
 - **Snapshot tests** (Alex, 2026-12-15):
-  - A change re-records and confirms only the snapshots it touches. The Gallery filters with `GALLERY_SNAPSHOT_ONLY`; the app's suites use `-only-testing`. The full matrix runs in CI once the PR is ready, and nightly on `main`. Never run it twice locally.
-  - Skipping snapshot runs needs Alex's explicit OK, asked through the director with the PR and why. With his OK, the PR gets the `skip-snapshots` label, and CI then runs the `Unit` plan instead of the full one. The PR body says what was skipped.
+  - A change re-records and confirms only the snapshots it touches. The Gallery filters with `GALLERY_SNAPSHOT_ONLY`; the app's suites use `-only-testing`. In forge-ios, CI runs the full matrix once when a PR into `main` becomes ready, and weekly on `main`; a push after that re-runs it by dispatch (`ci.md`, forge D-70). Never run it twice locally.
+  - Skipping snapshot runs needs Alex's explicit OK, asked through the director with the PR and why. With his OK, the PR gets the `skip-snapshots` label, and that run takes the `Unit` plan instead of the full one. The PR body says what was skipped.
 - **Save it with the Write tool, never the shell,** to `docs/briefs/<role>-<keyword>.md` in your own folder, whatever repo it is: your worktree's root, or the main checkout you run in (Alex, 2026-12-17: "why not have all sessions just use docs/briefs for whatever repo they're in?"). Alex's global git ignore (`~/.config/git/ignore`) lists the folder, so git ignores `<folder>/docs/briefs/` in every repo and a brief is never committed. Write only in your own folder; the child reads the brief from there by its full path.
 - **A brief lasts as long as your folder.** It's there for a full refresh or a replacement session while you run; the tracking issue keeps the summary after your worktree goes. Briefs already in `~/.claude/briefs/` stay there until the sessions reading them finish.
 
@@ -106,8 +108,12 @@ Then check the title with `get_session` and fix it with `set_session_title` if i
 
 ## 9. Tell the director
 - A manager tells the director with `SendMessage`: the title, the session id, the brief's path and the issue.
-- Note the start on the issue (`track.py note`). The director keeps the umbrella issue current; a manager keeps its effort's issue current.
+- Note the start on the issue (`~/Development/forge/tools/github/track.py note …`). The director keeps the umbrella issue current; a manager keeps its effort's issue current.
 - Then do other work. The app wakes you when the child's turn ends; run `child-handback` then.
+
+## While waiting
+- **A parent waiting** on children, subagents or Alex ends its turn with one status line, saying what it waits on, and acts when it's woken. It never spends turns checking.
+- **A `/goal` and a wait:** an effort that will wait gets no `/goal`, or a `/goal` whose done-when names that wait as a valid stop ("stopping is allowed when the next step waits on <who>, and the last message says so in one line"). A goal that can't stop on a wait re-fires every turn until it's met.
 
 ## The director and managers
 **The director** has no brief, because Alex directs it.
@@ -138,6 +144,7 @@ Any role may split its work (`coordinating-sessions.md`, "Splitting the work"); 
 ## Who owns what
 - **One session per repo.** A session writes only in its own repo and reads the others by path. A change across repos is one session and one linked PR per repo, coordinated by their parent.
 - **One writer per set of files.** Every brief names the folders its child owns. Sessions that touch the same files run one after another. Work in other repos or new packages runs alongside them.
+- **Index rows and changelogs are the parent's:** a child never edits `docs/plans/README.md`, `docs/README.md` or a changelog. Its report gives the row or the changelog line, and the parent adds it when it merges.
 - **Related parallel sessions talk directly** (Alex, 2026-12-16), not through a relay session. Their parent gives them a narrow rule in their briefs: what to tell each other and when (a shared interface changed, a file to stay out of, a finding the other must act on). Each such message copies the parent.
 - **A UI wave has a conventions lead** (Alex, 2026-12-16): a pinned `Reviewer` session that reviews every UI PR before it merges. The director merges only on its "ok", at the SHA it checked. Its must-fixes go back to the PR's session; its notes don't block. The director and managers ask it the convention questions, and children may too, copying their parent.
 - **Merging on reviews:** every reviewer leaves exactly one review entry on the PR at the commit it reviewed, `Approved at <full SHA>. …` or `Changes requested at <full SHA>: 1. …`, posted with `gh pr review N --comment` (a reviewer agent returns the line, and its parent posts it). Before merging, run `gh pr view N --json reviews,headRefOid`, and merge only when each named reviewer's latest entry starts `Approved at` and names the current `headRefOid`. A new push voids every earlier entry. Never `--approve` or `--request-changes`: PRs are opened from Alex's account, and GitHub rejects an author's own approval.
@@ -164,6 +171,7 @@ Every template asks for these, and `child-handback` checks them.
   | `BLOCKED` | Can't go on: what blocks it, and what would unblock it |
   | `NEEDS_CONTEXT` | A question the brief doesn't answer, with the child's best guess |
 
+- **Full links:** each issue, PR, release, run and commit is written as its full GitHub URL (`https://github.com/h3ckman/<repo>/issues/<n>`) in anything meant for Alex, never a bare `#N`.
 - **Ruling lines:** when a child decides something its brief left open, it writes `Ruling: what — why — cost if wrong` on the issue, and lists every Ruling again in its final report. A parent writes its own the same way.
 - **At most 3 fix rounds** from a parent to one child. After the third, the parent rules on what's left (a Ruling line), takes it to its own parent, or replaces the child (`child-handback`, step 6).
 - **A verifier's evidence** counts only from a run it did itself, at the SHA it reports, in the same turn. An earlier run, another session's output or a report is no evidence.
@@ -176,7 +184,7 @@ Messages reach a session in any permission mode (`crossSessionInbound` is `accep
 - **Copy the parent** only on changes that affect it.
 - **No reply chains:** past two exchanges, the parent decides and writes it down.
 - **A ruling states the end state** to reach, and that it overrides every earlier message on the subject (forge#202: a ruling and its reversal crossed on SlicerKit#89).
-- **Archive finished sessions promptly,** on the director's word: an archived session receives nothing.
+- **Archive finished sessions promptly,** each by its own parent: a manager's children once the director (or Alex, where he directs the manager) says those named sessions may go; the director's direct children on Alex's yes. An archived session receives nothing.
 
 ## Dry run
 `/start-child --dry-run <role> <keyword>` does steps 1, 3, 5 and 7 and starts nothing:

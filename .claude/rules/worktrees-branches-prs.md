@@ -18,10 +18,11 @@
 - **One branch per deliverable,** named for its Conventional Commits type: `feat/…`, `fix/…`, `docs/…`, `chore/…` (a deny rule refuses pushes to `claude/`). Name it before the first push.
 - **Session branches (`claude/…`) are scratch.**
   - Push to the deliverable's branch explicitly: `git push origin HEAD:refs/heads/feat/x` (a deny rule refuses a bare `git push`). Then check that the PR's head SHA matches `git rev-parse HEAD`.
-  - A helper's branch merges into the deliverable's branch, never into `main`.
-- **A wave works on one integration branch per repo** (Alex, 2026-12-15): the director or the effort's manager cuts it (`feat/<wave>`, such as `feat/phase-0c`), with the plan committed there. Each session cuts its own branch from it, and its PR targets the integration branch. The same session reviews and merges each one in.
+  - A helper's branch merges into the deliverable's branch, never into `main`. A parent that merges it without a PR deletes its GitHub branch in the same step: `gh api -X DELETE repos/h3ckman/<repo>/git/refs/heads/<branch>`.
+- **A wave works on one integration branch per repo** (Alex, 2026-12-15): the director or the effort's manager cuts it (`feat/<wave>`, such as `feat/phase-0c`), with the plan committed there. Each session cuts its own branch from it, and its PR targets the integration branch. The same session reviews and merges each one in. Once its own PR merges (into the umbrella branch or `main`), the branch is retired: if it's in the Shared branches ruleset, Alex takes it out first; then the manager or director who cut it deletes it (`gh api -X DELETE …`, as for a helper's branch).
 - **A project's waves land on one umbrella branch** before `main` (Alex, 2026-12-15): for the UI overhaul, `feat/ui-overhaul`. Each wave's integration branch merges into it through one PR, which runs CI once; the umbrella branch goes to `main` when Alex calls the project done.
 - **Never rename the branch of an open PR:** GitHub closes the PR.
+- **Stale branches** show up in each repo's weekly report (its `branches` listing, which deletes nothing); clear them at the plan pass.
 - **Stacking:** stack a branch on another only when it needs the other's unmerged work.
   - When the base moves, merge it into the stack.
   - Once the base merges, retarget the stacked PR to `main`.
@@ -34,7 +35,7 @@
   - set auto-merge, as below.
 - **Merges are squash merges** (Alex, 2026-12-15): `gh pr merge N --auto --squash --match-head-commit <the SHA you reviewed>`. `main` takes squash only, titled with the PR title, so the commit on `main` is "<PR title> (#N)" (GitHub's ruleset on `main` allows squash only).
   - Except `main` into an umbrella or integration branch (Alex, 2026-12-16): `gh pr merge N --repo <owner/repo> --merge --match-head-commit <SHA>`, so the branch records `main` as a parent.
-- **Never push just to see whether CI passes.** When CI fails for infrastructure reasons, re-run it instead of pushing again.
+- **Never push just to see whether CI passes.** When CI fails for infrastructure reasons, re-run it instead of pushing again. Turning off a workflow or cancelling a run is Alex's: name the command in your report and leave it to him.
 - **Docs-only PRs** (only `.md` files and `docs/`) skip CI: run the local docs check, then `gh pr merge N --admin --squash` (`guard-bash` denies `--admin` for anything else).
 - **Every PR:**
   - has a release note;
@@ -42,11 +43,11 @@
   - says how it was checked and what's not done;
   - carries no Claude attribution.
 - **Reviews:** Alex reviews checkpoints and anything that changes what people see. The director or the effort's manager reviews everything else before it merges.
-- **Auto-fix:** once a child's PR is ready, the child turns on Auto-fix for it (`set_monitor`). Then CI failures, merge conflicts and review comments wake that child, not its parent.
+- **Auto-fix:** once a child's PR is ready, the child turns on Auto-fix for it (`set_monitor`). Then CI failures, merge conflicts and review comments wake that child, not its parent. If auto mode refuses it, don't retry: say so in your report, and your parent or Alex turns it on.
 
 ## Integration
 - **Worktrees don't prevent conflicts.** When several branches land close together, merge them in order, foundations first.
 - **Check the combined result, not each piece:**
   - review the combined diff for duplicated helpers and clashing names;
   - run the tests on it, not only on each branch.
-- **Keep `main` releasable.** After a wave merges, check the next nightly or full run on `main`, and fix a red one before starting new work.
+- **Keep `main` releasable.** After a wave merges, check its run on `main` (in an Apple repo, dispatch one: `gh workflow run apple.yml --ref main`), and fix a red one before starting new work.

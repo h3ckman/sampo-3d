@@ -55,7 +55,8 @@ In this order:
    - the PR and its head SHA;
    - the options in a line each, and your recommendation;
    - what needs Alex, if anything;
-   - every Ruling line, again.
+   - every Ruling line, again;
+   - every issue, PR, release, run and commit as its full GitHub URL, never a bare `#N`.
 
 Fixes come back to you as numbered lists, at most 3 rounds. After the choice is made, your parent tells you whether the plan changes or the PR closes.
 

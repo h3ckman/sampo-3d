@@ -30,6 +30,7 @@ You may hand a bounded sub-question to a `researcher` subagent. You own its answ
 - **What's in it:** the answer first, as a short list of facts; a source for each (a URL, or a path with a line); what you couldn't confirm, and how sure you are. At most {{length}}.
 - Then tell your parent with `SendMessage` (`to` = `{{parent id}}`), in under 15 lines: first a status (`DONE`, `DONE_WITH_CONCERNS` when an answer rests on weak sources, `BLOCKED` or `NEEDS_CONTEXT`), then the answer in a few lines, and the report's path.
 - Where you had to narrow or read the question, say so as a Ruling line: `Ruling: what — why — cost if wrong`.
+- Write every issue, PR, release, run and commit as its full GitHub URL, never a bare `#N`.
 
 ---
 This brief is `{{parent folder}}/docs/briefs/{{file}}`, in your parent's own folder. If you edit it, use the Write or Edit tool, never the shell: it sits outside your worktree, where you run no shell commands.

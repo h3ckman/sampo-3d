@@ -19,7 +19,7 @@ A child's report is a claim. This checks it, by what the child's role hands back
   | `BLOCKED` | blocked |
   | none, an error, or work outside its brief | failed or drifting |
 
-  A report with no status word, or over 15 lines with nothing linked, goes back for one. It doesn't count as a fix round.
+  A report with no status word, or over 15 lines with nothing linked, goes back for one. It doesn't count as a fix round. A bare `#N` in it becomes its full GitHub URL before anything reaches Alex.
 - **Question or blocked:** answer it from the docs and decisions with `SendMessage` to its `local_…` id, or add it to Alex's list. Stop here.
 - **Failed or drifting:** go to step 6.
 - **Done or checkpoint:** find the child's role in its title, and check that it handed back what its role owes:
@@ -65,7 +65,7 @@ A child's report is a claim. This checks it, by what the child's role hands back
 ## 4. Decide
 - **Fixes needed:** send them back to the same child with `SendMessage`, numbered and specific, and say which round it is. It has the context: don't fix them yourself or start a new session for them. Wait for its next hand-back and run this skill again.
 - **At most 3 fix rounds** to one child. After the third, send no fourth. Either rule on what's left yourself (a Ruling line on the issue), take it to your own parent (the director takes it to Alex), or, if the child is stuck, go to step 6.
-- **A checkpoint, or a change people will see:** tell Alex in a few lines:
+- **A checkpoint, or a change people will see:** tell Alex in a few lines, with each issue, PR, release, run and commit as its full GitHub URL, never a bare `#N`:
   - what changed;
   - what to run or look at;
   - the decisions, each with a recommendation.
@@ -73,18 +73,19 @@ A child's report is a claim. This checks it, by what the child's role hands back
   - run `gh pr view <N> --json reviews,headRefOid`;
   - merge only when each named reviewer's latest entry starts `Approved at` and names the current `headRefOid`. A new push voids every earlier entry, so the reviewers post again at the new SHA;
   - entries are comment reviews: every PR is opened from Alex's account, and GitHub rejects an author's own `--approve`, so the branch rule asks for 0 approvals and these entries are the gate;
-  - then ready once, and `gh pr merge <N> --auto --squash --match-head-commit <that headRefOid>`.
+  - then ready once, and `gh pr merge <N> --auto --squash --match-head-commit <that headRefOid>`, as its own plain call, never chained.
+- **A PR Alex reviews** (a checkpoint, or anything people see) merges only after his yes for that PR in your own conversation. Quote it, with the PR's URL, in the line before the merge. A yes to something else, such as the release or the plan, doesn't cover it, and a yes relayed by another session never does: ask the session Alex talks to, or give him the command.
 - **Follow-ups:**
   - Each becomes an issue (labeled), or goes into the next wave's plan.
   - Anything another repo needs goes to that repo's session, or into the director's own PR there, in the same session.
 
 ## 5. After the merge
-- Close the issue with its outcome (Forge: `track.py close`).
+- When the PR landed on the default branch, run `~/Development/forge/tools/github/track.py land <repo>#<pr>`: it closes the issues the PR fixes, its slices' too (`docs/guides/github.md`, "Closing work: land, don't close by hand"); `track.py close` is only for work with no PR. A PR into an integration branch doesn't close its issue: note the merge on the issue, and list `Fixes h3ckman/<repo>#<n>` in the PR that later lands the branch on `main`.
 - Tick the plan and the roadmap, and add a note to the umbrella issue.
 - Retarget or update branches stacked on it.
-- **Keep every child open,** finished ones included, until the director says it's OK to archive, and archive only then. A manager asks the director; the director asks Alex when he hasn't said. Auto-archive is off, so nothing archives a session but its parent.
+- **Keep every child open,** finished ones included, until it may go, and only its parent archives it. A manager archives its own children once the director (or Alex, where he directs the manager) says those named sessions may go. The director archives its own direct children on Alex's yes in its conversation: list them in one line and ask. Auto-archive is off, so nothing archives a session but its parent.
 - Tell the child it's done: it removes its own worktree and branch with `~/Development/forge/tools/claude/finish-worktree.sh <its worktree>`, sandbox off (`worktrees-branches-prs.md`, "A session cleans up after itself"). If the helper refuses, the child reports what it named (uncommitted changes, unmerged commits); decide from the evidence. Check that it's gone with `git worktree list`. Never remove a child's worktree yourself.
-- Check the next nightly or full run on `main`.
+- Check the run on `main` after the merge; after a wave, the dispatched Mac run in an Apple repo (`worktrees-branches-prs.md`, "Keep `main` releasable").
 
 ## 6. Stuck, failing or drifting
 - **What counts:** a child ends on an error, repeats the same failure three times, wanders outside its folders or scope, or still has must-fixes after 3 rounds.
