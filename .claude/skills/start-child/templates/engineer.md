@@ -28,7 +28,7 @@ Done means every box is ticked, or named in your report as not done.
 - Already there: {{inherited: commits, uncommitted or unpushed work, or "nothing"}}.
 - Push with `git push origin HEAD:refs/heads/{{branch}}`, then check it with `git ls-remote --heads origin {{branch}}`.
 - Read git config with `git config --get <key>` or `git config --list`. `guard-bash` refuses writes to any key but a short list (`user.name`, `pull.rebase`, `branch.<name>.merge` and the like): ask Alex to set any other.
-- PR: {{"open a draft PR into <base>, with its release note" or "none: your parent merges your branch into <branch>"}}.
+- PR: {{"open a draft PR into <base>, with its release note" or "none: your parent merges your branch into <branch>"}}. Once it's marked ready, turn on Auto-fix for it (`set_monitor`), as `worktrees-branches-prs.md` says.
 - Tracking: {{issue}}. Commit messages end with `Refs {{issue}}`.
 
 ## What you own
@@ -43,7 +43,7 @@ Only the steps whose order or safety matters (branches, pushes, kit files, the p
 1. {{step}}. Check: `{{command}}`.
 
 - **Builds and tests** run as plain one-line commands, long ones in the background (`sandbox-and-commands.md`). Build slot: {{granted by your parent, or "none: don't build"}}. CI budget: {{…}}.
-- **Snapshots:** {{the snapshots this change re-records and confirms, with the filter that selects them, or "none"}}. Never run the full matrix locally; CI runs it once the PR is ready. Skipping a snapshot run needs Alex's OK, asked through your parent.
+- **Snapshots:** {{the snapshots this change re-records and confirms, with the filter that selects them, or "none"}}. Never run the full matrix locally; CI runs it once a PR into `main` is ready, and weekly on `main`. Skipping a snapshot run needs Alex's OK, asked through your parent.
 - **Refresh points:** after each push. Check for a message from your parent before you start the next step.
 - **Rulings:** when you decide something this brief leaves open, write `Ruling: what — why — cost if wrong` on {{issue}}. If it changes the goal or another session's files, ask instead (`NEEDS_CONTEXT`).
 
@@ -66,7 +66,8 @@ One writer per file. You own your helpers' results and check them before you rep
    - each check, with its command and result;
    - every Ruling line, again;
    - what's not done, and why;
-   - anything for another session or for Alex.
+   - anything for another session or for Alex;
+   - every issue, PR, release, run and commit as its full GitHub URL, never a bare `#N`.
 
 Fixes come back to you as numbered lists, at most 3 rounds. Report each round the same way.
 

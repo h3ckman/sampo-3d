@@ -42,6 +42,18 @@
           }
         ]
       }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "^(architect|engineer|researcher|reviewer|verifier)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/subagent-handback.sh\"",
+            "timeout": 30
+          }
+        ]
+      }
     ]
   }
 }

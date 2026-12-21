@@ -1,10 +1,10 @@
 {
-  "version": "1.3.0",
-  "commit": "9f6e496d0cc18d011a4eb1e57723ac16f39890d1",
+  "version": "1.4.0",
+  "commit": "0ff9c0f1569e2a83d14b46d6f7195e0ada9bc70e",
   "files": {
     "scripts/check.sh": {
       "mode": "100755",
-      "blob": "66e748be038e2a7bc7a0d392aeafd43e4df457eb"
+      "blob": "76aad133b1a4e3c44994e2edcd5ebb0f852e8e22"
     },
     "scripts/docs-check/check.py": {
       "mode": "100755",
@@ -50,49 +50,61 @@
       "mode": "100644",
       "blob": "d8f2bb1ac7571c6512b6b525ef3589decab87d3a"
     },
+    ".claude/rules/ci.md": {
+      "mode": "100644",
+      "blob": "8e2991ee056f643a5f77458e154597bd9672dfe7"
+    },
     ".claude/rules/coordinating-sessions.md": {
       "mode": "100644",
-      "blob": "46ac1ea43c8fad9c538b2019bfab039871fda3cd"
+      "blob": "cd9bdf3479b0067cb43c2bc5d1efe11efef8a403"
+    },
+    ".claude/rules/dependencies.md": {
+      "mode": "100644",
+      "blob": "8485f0d55c4746f777b46eea59949db2460db0d7"
+    },
+    ".claude/rules/engineering.md": {
+      "mode": "100644",
+      "blob": "01b07921b3797c6b304cb757f37a51c4efa1b72d"
     },
     ".claude/rules/files-and-output.md": {
       "mode": "100644",
-      "blob": "a966a55d08caf39d876c4f7ea23f8f7addfea49b"
+      "blob": "e46811f3447ad812992b7ca4bf68ad705ef1a8f5"
     },
     ".claude/rules/plan-and-docs-passes.md": {
       "mode": "100644",
-      "blob": "b634fd5ffd13601e2c69244064f06f606065b048"
+      "blob": "8ff15867134f2108794dc9fcdf963ca0eb39eff3"
     },
     ".claude/rules/sandbox-and-commands.md": {
       "mode": "100644",
-      "blob": "08595fc18ba9c494b61d45c1a2ed1543872c3bee"
+      "blob": "73357083e988174453f0276143ec00c52ab01e14"
     },
     ".claude/rules/worktrees-branches-prs.md": {
       "mode": "100644",
-      "blob": "b628541afbe68fd2a889616ed8d1977be7b5e7ae"
+      "blob": "0428ec19ba3b2a64697ee61859b021d9a4973045"
     },
     ".claude/agents/architect.md": {
       "mode": "100644",
-      "blob": "a92fc2b6f914f65875a523438e3c107502e3364d"
+      "blob": "3996aeb8adfb5b1185a76a17897976f56bb77384"
     },
     ".claude/agents/engineer.md": {
       "mode": "100644",
-      "blob": "073b34f8aa19eeff281d97aafa34bd1017460e20"
+      "blob": "067a357a3d865ecc5fc3ffa29d3944914419dedd"
     },
     ".claude/agents/researcher.md": {
       "mode": "100644",
-      "blob": "df57e79458f9dfbab7a5b2d030066d0dee8e50a5"
+      "blob": "bbcd82072160caf80e2bc38557f5b0a308cf5b4d"
     },
     ".claude/agents/reviewer.md": {
       "mode": "100644",
-      "blob": "5240c94bd3623c0a4bee5ec34ba6223c3f03c1a7"
+      "blob": "fa8e9a0ea04690b5b7837dc6d9a9d35f938878fe"
     },
     ".claude/agents/verifier.md": {
       "mode": "100644",
-      "blob": "4b0afaea98b2ef77f59fd1a15527627a53277988"
+      "blob": "48c3ae98391fc116e0f9f609a72a26a79777d049"
     },
     ".claude/hooks/agent-guard.sh": {
       "mode": "100755",
-      "blob": "582c072302f6fc1af5acba20c3e01bc8b8699aa2"
+      "blob": "5c2b1a78fa853b78c00fd4aa11eb5711a648f44f"
     },
     ".claude/hooks/check-before-stop.sh": {
       "mode": "100755",
@@ -106,41 +118,45 @@
       "mode": "100755",
       "blob": "319c699a8dbdd368a03e4c4ec7ac8c8fcba3d377"
     },
+    ".claude/hooks/subagent-handback.sh": {
+      "mode": "100755",
+      "blob": "5567cabc703361dc27ff8639868a4562ddf1f44b"
+    },
     ".claude/skills/start-child/SKILL.md": {
       "mode": "100644",
-      "blob": "f1a362ea971a34233004ebffcdd9d46dba9fc3d6"
+      "blob": "1a978ec8f756252017a65914fc095f2fc7b1e622"
     },
     ".claude/skills/start-child/templates/architect.md": {
       "mode": "100644",
-      "blob": "1bdd6a5ffc091e002cb47a10b0dfb4ada659a2e3"
+      "blob": "b2c2700785a44f3bf1b698a43ca5b39e2690eb64"
     },
     ".claude/skills/start-child/templates/engineer.md": {
       "mode": "100644",
-      "blob": "e607f94927a2caa27cf1eb6660366ad3e7e6d530"
+      "blob": "3ba3727f957b31a8a9435093554bea8c571ebe68"
     },
     ".claude/skills/start-child/templates/manager.md": {
       "mode": "100644",
-      "blob": "9484ed0c4fa6fddbecbc2f4eea47328c06b3acb0"
+      "blob": "6433387d764c036c294465d3a90178333eefbe90"
     },
     ".claude/skills/start-child/templates/researcher.md": {
       "mode": "100644",
-      "blob": "ee77f2ad17d8334b2eb7a9d63638728d8b4fa7da"
+      "blob": "9f8ab7ef3e029a04d144ea7bc4033994c69d52c5"
     },
     ".claude/skills/start-child/templates/reviewer.md": {
       "mode": "100644",
-      "blob": "7ab1986eab45911293e4e528cbe5a2732d182945"
+      "blob": "cdaa68bd2ff5e2628d235f156f48dc5b9870421e"
     },
     ".claude/skills/start-child/templates/verifier.md": {
       "mode": "100644",
-      "blob": "1e50b79dbf3e104f6c6a69c554f4e56617a6f7f3"
+      "blob": "b24a8d459dd3d326039e10bff87171190f292bb1"
     },
     ".claude/skills/child-handback/SKILL.md": {
       "mode": "100644",
-      "blob": "c9b05798e7ca224736c20d808e41975c5aa1b0ef"
+      "blob": "eff5ea36442bf90aebdf20db7f00e3b72e952076"
     },
     ".claude/skills/track-work/SKILL.md": {
       "mode": "100644",
-      "blob": "95f90339c6f4b28553cf275821032587c08f1656"
+      "blob": "1b71035a375c2957071b558a09ee9e32da3f753f"
     },
     ".claude/skills/docs-lookup/SKILL.md": {
       "mode": "100644",
@@ -165,6 +181,14 @@
     ".claude/skills/docs-lookup/test_lookup.py": {
       "mode": "100644",
       "blob": "5c74c849798b41a3d858a537ef8bd615fe2bee6a"
+    },
+    ".claude/skills/merge-slice/SKILL.md": {
+      "mode": "100644",
+      "blob": "f34d4133f0b384ddaee05f837f27fe5ca2cc63b9"
+    },
+    ".claude/skills/kit-release/SKILL.md": {
+      "mode": "100644",
+      "blob": "153382260a2c62e5f5d9af9cd7b23ea3539ed00e"
     }
   },
   "hooks": {
@@ -199,6 +223,18 @@
             "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/check-before-stop.sh\"",
             "timeout": 900,
             "statusMessage": "Running the repo's checks before finishing"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "^(architect|engineer|researcher|reviewer|verifier)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/subagent-handback.sh\"",
+            "timeout": 30
           }
         ]
       }
