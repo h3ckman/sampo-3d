@@ -316,12 +316,16 @@ fn item_transforms_that_arent_finite_are_malformed() {
             );
         }
     }
-    // Finite after reading but not after the unit's scale (feet to millimeters).
-    let result = read_3mf(&one_item("foot", "1 0 0 0 1 0 0 0 1 1e306 0 0"), false);
-    assert!(
-        matches!(result, Err(FormatError::Malformed(_))),
-        "{result:?}"
-    );
+    // Finite in f32 as written (2e36 feet), but not once scaled to millimeters (6.1e38).
+    for applied in [true, false] {
+        let result = read_3mf(&one_item("foot", "1 0 0 0 1 0 0 0 1 2e36 0 0"), applied);
+        assert!(
+            matches!(&result, Err(FormatError::Malformed(r)) if r.contains("isn't finite")),
+            "2e36 feet, applied {applied}: {result:?}"
+        );
+    }
+    // Just inside: 1e36 feet is 3.0e38 mm.
+    assert!(read_3mf(&one_item("foot", "1 0 0 0 1 0 0 0 1 1e36 0 0"), false).is_ok());
 }
 
 #[test]

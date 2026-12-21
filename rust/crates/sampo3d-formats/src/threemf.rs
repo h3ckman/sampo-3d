@@ -432,7 +432,11 @@ pub fn read(data: &[u8], options: &ReadOptions) -> Result<Mesh> {
         for t in &mut placed[9..] {
             *t *= mm;
         }
-        if !placed.iter().all(|x| x.is_finite()) {
+        // Scaled to millimeters, still finite in the f32 the positions are moved in.
+        if !placed
+            .iter()
+            .all(|&x| x.is_finite() && (x as f32).is_finite())
+        {
             return malformed(NOT_FINITE);
         }
         emitter.item = Some(BuildItem {

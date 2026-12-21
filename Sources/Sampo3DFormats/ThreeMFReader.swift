@@ -148,7 +148,8 @@ enum ThreeMFReader {
         for (index, item) in main.items.enumerated() {
             var placed = main.itemTransforms[index]
             for k in 9..<12 { placed[k] *= unit.millimetersExactly }
-            guard let transform = ThreeMFTransform(values: placed) else {
+            // Scaled to millimeters, still finite in the Float the positions are moved in.
+            guard placed.allSatisfy({ Float($0).isFinite }), let transform = ThreeMFTransform(values: placed) else {
                 throw ViewportFormatError.malformed("a build item's transform isn't finite")
             }
             currentItem = ViewportMesh.BuildItem(index: index, transform: transform)

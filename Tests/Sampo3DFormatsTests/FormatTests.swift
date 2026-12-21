@@ -169,7 +169,16 @@ struct FormatTests {
         #expect(throws: ViewportFormatError.malformed("a build item's transform isn't finite")) {
             try ThreeMFReader.read(broken, options: options)
         }
-        #expect(throws: ViewportFormatError.self) { try ViewportMesh(data: broken, format: .threeMF, options: options) }
+        #expect(throws: ViewportFormatError.malformed("a build item's transform isn't finite")) {
+            try ViewportMesh(data: broken, format: .threeMF, options: options)
+        }
+        let feet = try Data(contentsOf: fixture("item-not-finite-feet.3mf"))
+        #expect(throws: ViewportFormatError.malformed("a build item's transform isn't finite")) {
+            try ThreeMFReader.read(feet, options: options)
+        }
+        #expect(throws: ViewportFormatError.malformed("a build item's transform isn't finite")) {
+            try ViewportMesh(data: feet, format: .threeMF, options: options)
+        }
         let placed = ViewportMesh.PlacedItem(item: .init(index: 0, transform: .identity), parts: [])
         #expect(placed.parts.isEmpty)
     }
