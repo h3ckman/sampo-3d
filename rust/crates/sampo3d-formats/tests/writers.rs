@@ -258,6 +258,20 @@ fn what_a_3mf_cant_hold_is_an_error() {
     p.metadata.push(meta("tf:generator", "x"));
     assert!(invalid(p), "an undeclared prefix");
     let mut p = ok();
+    p.metadata = vec![meta("Title", "A"), meta("Title", "B")];
+    assert!(invalid(p), "a metadata name given twice");
+    let mut p = ok();
+    p.namespaces = vec![
+        ("tf".into(), "https://a".into()),
+        ("tf".into(), "https://b".into()),
+    ];
+    assert!(invalid(p), "a prefix declared twice");
+    for reserved in ["xml", "xmlns", "XMLfoo"] {
+        let mut p = ok();
+        p.namespaces = vec![(reserved.into(), "https://a".into())];
+        assert!(invalid(p), "the reserved prefix {reserved}");
+    }
+    let mut p = ok();
     p.thumbnail = Some(b"GIF89a".to_vec());
     assert!(invalid(p), "a thumbnail that isn't a PNG");
     let mut p = ok();

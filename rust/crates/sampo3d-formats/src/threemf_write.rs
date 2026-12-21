@@ -125,12 +125,28 @@ impl ThreeMfPackage {
                 )));
             }
         }
+        let mut prefixes = std::collections::HashSet::new();
         for (prefix, uri) in &self.namespaces {
-            if !is_xml_name(prefix) || prefix.contains('.') || uri.is_empty() {
+            // XML reserves every prefix that starts with "xml", in any case.
+            if !is_xml_name(prefix)
+                || prefix.contains('.')
+                || prefix.to_ascii_lowercase().starts_with("xml")
+                || uri.is_empty()
+            {
                 return Err(bad(format!("namespace {prefix:?} = {uri:?}")));
             }
+            if !prefixes.insert(prefix.as_str()) {
+                return Err(bad(format!(
+                    "namespace prefix {prefix:?} is declared twice"
+                )));
+            }
         }
+        let mut names = std::collections::HashSet::new();
         for m in &self.metadata {
+            // The core specification: a metadata name is unique within its model.
+            if !names.insert(m.name.as_str()) {
+                return Err(bad(format!("metadata {:?} is given twice", m.name)));
+            }
             let known = WELL_KNOWN_METADATA.contains(&m.name.as_str());
             let qualified = m.name.split_once(':').is_some_and(|(prefix, local)| {
                 is_xml_name(local) && self.namespaces.iter().any(|(p, _)| p == prefix)
