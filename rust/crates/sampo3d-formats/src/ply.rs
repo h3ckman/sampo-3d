@@ -258,6 +258,7 @@ pub fn read(data: &[u8], options: &ReadOptions) -> Result<Mesh> {
         colors: (!colors.is_empty()).then_some(colors),
         indices,
         color: None,
+        build_item: None,
     };
     Ok(Mesh {
         parts: vec![part],

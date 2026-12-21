@@ -182,6 +182,7 @@ pub fn read(data: &[u8], options: &ReadOptions, resources: &dyn Resources) -> Re
             colors: b.has_colors.then_some(b.colors),
             positions: b.positions,
             indices: b.indices,
+            build_item: None,
         })
         .collect();
     Ok(Mesh {

@@ -409,6 +409,7 @@ pub fn read(data: &[u8], options: &ReadOptions, resources: &dyn Resources) -> Re
                     positions,
                     indices,
                     color,
+                    build_item: None,
                 });
             }
         }

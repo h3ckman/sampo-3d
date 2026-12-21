@@ -90,6 +90,9 @@ fn conformance_suite() {
             if let Some(max) = o["maximumTriangles"].as_u64() {
                 options.maximum_triangles = max;
             }
+            if let Some(apply) = o["applyBuildTransforms"].as_bool() {
+                options.apply_build_transforms = apply;
+            }
         }
         let resources = Folder(spec().join("fixtures"));
         let none = sampo3d_formats::NoResources;
@@ -175,6 +178,28 @@ fn conformance_suite() {
                 near(&color, &floats(c), 0.001),
                 &format!("first vertex colour {color:?}"),
             );
+        }
+        if let Some(items) = expect["buildItems"].as_array() {
+            let got: Vec<Option<u64>> = mesh
+                .parts
+                .iter()
+                .map(|p| p.build_item.map(|i| i.index as u64))
+                .collect();
+            let want: Vec<Option<u64>> = items.iter().map(Value::as_u64).collect();
+            check(got == want, &format!("build items {got:?}"));
+        }
+        if let Some(transforms) = expect["itemTransforms"].as_array() {
+            check(transforms.len() == mesh.parts.len(), "item transforms");
+            for (part, want) in mesh.parts.iter().zip(transforms) {
+                let got = part
+                    .build_item
+                    .map(|i| i.transform.map(|x| x as f32).to_vec())
+                    .unwrap_or_default();
+                check(
+                    near(&got, &floats(want), 0.01),
+                    &format!("item transform {got:?}"),
+                );
+            }
         }
         if let Some(colors) = expect["partColors"].as_array() {
             for (part, want) in mesh.parts.iter().zip(colors) {

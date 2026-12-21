@@ -2,7 +2,8 @@
 //! 3MF: the core specification (the model's unit, meshes, components, build items and their
 //! transforms), base materials and colour groups, and the Production extension's `p:path`
 //! references to objects in other model parts. Z up; the unit comes from the model unless the
-//! options override it.
+//! options override it. Each part carries its build item's index and transform; the item's
+//! transform is applied to the positions unless the options say not to.
 use std::collections::HashMap;
 use std::io::{Cursor, Read};
 
@@ -10,7 +11,8 @@ use quick_xml::XmlVersion;
 use quick_xml::events::Event;
 
 use crate::{
-    Format, Mesh, Part, ReadOptions, Result, Unit, check, face_normal, linear_from_srgb, malformed,
+    BuildItem, Format, Mesh, Part, ReadOptions, Result, Unit, check, face_normal, linear_from_srgb,
+    malformed,
 };
 
 /// A small XML tree with namespace prefixes dropped from names.
@@ -177,7 +179,23 @@ struct Object {
 struct Model {
     unit: Unit,
     objects: HashMap<String, Object>,
-    items: Vec<Component>,
+    /// Each build item, with its transform as written, in `f64`, for [`BuildItem`].
+    items: Vec<(Component, [f64; 12])>,
+}
+
+/// A transform's twelve numbers as written, in `f64`; identity when there's none.
+fn exact_transform(text: Option<&str>) -> Result<[f64; 12]> {
+    let Some(text) = text else {
+        return Ok([1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]);
+    };
+    let values: Vec<f64> = text
+        .split_ascii_whitespace()
+        .filter_map(|v| v.parse().ok())
+        .collect();
+    match <[f64; 12]>::try_from(values) {
+        Ok(m) => Ok(m),
+        Err(_) => malformed("a transform without 12 numbers"),
+    }
 }
 
 /// `#RRGGBB` or `#RRGGBBAA` (sRGB) as linear RGBA.
@@ -294,11 +312,14 @@ fn parse_model(tree: &Node) -> Result<Model> {
         let Some(target) = item.attr("objectid") else {
             continue;
         };
-        items.push(Component {
-            object: target.into(),
-            path: item.attr("path").map(String::from),
-            transform: Transform::parse(item.attr("transform"))?,
-        });
+        items.push((
+            Component {
+                object: target.into(),
+                path: item.attr("path").map(String::from),
+                transform: Transform::parse(item.attr("transform"))?,
+            },
+            exact_transform(item.attr("transform"))?,
+        ));
     }
     Ok(Model {
         unit,
@@ -382,11 +403,11 @@ pub fn read(data: &[u8], options: &ReadOptions) -> Result<Mesh> {
     }
     let main_unit = package.model(&root)?.unit;
     let unit = options.unit.unwrap_or(main_unit);
-    let items: Vec<(String, Option<String>, Transform)> = package
+    let items: Vec<(String, Option<String>, Transform, [f64; 12])> = package
         .model(&root)?
         .items
         .iter()
-        .map(|i| (i.object.clone(), i.path.clone(), i.transform))
+        .map(|(i, exact)| (i.object.clone(), i.path.clone(), i.transform, *exact))
         .collect();
     let mut emitter = Emitter {
         package,
@@ -394,15 +415,24 @@ pub fn read(data: &[u8], options: &ReadOptions) -> Result<Mesh> {
         options,
         parts: Vec::new(),
         triangles: 0,
+        item: None,
     };
-    for (object, path, transform) in items {
-        emitter.emit(
-            &object,
-            path.as_deref().unwrap_or(&root),
-            transform,
-            0,
-            None,
-        )?;
+    let mm = f64::from(unit.millimeters());
+    for (index, (object, path, transform, exact)) in items.into_iter().enumerate() {
+        let mut placed = exact;
+        for t in &mut placed[9..] {
+            *t *= mm;
+        }
+        emitter.item = Some(BuildItem {
+            index,
+            transform: placed,
+        });
+        let applied = if options.apply_build_transforms {
+            transform
+        } else {
+            Transform::IDENTITY
+        };
+        emitter.emit(&object, path.as_deref().unwrap_or(&root), applied, 0, None)?;
     }
     Ok(Mesh {
         parts: emitter.parts,
@@ -417,6 +447,8 @@ struct Emitter<'a> {
     options: &'a ReadOptions,
     parts: Vec<Part>,
     triangles: u64,
+    /// The build item being emitted.
+    item: Option<BuildItem>,
 }
 
 impl Emitter<'_> {
@@ -479,6 +511,7 @@ impl Emitter<'_> {
                     normals: Some(normals),
                     colors: has_colors.then_some(colors),
                     color: if has_colors { None } else { object.color },
+                    build_item: self.item,
                 },
                 object.triangles.len() as u64,
             ));
