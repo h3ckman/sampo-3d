@@ -1,0 +1,275 @@
+# SPDX-License-Identifier: MPL-2.0
+#
+# Every Mac job of Sampo3D (forge D-70). It runs on dispatch, from weekly.yml on main and inside
+# the release; never on a pull request or a push:
+# - on dispatch, on any branch: gh workflow run apple.yml --ref <branch>. `swift` and `rust` choose
+#   the jobs (both by default); for example -f rust=false runs only the Swift ones.
+# - when called: by weekly.yml on main (swift and rust, everything), and by release.yml (binaries
+#   only, which runs the Swift tests against the new binary itself).
+# The jobs:
+# - swift: the camera maths and gesture rules on macOS (with the spec's test vectors), the whole
+#   package for the iOS Simulator, the sample built for the Simulator, and the DocC catalog.
+# - sample: the sample run through its UI tests on an iPhone and an iPad simulator.
+# - rust: the generators' conformance vectors (macOS native); the G-code layer on Metal and its
+#   preview benchmark; Sampo3DFFI.xcframework (VK-14) for iOS, the iOS Simulator and macOS; the
+#   committed Swift bindings match; the Swift tests with the library linked (the generators' G1
+#   exit check and conformance vectors among them, on macOS and on an iOS Simulator); the package
+#   built for an iOS device and the iOS Simulator, and the sample for the Simulator.
+# - binaries (release.yml only, with binaries: true; a dispatch has no such input):
+#   scripts/release-binaries.sh <version> builds the XCFramework, zips it, writes SHA256SUMS and
+#   points rust/ffi.lock.json at that version's release asset; the Swift tests then run against
+#   it. Its `release-binaries` artifact belongs to the release's run, whose publish job takes it.
+# The test jobs run on GitHub's xcode-27 image (the package's tools version is 6.4), with Xcode 27.2
+# selected. binaries runs there too, unless the MACOS_RUNNER repository variable names another
+# runner label (for example a larger GitHub-hosted image when the standard one queues); that runner
+# needs Xcode 27.2 at /Applications/Xcode_27.2.app.
+name: Apple
+
+on:
+  workflow_dispatch:
+    inputs:
+      swift:
+        description: "The Swift jobs: macOS, iOS Simulator, DocC, and the sample's UI tests"
+        type: boolean
+        default: true
+      rust:
+        description: "The Rust library on the Mac: XCFramework, Metal, and the Swift tests with it"
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      swift:
+        description: "The Swift jobs: macOS, iOS Simulator, DocC, and the sample's UI tests"
+        type: boolean
+        default: true
+      rust:
+        description: "The Rust library on the Mac: XCFramework, Metal, and the Swift tests with it"
+        type: boolean
+        default: true
+      binaries:
+        description: "release.yml only: build the release's XCFramework, lock file and SHA256SUMS"
+        type: boolean
+        default: false
+      version:
+        description: "binaries: the Sampo3D version, without a v (release.yml checks it)"
+        type: string
+        default: ""
+
+permissions: {}
+
+# One run at a time per caller and ref. A dispatch (this workflow's own name) cancels an older one
+# on the same ref; a run called by weekly.yml or release.yml is in its caller's group (a called run
+# sees its caller's name) and is never cancelled.
+concurrency:
+  group: apple-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.workflow == 'Apple' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  swift:
+    name: macOS, iOS Simulator, DocC
+    if: inputs.swift
+    runs-on: xcode-27
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Xcode 27.2
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version && swift --version
+      - name: The Rust library at this commit (the Swift APIs build against its headers)
+        run: |
+          rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust/rust-toolchain.toml)" --profile minimal \
+            --target aarch64-apple-ios-sim,aarch64-apple-darwin
+          scripts/build-ffi.sh --slice ios-simulator --slice macos
+      - run: swift test
+      - name: Build for the iOS Simulator
+        run: |
+          xcodebuild build -scheme Sampo3D-Package -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO
+      - name: Build the sample for the iOS Simulator
+        run: |
+          xcodebuild build -project Examples/ViewingModels/ViewingModels.xcodeproj -scheme ViewingModels \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO
+      - name: Build the documentation
+        run: |
+          xcodebuild docbuild -scheme Sampo3D -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO
+
+  sample:
+    # The sample run the way a person uses it: every bundled model opens, in time, on an iPhone
+    # and an iPad simulator. A build alone doesn't show a screen that never finishes loading.
+    name: Sample on ${{ matrix.device }}
+    if: inputs.swift
+    runs-on: xcode-27
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    # Each simulator by name on Xcode 27.2's own iOS 27.2 runtime, booted before the tests;
+    # scripts/boot-simulator.sh fails if it's missing. The image also has an iOS 27.2 runtime with
+    # only the iPhone Duo, whose build (24B91016s) Xcode 27.2 can't read, and the iPhone's test
+    # runner stalled before any test ran when xcodebuild booted it itself (#48).
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - device: iPhone
+            simulator: iPhone 17
+          - device: iPad
+            simulator: iPad Pro 13-inch (M5)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Xcode 27.2
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version && swift --version
+      - name: The Rust library at this commit (the Swift APIs build against its headers)
+        run: |
+          rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust/rust-toolchain.toml)" --profile minimal \
+            --target aarch64-apple-ios-sim,aarch64-apple-darwin
+          scripts/build-ffi.sh --slice ios-simulator --slice macos
+      - name: Boot the ${{ matrix.simulator }} simulator (iOS 27.2)
+        id: simulator
+        env:
+          SIMULATOR: ${{ matrix.simulator }}
+        run: |
+          udid="$(scripts/boot-simulator.sh "$SIMULATOR" 27.2)"
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      - name: Run the sample's UI tests on ${{ matrix.simulator }}
+        env:
+          UDID: ${{ steps.simulator.outputs.udid }}
+          # Alex's ruling, 2026-12-20 (https://github.com/h3ckman/sampo-3d/issues/48): CI's virtual
+          # GPU is several times slower than a Mac, so here the UI tests only guard against hangs
+          # and big slowdowns. They keep 4 s and 1 s by default, on a Mac and on devices; the
+          # benchmark tracks speed. xcodebuild passes TEST_RUNNER_<name> to the tests as <name>.
+          TEST_RUNNER_SAMPO_UI_MODEL_OPEN_LIMIT_SECONDS: "45"
+          TEST_RUNNER_SAMPO_UI_ON_SCREEN_LIMIT_SECONDS: "20"
+        run: |
+          xcodebuild test -project Examples/ViewingModels/ViewingModels.xcodeproj -scheme ViewingModels \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -resultBundlePath "$RUNNER_TEMP/Sample-${{ matrix.device }}.xcresult" CODE_SIGNING_ALLOWED=NO
+      - name: Keep the test results and screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sample-${{ matrix.device }}
+          path: ${{ runner.temp }}/Sample-${{ matrix.device }}.xcresult
+          retention-days: 14
+
+  rust:
+    name: XCFramework, Metal and Swift with the Rust library (macOS)
+    if: inputs.rust
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Xcode 27.2
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version && swift --version
+      - name: Rust toolchain and Apple targets
+        run: |
+          rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust/rust-toolchain.toml)" --profile minimal \
+            --target aarch64-apple-ios,aarch64-apple-ios-sim,aarch64-apple-darwin
+      - name: The G-code layer on Metal, and its preview benchmark (1.28 M moves)
+        working-directory: rust
+        env:
+          VKR_REQUIRE_GPU: "1"
+          VKR_GCODE_BENCHMARK: "1280000"
+          VKR_BENCHMARK_RESULTS: ${{ runner.temp }}/benchmarks
+        run: |
+          cargo test -p sampo3d-render --locked --test gcode_render -- --nocapture
+          cargo test -p sampo3d-render --locked --release --test gcode_benchmark -- --nocapture | tee "$RUNNER_TEMP/gcode-benchmark.log"
+          grep '^BENCHMARK' "$RUNNER_TEMP/gcode-benchmark.log" >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Keep the G-code benchmark
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gcode-benchmark
+          path: ${{ runner.temp }}/benchmarks
+          if-no-files-found: error
+      - name: The generators' conformance vectors, macOS native
+        working-directory: rust
+        run: cargo test --locked -p sampo3d-catalog --test vectors -- --nocapture
+      - run: scripts/build-ffi.sh
+      - name: The committed Swift bindings match the crates
+        run: git diff --exit-code Sources/Sampo3DFormatsRust Sources/Sampo3DGeneratorsRust
+      - name: Swift tests with the Rust library
+        run: swift test
+      - name: Build the package for the iOS Simulator with the Rust library
+        run: |
+          xcodebuild build -scheme Sampo3D-Package -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO
+      - name: Build the package for an iOS device with the Rust library
+        run: |
+          xcodebuild build -scheme Sampo3D-Package -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO -quiet
+      # The renderer's tests make a real wgpu context, so they catch a GPU backend the Simulator's
+      # Metal can't open (wgpu 31's indirect command buffer probe aborted it, #48).
+      - name: The generators' and the renderer's Swift tests on an iOS Simulator (the G1 exit check, the conformance vectors, a context and a drawn plate)
+        # iPhone 17 on Xcode 27.2's iOS 27.2 runtime, booted first, as the sample job's (why: there).
+        run: |
+          udid="$(scripts/boot-simulator.sh "iPhone 17" 27.2)"
+          xcodebuild test -scheme Sampo3D-Package -destination "id=$udid" \
+            -only-testing:Sampo3DGeometryTests \
+            -only-testing:Sampo3DRenderTests \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO
+      - name: Build the sample with the Rust library
+        run: |
+          xcodebuild build -project Examples/ViewingModels/ViewingModels.xcodeproj -scheme ViewingModels \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO
+      - name: Keep the XCFramework
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Sampo3DFFI.xcframework
+          path: rust/build/Sampo3DFFI.xcframework
+
+  # Moved from release.yml unchanged: its steps, runner, artifact name, paths and retention are what
+  # the release publishes, which forge-ios and SlicerKit pin.
+  binaries:
+    name: Build the XCFramework
+    if: inputs.binaries
+    runs-on: ${{ vars.MACOS_RUNNER || 'xcode-27' }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Xcode 27.2
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version && swift --version
+
+      - name: Rust toolchain and Apple targets
+        run: |
+          rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust/rust-toolchain.toml)" --profile minimal \
+            --target aarch64-apple-ios,aarch64-apple-ios-sim,aarch64-apple-darwin
+
+      - name: Build, zip and lock
+        env:
+          VERSION: ${{ inputs.version }}
+        run: scripts/release-binaries.sh "$VERSION"
+
+      - name: The committed Swift bindings match the crate
+        run: git diff --exit-code Sources/Sampo3DFormatsRust Sources/Sampo3DGeneratorsRust
+
+      - name: Swift tests against the new binary
+        run: swift test
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-binaries
+          path: |
+            rust/build/release/
+            rust/ffi.lock.json
+          if-no-files-found: error
+          retention-days: 14

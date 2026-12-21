@@ -9,7 +9,7 @@ final class ViewingModelsUITests: XCTestCase {
 
     // The limits are tight here and on a device, as Alex ruled on 2026-12-20 (#48). CI's
     // simulators run on a virtual GPU that is several times slower, so CI sets looser limits
-    // through these variables (swift.yml) as a guard against hangs; the benchmark tracks speed.
+    // through these variables (apple.yml) as a guard against hangs; the benchmark tracks speed.
 
     /// How long a bundled model may take, from the tap to a 3D view the app is ready to use.
     /// The bundled files are a few kilobytes; reading one takes milliseconds.
