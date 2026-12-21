@@ -38,6 +38,8 @@ pub struct FfiReadOptions {
     pub unit: Option<FfiUnit>,
     pub up_axis: Option<FfiUpAxis>,
     pub maximum_triangles: u64,
+    /// 3MF: apply each build item's transform to its parts (else it's only beside them).
+    pub apply_build_transforms: bool,
 }
 
 #[derive(uniffi::Record)]
@@ -50,6 +52,11 @@ pub struct FfiPart {
     pub colors: Option<Vec<f32>>,
     pub indices: Vec<u32>,
     pub color: Option<Vec<f32>>,
+    /// 3MF: the part's build item, its place in the build from 0.
+    pub build_item_index: Option<u64>,
+    /// 3MF: that item's transform, twelve numbers (row-major 4×3, points as row vectors),
+    /// translation in millimeters.
+    pub build_item_transform: Option<Vec<f64>>,
 }
 
 #[derive(uniffi::Record)]
@@ -133,6 +140,7 @@ pub fn read_mesh(
             FfiUpAxis::Z => formats::UpAxis::Z,
         }),
         maximum_triangles: options.maximum_triangles,
+        apply_build_transforms: options.apply_build_transforms,
     };
     let mesh = formats::read(&data, format, &options, &Bridge(resources)).map_err(|e| match e {
         formats::FormatError::Malformed(reason) => FfiFormatError::Malformed { reason },
@@ -151,6 +159,8 @@ pub fn read_mesh(
                 colors: p.colors.map(|c| c.into_iter().flatten().collect()),
                 indices: p.indices,
                 color: p.color.map(|c| c.to_vec()),
+                build_item_index: p.build_item.map(|i| i.index as u64),
+                build_item_transform: p.build_item.map(|i| i.transform.to_vec()),
             })
             .collect(),
     })

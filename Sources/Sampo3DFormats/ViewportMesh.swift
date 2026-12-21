@@ -25,15 +25,21 @@ public struct ViewportMesh: Hashable, Sendable {
         public var indices: [UInt32]
         /// The part's color (linear RGBA), from its material, when the file has one.
         public var color: SIMD4<Float>?
+        /// 3MF only: the build item the part belongs to. An item made of components (the
+        /// Production extension's `p:path` parts, as slicers write projects) gives several parts
+        /// with the same item; ``ViewportMesh/placedItems`` puts them back together.
+        public var buildItem: BuildItem?
 
         public init(name: String? = nil, positions: [SIMD3<Float>], normals: [SIMD3<Float>]? = nil,
-                    colors: [SIMD4<Float>]? = nil, indices: [UInt32], color: SIMD4<Float>? = nil) {
+                    colors: [SIMD4<Float>]? = nil, indices: [UInt32], color: SIMD4<Float>? = nil,
+                    buildItem: BuildItem? = nil) {
             self.name = name
             self.positions = positions
             self.normals = normals
             self.colors = colors
             self.indices = indices
             self.color = color
+            self.buildItem = buildItem
         }
 
         public var triangleCount: Int { indices.count / 3 }
@@ -50,6 +56,27 @@ public struct ViewportMesh: Hashable, Sendable {
         }
     }
 
+    /// A 3MF build item: one object placed on the plate.
+    public struct BuildItem: Hashable, Sendable {
+        /// Its place in the file's build, from 0.
+        public var index: Int
+        /// Its transform, the translation in millimeters. Applied to its parts' positions unless
+        /// the file was read with ``ViewportReadOptions/appliesBuildTransforms`` off.
+        public var transform: ThreeMFTransform
+
+        public init(index: Int, transform: ThreeMFTransform) {
+            self.index = index
+            self.transform = transform
+        }
+    }
+
+    /// A build item and its parts: one object on the plate.
+    public struct PlacedItem: Hashable, Sendable {
+        public var item: BuildItem
+        /// Every part of the item, in the file's order.
+        public var parts: [Part]
+    }
+
     public var parts: [Part]
     /// The unit the file was written in (its values are converted to millimeters).
     public var sourceUnit: ViewportUnit
@@ -63,6 +90,23 @@ public struct ViewportMesh: Hashable, Sendable {
     }
 
     public var triangleCount: Int { parts.reduce(0) { $0 + $1.triangleCount } }
+
+    /// A 3MF's build items in build order, each with its parts: one object per item, however
+    /// many components it's made of. Empty for other formats.
+    public var placedItems: [PlacedItem] {
+        var items: [PlacedItem] = []
+        for part in parts {
+            guard let item = part.buildItem else { continue }
+            if let last = items.indices.last, items[last].item == item {
+                items[last].parts.append(part)
+            } else if let earlier = items.firstIndex(where: { $0.item == item }) {
+                items[earlier].parts.append(part)
+            } else {
+                items.append(PlacedItem(item: item, parts: [part]))
+            }
+        }
+        return items.sorted { $0.item.index < $1.item.index }
+    }
 
     /// The box around every part, in millimeters; nil for an empty mesh.
     public var bounds: (min: SIMD3<Float>, max: SIMD3<Float>)? {
@@ -172,11 +216,18 @@ public struct ViewportReadOptions: Hashable, Sendable {
     public var upAxis: ViewportUpAxis?
     /// The most triangles to read; a larger file throws ``ViewportFormatError/tooLarge(triangles:)``.
     public var maximumTriangleCount: Int
+    /// 3MF only: whether each build item's transform is applied to its parts' positions (the
+    /// default). Off, the parts stay in their object's own coordinates (component transforms
+    /// inside the item still applied) and the item's transform is only in
+    /// ``ViewportMesh/Part/buildItem``: how a kept plate reopens with each placement apart.
+    public var appliesBuildTransforms: Bool
 
-    public init(unit: ViewportUnit? = nil, upAxis: ViewportUpAxis? = nil, maximumTriangleCount: Int = 20_000_000) {
+    public init(unit: ViewportUnit? = nil, upAxis: ViewportUpAxis? = nil, maximumTriangleCount: Int = 20_000_000,
+                appliesBuildTransforms: Bool = true) {
         self.unit = unit
         self.upAxis = upAxis
         self.maximumTriangleCount = maximumTriangleCount
+        self.appliesBuildTransforms = appliesBuildTransforms
     }
 
     /// The file's numbers as they are: no scale to millimeters and no turn to Z up, whatever the

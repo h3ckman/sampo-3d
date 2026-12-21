@@ -42,6 +42,7 @@ struct FormatTests {
                 options.unit = (given["unit"] as? String).flatMap(ViewportUnit.init(rawValue:))
                 options.upAxis = (given["upAxis"] as? String).flatMap(ViewportUpAxis.init(rawValue:))
                 if let maximum = given["maximumTriangles"] as? Int { options.maximumTriangleCount = maximum }
+                if let apply = given["applyBuildTransforms"] as? Bool { options.appliesBuildTransforms = apply }
             }
             let result: Result<ViewportMesh, Error>
             if let file = test["file"] as? String {
@@ -90,6 +91,18 @@ struct FormatTests {
                 let first = mesh.parts[0].colors?.first ?? .zero
                 #expect(near([first.x, first.y, first.z, first.w], color, 0.001), "\(name): first vertex colour \(first)")
             }
+            if let items = expect["buildItems"] as? [Any] {
+                let got = mesh.parts.map { $0.buildItem?.index }
+                let want = items.map { $0 as? Int }
+                #expect(got == want, "\(name): build items \(got)")
+            }
+            if let transforms = expect["itemTransforms"] as? [[Double]] {
+                #expect(transforms.count == mesh.parts.count, "\(name): item transforms")
+                for (part, want) in zip(mesh.parts, transforms) {
+                    let got = part.buildItem?.transform.values.map(Float.init) ?? []
+                    #expect(near(got, want.map(Float.init), 0.01), "\(name): item transform \(got)")
+                }
+            }
             if let colors = expect["partColors"] as? [Any] {
                 for (part, want) in zip(mesh.parts, colors) {
                     if let want = want as? [Double] {
@@ -108,6 +121,37 @@ struct FormatTests {
         let mesh = try ViewportMesh(contentsOf: fixture("cube.usda"))
         #expect(mesh.sourceUnit == .centimeters && mesh.triangleCount == 12)
         #expect(close(mesh.bounds!.max - mesh.bounds!.min, SIMD3(100, 100, 100), 0.1))
+    }
+
+    /// Both 3MF readers (the shared Rust one when linked, and the Swift fallback run directly)
+    /// give each part its build item and the item's transform, apply it or leave it beside the
+    /// parts as asked, and put an item made of components back together.
+    @Test("3MF build items, from both readers", arguments: ["pair-inches.3mf", "bracket-production.3mf"], [true, false])
+    func buildItems(file: String, applies: Bool) throws {
+        let options = ViewportReadOptions(appliesBuildTransforms: applies)
+        let data = try Data(contentsOf: fixture(file))
+        let shared = try ViewportMesh(data: data, format: .threeMF, options: options)
+        let swift = try ThreeMFReader.read(data, options: options)
+        #expect(shared.parts.count == swift.parts.count)
+        for (a, b) in zip(shared.parts, swift.parts) {
+            #expect(a.buildItem?.index == b.buildItem?.index)
+            let (x, y) = (a.buildItem?.transform.values ?? [], b.buildItem?.transform.values ?? [])
+            #expect(x.count == 12 && zip(x, y).allSatisfy { abs($0 - $1) < 1e-9 })
+            #expect(a.positions.count == b.positions.count
+                    && zip(a.positions, b.positions).allSatisfy { close($0, $1, 1e-4) })
+        }
+        let items = shared.placedItems
+        #expect(items.count == 1, "one build item, one object")
+        #expect(items.first?.parts.count == shared.parts.count)
+        let low = try #require(shared.bounds).min
+        let offset: SIMD3<Float> = file == "pair-inches.3mf" ? [25.4, 25.4, 0] : [117.5, 117.5, 0]
+        #expect(close(low, applies ? offset : .zero, 1e-3))
+    }
+
+    @Test("Other formats have no build items")
+    func noBuildItems() throws {
+        let mesh = try ViewportMesh(contentsOf: fixture("cube-binary.stl"))
+        #expect(mesh.parts.allSatisfy { $0.buildItem == nil } && mesh.placedItems.isEmpty)
     }
 
     @Test("Unknown extensions, and which readers run")

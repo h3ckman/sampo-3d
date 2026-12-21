@@ -16,7 +16,8 @@ enum RustReaders {
         case .usd: throw ViewportFormatError.needsFile
         }
         let ffiOptions = FfiReadOptions(unit: options.unit.map(unit), upAxis: options.upAxis.map { $0 == .y ? .y : .z },
-                                        maximumTriangles: UInt64(max(options.maximumTriangleCount, 0)))
+                                        maximumTriangles: UInt64(max(options.maximumTriangleCount, 0)),
+                                        applyBuildTransforms: options.appliesBuildTransforms)
         let mesh: FfiMesh
         do {
             mesh = try readMesh(data: data, format: ffiFormat, options: ffiOptions, resources: Loader(resource))
@@ -37,9 +38,14 @@ enum RustReaders {
         func vectors4(_ flat: [Float]) -> [SIMD4<Float>] {
             stride(from: 0, to: flat.count - 3, by: 4).map { SIMD4(flat[$0], flat[$0 + 1], flat[$0 + 2], flat[$0 + 3]) }
         }
+        let buildItem = part.buildItemIndex.flatMap { index in
+            part.buildItemTransform.flatMap(ThreeMFTransform.init(values:)).map {
+                ViewportMesh.BuildItem(index: Int(clamping: index), transform: $0)
+            }
+        }
         return ViewportMesh.Part(name: part.name, positions: vectors3(part.positions), normals: part.normals.map(vectors3),
                                  colors: part.colors.map(vectors4), indices: part.indices,
-                                 color: part.color.flatMap { vectors4($0).first })
+                                 color: part.color.flatMap { vectors4($0).first }, buildItem: buildItem)
     }
 
     private static func unit(_ unit: ViewportUnit) -> FfiUnit {
