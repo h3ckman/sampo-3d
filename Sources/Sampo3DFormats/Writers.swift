@@ -22,6 +22,28 @@ extension ViewportMesh {
     }
 }
 
+/// Where a 3MF build item places its object: twelve numbers, a row-major 4×3 matrix that takes
+/// points as row vectors (`[x y z 1] · M`), so the translation is the last three.
+public struct ThreeMFTransform: Hashable, Sendable {
+    public let values: [Double]
+
+    /// The transform of these twelve numbers; nil unless there are twelve, all finite.
+    public init?(values: [Double]) {
+        guard values.count == 12, values.allSatisfy(\.isFinite) else { return nil }
+        self.values = values
+    }
+
+    private init(unchecked values: [Double]) { self.values = values }
+
+    /// In place.
+    public static let identity = ThreeMFTransform(unchecked: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0])
+
+    /// Moved by `offset` millimeters.
+    public static func translation(_ offset: SIMD3<Double>) -> ThreeMFTransform {
+        ThreeMFTransform(unchecked: [1, 0, 0, 0, 1, 0, 0, 0, 1, offset.x, offset.y, offset.z])
+    }
+}
+
 #if canImport(Sampo3DFormatsRust)
 import Sampo3DFormatsRust
 
@@ -59,28 +81,6 @@ extension ViewportMesh {
         } catch let error as FfiWriteError {
             throw ViewportWriteError.from(error)
         }
-    }
-}
-
-/// Where a 3MF build item places its object: twelve numbers, a row-major 4×3 matrix that takes
-/// points as row vectors (`[x y z 1] · M`), so the translation is the last three.
-public struct ThreeMFTransform: Hashable, Sendable {
-    public let values: [Double]
-
-    /// The transform of these twelve numbers; nil unless there are twelve, all finite.
-    public init?(values: [Double]) {
-        guard values.count == 12, values.allSatisfy(\.isFinite) else { return nil }
-        self.values = values
-    }
-
-    private init(unchecked values: [Double]) { self.values = values }
-
-    /// In place.
-    public static let identity = ThreeMFTransform(unchecked: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0])
-
-    /// Moved by `offset` millimeters.
-    public static func translation(_ offset: SIMD3<Double>) -> ThreeMFTransform {
-        ThreeMFTransform(unchecked: [1, 0, 0, 0, 1, 0, 0, 0, 1, offset.x, offset.y, offset.z])
     }
 }
 

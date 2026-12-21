@@ -42,6 +42,27 @@ private func cube(_ size: Float = 10) -> ViewportMesh {
         #expect(ThreeMFTransform(values: [1, 2, 3]) == nil)
     }
 
+    /// A plate written here reopens as it was: one placed item per object, in order, each with
+    /// its transform as written beside its mesh.
+    @Test func aWrittenPlateReopensWithItsItemsAndTransforms() throws {
+        let turned = try #require(ThreeMFTransform(values: [0, 1, 0, -1, 0, 0, 0, 0, 1, 12.5, -3.25, 0.125]))
+        let package = ThreeMFPackage(objects: [ThreeMFObject(name: "Box", mesh: cube()),
+                                               ThreeMFObject(name: "Turned", mesh: cube(), transform: turned)])
+        let data = try package.data()
+        let kept = try ViewportMesh(data: data, format: .threeMF, options: ViewportReadOptions(appliesBuildTransforms: false))
+        let items = kept.placedItems
+        let indices = items.map { $0.item.index }
+        let transforms = items.map { $0.item.transform }
+        let names = items.map { $0.parts.map { $0.name } }
+        let unmoved = items.allSatisfy { $0.parts[0].bounds?.min == .zero && $0.parts[0].bounds?.max == SIMD3(10, 10, 10) }
+        #expect(indices == [0, 1])
+        #expect(transforms == [.identity, turned])
+        #expect(names == [["Box"], ["Turned"]])
+        #expect(unmoved)
+        let placed = try ViewportMesh(data: data, format: .threeMF)
+        #expect(placed.parts[1].bounds?.min == SIMD3(2.5, -3.25, 0.125))
+    }
+
     @Test func whatA3MFCantHoldThrows() {
         let unknown = ThreeMFPackage(objects: [ThreeMFObject(name: "A", mesh: cube())],
                                      metadata: [ThreeMFMetadata(name: "generator", value: "x")])

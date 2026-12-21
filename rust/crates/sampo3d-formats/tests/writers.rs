@@ -301,3 +301,50 @@ fn what_a_3mf_cant_hold_is_an_error() {
         Err(WriteError::BadIndices(_))
     ));
 }
+
+/// A plate the writer made reads back as it was written: each object its own build item, in
+/// order, with its exact transform beside its mesh (or applied, by default).
+#[test]
+fn a_written_plate_reads_back_with_its_items_and_transforms() {
+    // A quarter turn about Z, then 12.5 mm right, 3.25 mm back and 0.125 up.
+    let turned = [
+        0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 12.5, -3.25, 0.125,
+    ];
+    let package = ThreeMfPackage {
+        objects: vec![object("Box", IDENTITY), object("Turned", turned)],
+        ..ThreeMfPackage::default()
+    };
+    let bytes = package.write().unwrap();
+
+    let options = ReadOptions {
+        apply_build_transforms: false,
+        ..ReadOptions::default()
+    };
+    let kept = read(&bytes, Format::ThreeMf, &options, &NoResources).unwrap();
+    assert_eq!(kept.parts.len(), 2);
+    for (n, (part, written)) in kept.parts.iter().zip(&package.objects).enumerate() {
+        let item = part.build_item.expect("a build item");
+        assert_eq!(item.index, n);
+        assert_eq!(
+            item.transform, written.transform,
+            "the transform as written"
+        );
+        assert_eq!(part.name.as_deref(), Some(written.name.as_str()));
+        // Positions in the object's own coordinates: the cube's corners, unmoved.
+        let lo = part
+            .positions
+            .iter()
+            .fold([f32::INFINITY; 3], |m, q| [0, 1, 2].map(|k| m[k].min(q[k])));
+        assert_eq!(lo, [0.0, 0.0, 0.0]);
+    }
+
+    let placed = read_3mf(&bytes);
+    let item = placed.parts[1].build_item.unwrap();
+    assert_eq!(item.transform, turned);
+    let lo = placed.parts[1]
+        .positions
+        .iter()
+        .fold([f32::INFINITY; 3], |m, q| [0, 1, 2].map(|k| m[k].min(q[k])));
+    // The 10 mm cube turned a quarter (x → y, y → −x) and moved.
+    assert_eq!(lo, [12.5 - 10.0, -3.25, 0.125]);
+}
