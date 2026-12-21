@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-# Fuzzing with cargo-fuzz on the nightly CI pins (rust.yml, FUZZ_TOOLCHAIN): `cargo +nightly-2026-12-19 fuzz run <target>` here. The readers, and
+# Fuzzing with cargo-fuzz on the nightly CI pins (ci.yml and weekly.yml, FUZZ_TOOLCHAIN): `cargo +nightly-2026-12-19 fuzz run <target>` here. The readers, and
 # the G-code layer's bounds (gcode_bounds).
 [package]
 name = "sampo3d-formats-fuzz"

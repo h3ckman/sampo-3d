@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: MPL-2.0
+# Dependabot version updates (forge's kit 1.4 plan; the dependencies rule): weekly, one grouped pull
+# request per ecosystem, and a release must be a week old before it's proposed. A bump runs ci.yml's
+# Linux checks on its pull request; before it merges it gets one dispatched Mac run
+# (gh workflow run apple.yml --ref <its branch>, forge D-70).
+# - github-actions: the actions every workflow pins by commit.
+# - cargo: the Rust workspace in rust/ (rust/fuzz is its own workspace, on a pinned nightly).
+# - rust-toolchain: rust/rust-toolchain.toml, which every Rust job installs from.
+# - swift: Package.swift.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: cargo
+    directory: /rust
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      cargo:
+        patterns: ["*"]
+
+  - package-ecosystem: rust-toolchain
+    directory: /rust
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      rust-toolchain:
+        patterns: ["*"]
+
+  - package-ecosystem: swift
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      swift:
+        patterns: ["*"]
