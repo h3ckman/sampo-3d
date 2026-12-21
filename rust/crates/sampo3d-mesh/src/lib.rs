@@ -486,8 +486,17 @@ impl Mesh {
     /// mesh stays watertight and gains a flat base. Triangles lying in the plane are replaced
     /// by the cap.
     pub fn cut(&self, plane: &Plane) -> (Mesh, CutReport) {
-        let (soup, report) = Soup::from_mesh(self).cut(plane);
-        (soup.to_mesh(), report)
+        match self.cut_until(plane, &|| false) {
+            Ok(done) => done,
+            Err(Cancelled) => unreachable!("never asked to stop"),
+        }
+    }
+
+    /// [`Mesh::cut`], stopping once `stop` returns true. Capping a long rim is quadratic in its
+    /// corners, so a cut through a scan that wasn't decimated first can take a while.
+    pub fn cut_until(&self, plane: &Plane, stop: Stop<'_>) -> Result<(Mesh, CutReport), Cancelled> {
+        let (soup, report) = Soup::from_mesh(self).cut(plane, stop)?;
+        Ok((soup.to_mesh(), report))
     }
 
     /// Where to cut for a flat base when the person hasn't said: the lowest flat region. A scan
@@ -504,7 +513,8 @@ impl Mesh {
     /// Fewer triangles with the shape kept: quadric-error edge collapses, cheapest first,
     /// until `target` remain or no collapse is safe. A collapse that would pinch the surface or
     /// turn a triangle over is refused, so a watertight mesh stays watertight; open rims hold
-    /// still. A target under 4, or at least the triangle count, returns the mesh unchanged.
+    /// still. A target under 4, or at least the triangle count, returns the mesh unchanged,
+    /// apart from triangles with an index out of range, which are left out as by every tool.
     pub fn decimated(&self, target: usize) -> Mesh {
         match self.decimated_until(target, &|| false) {
             Ok(mesh) => mesh,
@@ -514,11 +524,7 @@ impl Mesh {
 
     /// [`Mesh::decimated`], stopping once `stop` returns true.
     pub fn decimated_until(&self, target: usize, stop: Stop<'_>) -> Result<Mesh, Cancelled> {
-        let soup = Soup::from_mesh(self);
-        if target < 4 || soup.faces.len() <= target {
-            return Ok(self.clone());
-        }
-        Ok(soup.decimated(target, stop)?.to_mesh())
+        Ok(Soup::from_mesh(self).decimated(target, stop)?.to_mesh())
     }
 }
 

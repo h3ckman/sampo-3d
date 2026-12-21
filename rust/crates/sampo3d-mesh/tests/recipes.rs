@@ -51,37 +51,60 @@ fn finishing(cut: Plane, factor: f64, reference: Option<ScaleReference>) -> Vec<
     steps
 }
 
-/// `RecipeTests.pipelineAndReplay`
+/// `RecipeTests.pipelineAndReplay`, as the app runs it: the scan is prepared once (rounded to
+/// `f32`, as the app keeps it), the person's choices are applied to the prepared mesh (step by
+/// step, each call rounding to `f32`, as the Swift API does), and the saved recipe, replayed from
+/// the source in one go, must land on the same mesh.
 #[test]
 fn a_scan_becomes_printable_and_its_recipe_replays_to_the_same_mesh() {
     // A sphere in meters, Y up, with seams split and its bottom open, like a scan.
     let source = mapped(&sphere(0.02, [0.0; 3], 30, 60), |p| [p[0], p[2], -p[1]]);
     let source = split(&punching(&source, |c| c[1] < -0.018));
 
+    // Prepared once.
     let prep = preparation(&source, 2_000);
     let prepared = Recipe::new(prep.clone()).apply(&source).unwrap();
     assert!(prepared.health().is_watertight());
     assert!(prepared.triangle_count() <= 2_000);
     let cut = prepared.suggested_base(0.2, 0.01);
-    let all = |factor, reference| {
-        let mut steps = prep.clone();
-        steps.extend(finishing(cut, factor, reference));
-        Recipe::new(steps)
+    // The choices, on the prepared mesh, one call at a time.
+    let keep_pieces = RepairOptions {
+        weld_tolerance: 0.001,
+        minimum_component_share: 0.0,
+        fill_holes: true,
     };
-    let unscaled = all(1.0, None).apply(&source).unwrap();
+    let unscaled = prepared
+        .cut(&cut)
+        .0
+        .repaired(&keep_pieces)
+        .0
+        .centered_on_bed();
     let factor = unscaled.scale_factor(41.0, Axis::X).unwrap();
+    let finished = prepared
+        .cut(&cut)
+        .0
+        .repaired(&keep_pieces)
+        .0
+        .scaled(factor)
+        .centered_on_bed();
+    assert!(finished.health().is_watertight());
+    assert!(near(size(&finished)[0], 41.0, UM));
+    assert!(near(bounds(&finished).0[2], 0.0, 1e-9));
+    // The same choices as one recipe on the prepared mesh.
     let reference = ScaleReference {
         axis: Axis::X,
         target_mm: 41.0,
         dimension: None,
         source: Some("typed".into()),
     };
-    let recipe = all(factor, Some(reference));
-    let finished = recipe.apply(&source).unwrap();
-    assert!(finished.health().is_watertight());
-    assert!(near(size(&finished)[0], 41.0, UM));
-    assert!(near(bounds(&finished).0[2], 0.0, 1e-9));
+    let staged = Recipe::new(finishing(cut, factor, Some(reference.clone())))
+        .apply(&prepared)
+        .unwrap();
 
+    // The saved recipe: every step, from the source.
+    let mut steps = prep;
+    steps.extend(finishing(cut, factor, Some(reference)));
+    let recipe = Recipe::new(steps);
     let json = serde_json::to_string(&recipe).unwrap();
     let decoded: Recipe = serde_json::from_str(&json).unwrap();
     let names: Vec<&str> = decoded.operations.iter().map(Operation::name).collect();
@@ -98,13 +121,18 @@ fn a_scan_becomes_printable_and_its_recipe_replays_to_the_same_mesh() {
         ]
     );
     let replayed = decoded.apply(&source).unwrap();
-    assert_eq!(replayed.triangle_count(), finished.triangle_count());
-    assert!(near(
-        replayed.signed_volume(),
-        finished.signed_volume(),
-        1e-6
-    ));
-    assert_eq!(replayed, finished);
+    for (how, made) in [("step by step", &finished), ("staged recipe", &staged)] {
+        assert_eq!(replayed.triangle_count(), made.triangle_count(), "{how}");
+        let (v, w) = (replayed.signed_volume(), made.signed_volume());
+        assert!((v - w).abs() <= 1e-6 * w, "{how}: replayed {v}, made {w}");
+        let ((lo, hi), (mlo, mhi)) = (bounds(&replayed), bounds(made));
+        for k in 0..3 {
+            assert!(
+                near(lo[k], mlo[k], UM) && near(hi[k], mhi[k], UM),
+                "{how}: bounds"
+            );
+        }
+    }
 }
 
 /// `RecipeTests.unknownOperation`
@@ -171,6 +199,29 @@ fn recipes_this_core_cant_replay_say_why() {
         r#"{"format":1,"operations":[{"op":"planeCut","plane":{"point":[0,0,0],"normal":[0,0,0]}}]}"#,
     );
     assert!(flat.is_err(), "a plane needs a normal");
+    // A valid recipe that pushes positions past f64's range, then repairs: an error-free
+    // replay or an error, never a panic.
+    let huge = Recipe::new(vec![
+        Operation::Scale {
+            factor: 1e300,
+            reference: None,
+        },
+        Operation::Scale {
+            factor: 1e300,
+            reference: None,
+        },
+        Operation::Repair {
+            options: RepairOptions::default(),
+        },
+        Operation::PlaneCut {
+            plane: Plane::horizontal(1.0),
+            suggested: false,
+        },
+        Operation::Decimate {
+            target_triangles: 4,
+        },
+    ]);
+    let _ = huge.apply(&source);
     let cancelled = Recipe::new(vec![Operation::CenterOnBed]).apply_until(&source, &|| true);
     assert_eq!(cancelled, Err(RecipeError::Cancelled));
 }

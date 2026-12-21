@@ -315,6 +315,38 @@ fn bad_indices_and_empty_meshes_never_panic() {
 }
 
 #[test]
+fn positions_past_the_welds_grid_never_overflow() {
+    // f32::MAX over a tiny tolerance saturates the grid cell; its neighbors must not wrap.
+    let far = Mesh::new(
+        vec![[f32::MAX, f32::MAX, -f32::MAX], [0.0; 3], [1.0, 0.0, 0.0]],
+        vec![[0, 1, 2]],
+    );
+    let _ = far.welded_within(1e-300);
+    let options = RepairOptions {
+        weld_tolerance: 1e-300,
+        ..RepairOptions::default()
+    };
+    let _ = far.repaired(&options);
+    let infinite = Mesh::new(
+        vec![[f32::INFINITY, f32::NAN, 0.0], [0.0; 3], [1.0, 0.0, 0.0]],
+        vec![[0, 1, 2]],
+    );
+    let _ = infinite.repaired(&RepairOptions::default());
+    let _ = infinite.cut(&Plane::horizontal(0.5));
+    let _ = infinite.decimated(4);
+}
+
+#[test]
+fn decimation_under_the_budget_leaves_out_bad_triangles_too() {
+    let mut m = ten();
+    m.triangles.push([0, 1, 99]);
+    let kept = m.decimated(1_000);
+    assert_eq!(kept.triangle_count(), 12);
+    assert!(kept.indices_valid());
+    assert_eq!(kept.positions, ten().positions);
+}
+
+#[test]
 fn a_stop_ends_long_tools_with_cancelled() {
     let big = sphere(20.0, [0.0; 3], 60, 120);
     assert_eq!(
@@ -323,6 +355,10 @@ fn a_stop_ends_long_tools_with_cancelled() {
     );
     assert_eq!(
         split(&big).repaired_until(&RepairOptions::default(), &|| true),
+        Err(sampo3d_mesh::Cancelled)
+    );
+    assert_eq!(
+        big.cut_until(&Plane::horizontal(0.0), &|| true),
         Err(sampo3d_mesh::Cancelled)
     );
 }

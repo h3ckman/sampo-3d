@@ -11,7 +11,11 @@ extension ViewportMesh {
         indices.reserveCapacity(parts.reduce(0) { $0 + $1.indices.count })
         for part in parts {
             let base = UInt32(clamping: positions.count / 3)
-            for p in part.positions { positions += [p.x, p.y, p.z] }
+            for p in part.positions {
+                positions.append(p.x)
+                positions.append(p.y)
+                positions.append(p.z)
+            }
             indices += part.indices.map { $0 &+ base }
         }
         return (positions, indices)

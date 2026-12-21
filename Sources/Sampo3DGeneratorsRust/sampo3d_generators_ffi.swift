@@ -2271,12 +2271,13 @@ public func meshConvertUnits(mesh: ToolMesh, metersPerUnit: Double, upAxis: Tool
 /**
  * The part on the normal's side of `plane`, capped flat.
  */
-public func meshCut(mesh: ToolMesh, plane: ToolPlane)throws  -> CutMesh  {
+public func meshCut(mesh: ToolMesh, plane: ToolPlane, cancel: CancelHandle)throws  -> CutMesh  {
     return try  FfiConverterTypeCutMesh_lift(try rustCallWithError(FfiConverterTypeMeshToolError_lift) {
         uniffiCallStatus in
     uniffi_sampo3d_generators_ffi_fn_func_mesh_cut(
         FfiConverterTypeToolMesh_lower(mesh),
-        FfiConverterTypeToolPlane_lower(plane),uniffiCallStatus
+        FfiConverterTypeToolPlane_lower(plane),
+        FfiConverterTypeCancelHandle_lower(cancel),uniffiCallStatus
     )
 })
 }
@@ -2408,7 +2409,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_sampo3d_generators_ffi_checksum_func_mesh_convert_units() != 57605) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_sampo3d_generators_ffi_checksum_func_mesh_cut() != 55917) {
+    if (uniffi_sampo3d_generators_ffi_checksum_func_mesh_cut() != 57396) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sampo3d_generators_ffi_checksum_func_mesh_decimate() != 22026) {

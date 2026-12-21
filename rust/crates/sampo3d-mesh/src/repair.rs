@@ -122,7 +122,13 @@ impl Soup {
             'search: for dx in -1..=1 {
                 for dy in -1..=1 {
                     for dz in -1..=1 {
-                        let near = [c[0] + dx, c[1] + dy, c[2] + dz];
+                        // Saturating: a position far past the tolerance's range sits in an edge cell, never
+                        // overflows.
+                        let near = [
+                            c[0].saturating_add(dx),
+                            c[1].saturating_add(dy),
+                            c[2].saturating_add(dz),
+                        ];
                         for &k in grid.get(&near).into_iter().flatten() {
                             let d = sub(kept[k], p);
                             if dot(d, d) <= t2 {
@@ -301,7 +307,7 @@ impl Soup {
                         .zip(&flat)
                         .map(|(&id, &p)| Corner { id, p })
                         .collect();
-                    ear_clip(&outline)
+                    ear_clip(&outline, stop)?
                 } else {
                     let sum = points.iter().fold([0.0; 3], |s, &p| add(s, p));
                     let center = div(sum, points.len() as f64);

@@ -125,7 +125,7 @@ impl Operation {
             Operation::ConvertUnits { units } => mesh.converted(units),
             Operation::Repair { options } => mesh.repaired(options, stop)?.0,
             Operation::Decimate { target_triangles } => mesh.decimated(*target_triangles, stop)?,
-            Operation::PlaneCut { plane, .. } => mesh.cut(plane).0,
+            Operation::PlaneCut { plane, .. } => mesh.cut(plane, stop)?.0,
             Operation::Scale { factor, .. } => mesh.scaled(*factor),
             Operation::CenterOnBed => mesh.centered_on_bed(),
         })

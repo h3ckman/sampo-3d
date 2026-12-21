@@ -272,6 +272,22 @@ fn what_a_3mf_cant_hold_is_an_error() {
         assert!(invalid(p), "the reserved prefix {reserved}");
     }
     let mut p = ok();
+    p.objects[0].indices[0..3].copy_from_slice(&[0, 0, 1]);
+    assert!(invalid(p), "a triangle that repeats a vertex");
+    let mut p = ok();
+    p.objects[0].name = "Box\u{0007}".into();
+    assert!(invalid(p), "a name with a control character");
+    let mut p = ok();
+    p.metadata.push(meta("Title", "A\u{FFFF}"));
+    assert!(invalid(p), "a value with U+FFFF");
+    let mut p = ok();
+    p.metadata
+        .push(meta("Description", "Two lines\nand a\ttab"));
+    assert!(
+        p.write().is_ok(),
+        "tab, line feed and carriage return are text"
+    );
+    let mut p = ok();
     p.thumbnail = Some(b"GIF89a".to_vec());
     assert!(invalid(p), "a thumbnail that isn't a PNG");
     let mut p = ok();

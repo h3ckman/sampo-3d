@@ -101,6 +101,31 @@ fn is_xml_name(s: &str) -> bool {
         && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'))
 }
 
+/// Whether XML 1.0 can hold the text: no control characters but tab, line feed and carriage
+/// return, and neither U+FFFE nor U+FFFF (Rust strings hold no surrogates).
+fn is_xml_text(s: &str) -> bool {
+    s.chars().all(|c| {
+        matches!(c, '\t' | '\n' | '\r') || (c >= ' ' && c != '\u{FFFE}' && c != '\u{FFFF}')
+    })
+}
+
+/// The first character XML 1.0 can't hold, for the error.
+fn xml_text(s: &str, what: impl FnOnce() -> String) -> WriteResult<()> {
+    if is_xml_text(s) {
+        Ok(())
+    } else {
+        let c = s
+            .chars()
+            .find(|&c| !is_xml_text(&c.to_string()))
+            .unwrap_or('?');
+        Err(bad(format!(
+            "{} holds U+{:04X}, which XML 1.0 can't hold",
+            what(),
+            u32::from(c)
+        )))
+    }
+}
+
 fn bad(reason: impl Into<String>) -> WriteError {
     WriteError::Invalid(reason.into())
 }
@@ -114,6 +139,21 @@ impl ThreeMfPackage {
             check_indices(&o.positions, &o.indices)?;
             if o.indices.is_empty() {
                 return Err(bad(format!("object {:?} has no triangles", o.name)));
+            }
+            xml_text(&o.name, || format!("the name of object {:?}", o.name))?;
+            // The core specification: a triangle's three vertices are distinct.
+            if let Some((n, t)) = o
+                .indices
+                .as_chunks::<3>()
+                .0
+                .iter()
+                .enumerate()
+                .find(|(_, t)| t[0] == t[1] || t[1] == t[2] || t[0] == t[2])
+            {
+                return Err(bad(format!(
+                    "object {:?}: triangle {n} ({}, {}, {}) repeats a vertex",
+                    o.name, t[0], t[1], t[2]
+                )));
             }
             if let Some(p) = o.positions.iter().flatten().find(|c| !c.is_finite()) {
                 return Err(bad(format!("object {:?} has a position {p}", o.name)));
@@ -135,6 +175,7 @@ impl ThreeMfPackage {
             {
                 return Err(bad(format!("namespace {prefix:?} = {uri:?}")));
             }
+            xml_text(uri, || format!("the namespace URI for {prefix:?}"))?;
             if !prefixes.insert(prefix.as_str()) {
                 return Err(bad(format!(
                     "namespace prefix {prefix:?} is declared twice"
@@ -144,6 +185,7 @@ impl ThreeMfPackage {
         let mut names = std::collections::HashSet::new();
         for m in &self.metadata {
             // The core specification: a metadata name is unique within its model.
+            xml_text(&m.value, || format!("metadata {:?}'s value", m.name))?;
             if !names.insert(m.name.as_str()) {
                 return Err(bad(format!("metadata {:?} is given twice", m.name)));
             }

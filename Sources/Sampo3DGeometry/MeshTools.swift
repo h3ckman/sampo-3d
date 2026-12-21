@@ -209,9 +209,14 @@ extension ViewportMesh {
 
     /// The part on the normal's side of `plane`, the cut closed with flat caps, so a watertight
     /// mesh stays watertight and gains a flat base. Triangles lying in the plane are replaced by
-    /// the cap.
-    public func cut(by plane: MeshPlane) throws -> (mesh: ViewportMesh, report: CutReport) {
-        let cut = try MeshTools.call { try meshCut(mesh: tool, plane: plane.tool) }
+    /// the cap. Capping a long rim is slow, so decimate a big scan first; runs off the main
+    /// actor, and cancelling the task stops it.
+    public func cut(by plane: MeshPlane) async throws -> (mesh: ViewportMesh, report: CutReport) {
+        let mesh = tool
+        let ffiPlane = plane.tool
+        let cut = try await Generators.runOnBuildQueue { cancel in
+            try MeshTools.call { try meshCut(mesh: mesh, plane: ffiPlane, cancel: cancel) }
+        }
         let report = CutReport(cappedLoops: Int(clamping: cut.report.cappedLoops),
                                openLoops: Int(clamping: cut.report.openLoops), capArea: cut.report.capArea)
         return (like(cut.mesh), report)
@@ -219,11 +224,13 @@ extension ViewportMesh {
 
     /// Where to cut for a flat base when the person hasn't said: the lowest flat region (a
     /// scan's ragged rim or patch of tabletop), `clearance` above its top; with none, a cut
-    /// `fallbackShare` of the height above the bottom.
-    public func suggestedBase(clearance: Double = 0.2, fallbackShare: Double = 0.01) throws -> MeshPlane {
-        try MeshPlane(MeshTools.call {
-            try meshSuggestedBase(mesh: tool, clearance: clearance, fallbackShare: fallbackShare)
-        })
+    /// `fallbackShare` of the height above the bottom. Runs off the main actor.
+    public func suggestedBase(clearance: Double = 0.2, fallbackShare: Double = 0.01) async throws -> MeshPlane {
+        let mesh = tool
+        let plane = try await Generators.runOnBuildQueue { _ in
+            try MeshTools.call { try meshSuggestedBase(mesh: mesh, clearance: clearance, fallbackShare: fallbackShare) }
+        }
+        return try MeshPlane(plane)
     }
 
     /// Fewer triangles with the shape kept, down to about `targetTriangles`: quadric-error edge
@@ -258,6 +265,10 @@ extension ViewportMesh {
 
     /// The mesh in millimeters, Z up, from a source in `units`: a Y-up source turns a quarter
     /// about X, so its up becomes +Z and its front −Y.
+    ///
+    /// This mesh must hold the source's own numbers: read the file with
+    /// `ViewportReadOptions.unconverted`. A mesh read with the default options is already in
+    /// millimeters, Z up, and converting it again makes it 1000 times too big and turned twice.
     public func converted(from units: SourceUnits) throws -> ViewportMesh {
         let up: ToolUpAxis = units.upAxis == .y ? .y : .z
         return like(try MeshTools.call {

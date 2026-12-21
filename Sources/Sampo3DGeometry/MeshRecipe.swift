@@ -170,13 +170,29 @@ public struct MeshRecipe: Hashable, Sendable, Codable {
         return try encoder.encode(self)
     }
 
-    /// Runs every step on the source mesh, as read from ``Source/file`` in its own units, in
-    /// the core: `Double` from the first step to the last, rounded to `Float` once. Runs off the
-    /// main actor; cancelling the task stops it.
+    /// Runs every step on the source mesh in the core: `Double` from the first step to the last,
+    /// rounded to `Float` once. Runs off the main actor; cancelling the task stops it.
+    ///
+    /// `source` must hold ``Source/file``'s own numbers, since the recipe's `convertUnits` step
+    /// converts them: read it with `ViewportReadOptions.unconverted`.
+    ///
+    /// ```swift
+    /// let scan = try ViewportMesh(contentsOf: project.appending(path: recipe.source.file),
+    ///                             options: .unconverted)
+    /// let model = try await recipe.apply(to: scan)
+    /// ```
     /// - Throws: ``MeshToolError/badRecipe(_:)`` for a newer format or a step whose values make
-    ///   no mesh, ``MeshToolError/badMesh(_:)``, or `CancellationError`.
+    ///   no mesh (a scale that isn't a finite number above 0 among them),
+    ///   ``MeshToolError/badMesh(_:)``, or `CancellationError`.
     public func apply(to source: ViewportMesh) async throws -> ViewportMesh {
-        let text = String(decoding: try json(), as: UTF8.self)
+        let data: Data
+        do {
+            data = try json()
+        } catch let error as EncodingError {
+            // JSON holds no NaN or infinity, so a step with one can't be written, nor replayed.
+            throw MeshToolError.badRecipe("a step holds a number JSON can't: \(error)")
+        }
+        let text = String(decoding: data, as: UTF8.self)
         let mesh = source.tool
         let out = try await Generators.runOnBuildQueue { cancel in
             try MeshTools.call { try recipeApply(recipeJson: text, source: mesh, cancel: cancel) }

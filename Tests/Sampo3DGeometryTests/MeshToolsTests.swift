@@ -33,6 +33,45 @@ private func volume(_ mesh: ViewportMesh) -> Double {
     return sum / 6
 }
 
+/// A UV sphere in `Double`, outward faces, closed, its positions rounded to `Float` as a file
+/// gives them: MeshKit's test fixture.
+private func sphere(radius r: Double, rings: Int = 24, segments: Int = 48,
+                    map: (SIMD3<Double>) -> SIMD3<Double> = { $0 }) -> ViewportMesh {
+    var p: [SIMD3<Double>] = [SIMD3(0, 0, r)]
+    for i in 1..<rings {
+        let t = Double.pi * Double(i) / Double(rings)
+        for j in 0..<segments {
+            let f = 2 * Double.pi * Double(j) / Double(segments)
+            p.append(SIMD3(r * sin(t) * cos(f), r * sin(t) * sin(f), r * cos(t)))
+        }
+    }
+    p.append(SIMD3(0, 0, -r))
+    let south = UInt32(p.count - 1)
+    func ring(_ i: Int, _ j: Int) -> UInt32 { UInt32(1 + (i - 1) * segments + (j % segments)) }
+    var f: [UInt32] = []
+    for j in 0..<segments { f += [0, ring(1, j), ring(1, j + 1)] }
+    for i in 1..<(rings - 1) {
+        for j in 0..<segments {
+            let (a, b, c, d) = (ring(i, j), ring(i + 1, j), ring(i + 1, j + 1), ring(i, j + 1))
+            f += [a, b, c, a, c, d]
+        }
+    }
+    for j in 0..<segments { f += [south, ring(rings - 1, j + 1), ring(rings - 1, j)] }
+    return ViewportMesh(parts: [.init(positions: p.map { SIMD3<Float>(map($0)) }, indices: f)], format: .obj)
+}
+
+/// `mesh` without the triangles whose centers satisfy `drop`, every triangle with its own corners.
+private func punchedAndSplit(_ mesh: ViewportMesh, drop: (SIMD3<Float>) -> Bool) -> ViewportMesh {
+    let part = mesh.parts[0]
+    var positions: [SIMD3<Float>] = []
+    for t in stride(from: 0, to: part.indices.count, by: 3) {
+        let corners = (0..<3).map { part.positions[Int(part.indices[t + $0])] }
+        if drop((corners[0] + corners[1] + corners[2]) / 3) { continue }
+        positions += corners
+    }
+    return ViewportMesh(parts: [.init(positions: positions, indices: (0..<UInt32(positions.count)).map { $0 })], format: .obj)
+}
+
 /// forge-ios MeshKit's tools through the Swift API (the Rust tests carry every MeshKit case).
 @Suite struct MeshToolsTests {
     @Test func seamsWeldIntoOneWatertightPiece() async throws {
@@ -45,8 +84,8 @@ private func volume(_ mesh: ViewportMesh) -> Double {
         #expect(abs(volume(mesh) - 1000) < 1e-6)
     }
 
-    @Test func aCutLeavesAFlatClosedBase() throws {
-        let (mesh, report) = try box().cut(by: .horizontal(z: 2.5))
+    @Test func aCutLeavesAFlatClosedBase() async throws {
+        let (mesh, report) = try await box().cut(by: .horizontal(z: 2.5))
         #expect(report.cappedLoops == 1)
         #expect(abs(report.capArea - 100) < 1e-9)
         #expect(try mesh.health.isWatertight)
@@ -54,8 +93,8 @@ private func volume(_ mesh: ViewportMesh) -> Double {
         #expect(MeshPlane(point: .zero, normal: .zero) == nil)
     }
 
-    @Test func theSuggestedBaseIsTheLowestFlatRegion() throws {
-        let plane = try box().suggestedBase()
+    @Test func theSuggestedBaseIsTheLowestFlatRegion() async throws {
+        let plane = try await box().suggestedBase()
         #expect(plane.normal == SIMD3(0, 0, 1))
         #expect(plane.point.z > 0 && plane.point.z <= 2.5)
     }
@@ -81,7 +120,7 @@ private func volume(_ mesh: ViewportMesh) -> Double {
     }
 
     @Test func decimationKeepsAFlatBoxAndUnderTheBudgetNothingChanges() async throws {
-        let (based, _) = try box().cut(by: .horizontal(z: 3))
+        let (based, _) = try await box().cut(by: .horizontal(z: 3))
         let small = try await based.decimated(to: 12)
         #expect(try small.health.isWatertight)
         #expect(abs(volume(small) - 700) < 1e-6)
@@ -140,6 +179,109 @@ private func volume(_ mesh: ViewportMesh) -> Double {
     @Test func aNewerFormatIsRefused() async throws {
         var recipe = try MeshRecipe(json: Data(contentsOf: Self.example))
         recipe.format = 2
+        await #expect(throws: MeshToolError.self) { try await recipe.apply(to: box()) }
+    }
+
+    /// `RecipeTests.pipelineAndReplay` as the app runs it: prepared once, the choices applied to
+    /// the prepared mesh one call at a time (each rounding to `Float` across the FFI), and the
+    /// saved recipe replayed from the source lands on the same mesh.
+    @Test func choicesMadeStepByStepReplayToTheSameMesh() async throws {
+        let source = punchedAndSplit(sphere(radius: 0.02, rings: 30, segments: 60) { SIMD3($0.x, $0.z, -$0.y) }) { $0.y < -0.018 }
+        let preparation: [MeshOperation] = [.convertUnits(.objectCapture), .repair(RepairOptions()),
+                                            .decimate(targetTriangles: 2_000)]
+        let about = MeshRecipe.Source(file: "captures/a/model.usdz", capture: "objectCapture", detail: "reduced",
+                                      reconstructedOn: "device")
+        let provenance = MeshRecipe.Provenance(title: "Scan", application: "Thingforge", source: "test")
+        let prepared = try await MeshRecipe(source: about, operations: preparation, provenance: provenance).apply(to: source)
+        #expect(prepared.triangleCount <= 2_000)
+        let cut = try await prepared.suggestedBase()
+        let keepPieces = RepairOptions(weldTolerance: 0.001, minimumComponentShare: 0, fillHoles: true)
+        let based = try await prepared.cut(by: cut).mesh.repaired(keepPieces).mesh
+        let factor = try #require(try based.centeredOnBed().scaleFactor(toMatch: 41, along: .x))
+        let finished = try based.scaled(by: factor).centeredOnBed()
+        #expect(try finished.health.isWatertight)
+
+        let recipe = MeshRecipe(source: about, operations: preparation + [
+            .planeCut(cut, suggested: true), .repair(keepPieces),
+            .scale(factor: factor, reference: ScaleReference(axis: .x, targetMM: 41, source: "typed")), .centerOnBed,
+        ], provenance: provenance)
+        let replayed = try await MeshRecipe(json: recipe.json()).apply(to: source)
+        #expect(replayed.triangleCount == finished.triangleCount)
+        #expect(abs(volume(replayed) - volume(finished)) <= 1e-6 * volume(finished))
+        let a = try #require(replayed.bounds)
+        let b = try #require(finished.bounds)
+        for axis in 0..<3 {
+            #expect(abs(a.min[axis] - b.min[axis]) <= 1e-3 && abs(a.max[axis] - b.max[axis]) <= 1e-3)
+        }
+    }
+
+    /// MeshKit's own result for the spec recipe on its 30 mm ball (meters, Y up), as
+    /// `meshkit_parity.rs` pins it.
+    static let meshKitBall = (triangles: 2206, volume: 15181.31725619078, halfWidth: 15.404999655671416,
+                              height: 30.091099655671417)
+
+    /// The ball in its own numbers (meters, Y up), the way a scan file holds it.
+    static let ball = sphere(radius: 0.015) { SIMD3($0.x, $0.z, -$0.y) }
+
+    /// A saved source read the way a recipe needs it, `.unconverted`, replays to MeshKit's mesh:
+    /// once as a USD stage through Model I/O (what Object Capture writes), once as an OBJ through
+    /// the core's reader. Read with the default options, the same file comes out in millimeters,
+    /// Z up, and the replay converts it a second time.
+    @Test(arguments: ["usda", "obj"])
+    func aSourceReadUnconvertedReplaysToMeshKitsResult(_ ext: String) async throws {
+        let part = Self.ball.parts[0]
+        var text = ""
+        if ext == "usda" {
+            let points = part.positions.map { "(\($0.x), \($0.y), \($0.z))" }.joined(separator: ", ")
+            let indices = part.indices.map(String.init).joined(separator: ", ")
+            let counts = Array(repeating: "3", count: part.indices.count / 3).joined(separator: ", ")
+            text = """
+            #usda 1.0
+            (
+                metersPerUnit = 1
+                upAxis = "Y"
+            )
+            def Mesh "ball"
+            {
+                int[] faceVertexCounts = [\(counts)]
+                int[] faceVertexIndices = [\(indices)]
+                point3f[] points = [\(points)]
+            }
+
+            """
+        } else {
+            text = part.positions.map { "v \($0.x) \($0.y) \($0.z)\n" }.joined()
+            for t in stride(from: 0, to: part.indices.count, by: 3) {
+                text += "f \(part.indices[t] + 1) \(part.indices[t + 1] + 1) \(part.indices[t + 2] + 1)\n"
+            }
+        }
+        let url = FileManager.default.temporaryDirectory.appending(path: "sampo3d-ball-\(UUID().uuidString).\(ext)")
+        try Data(text.utf8).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let recipe = try MeshRecipe(json: Data(contentsOf: MeshRecipeTests.example))
+        let source = try ViewportMesh(contentsOf: url, options: .unconverted)
+        let mesh = try await recipe.apply(to: source)
+        let expected = Self.meshKitBall
+        #expect(mesh.triangleCount == expected.triangles)
+        #expect(abs(volume(mesh) - expected.volume) <= 1e-6 * expected.volume)
+        let bounds = try #require(mesh.bounds)
+        #expect(abs(Double(bounds.max.x) - expected.halfWidth) <= 1e-3)
+        #expect(abs(Double(bounds.min.y) + expected.halfWidth) <= 1e-3)
+        #expect(bounds.min.z == 0 && abs(Double(bounds.max.z) - expected.height) <= 1e-3)
+
+        // Read with the default options, the stage (meters) is already millimeters, Z up:
+        // converting it again gives a part a thousand times too big. (An OBJ's default is
+        // millimeters, Z up, so for it the two reads agree.)
+        if ext == "usda" {
+            let twice = try await recipe.apply(to: try ViewportMesh(contentsOf: url))
+            #expect(try #require(twice.bounds).max.x * 2 > 1_000)
+        }
+    }
+
+    @Test func aStepThatJSONCantHoldIsABadRecipe() async throws {
+        var recipe = try MeshRecipe(json: Data(contentsOf: Self.example))
+        recipe.operations = [.scale(factor: .nan, reference: nil)]
         await #expect(throws: MeshToolError.self) { try await recipe.apply(to: box()) }
     }
 

@@ -35,11 +35,15 @@ a flat base with a suggested plane, decimation, uniform scale, units and centeri
 the same.
 
 ```swift
+// The scan's own numbers (meters, Y up), since converted(from:) converts them.
+let scan = try ViewportMesh(contentsOf: url, options: .unconverted)
 let (repaired, report) = try await scan.converted(from: .objectCapture).repaired()
-let base = try repaired.suggestedBase()
-let (printable, _) = try repaired.cut(by: base)
-let model = try await printable.decimated(to: 200_000).centeredOnBed()
+let small = try await repaired.decimated(to: 200_000)
+let (printable, _) = try await small.cut(by: try await small.suggestedBase())
+let model = try printable.centeredOnBed()
 ```
+
+A recipe's source is read the same way, with `.unconverted`, before ``MeshRecipe/apply(to:)``.
 
 The library is part of Sampo3D's one Rust XCFramework; without it (Linux, or a package
 pinned to a release from before it) this module isn't there.

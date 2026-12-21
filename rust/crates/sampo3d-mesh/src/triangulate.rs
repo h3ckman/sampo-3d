@@ -3,7 +3,8 @@
 //! which suits the caps and holes of a scan (hundreds to a few thousand corners); decimation
 //! runs before the base cut on big meshes, so caps stay small.
 
-use crate::soup::{V3, cross, normalized};
+use crate::soup::{STOP_EVERY, V3, cross, normalized};
+use crate::{Cancelled, Stop};
 
 pub(crate) type P = [f64; 2];
 
@@ -75,7 +76,11 @@ pub(crate) fn newell_normal(points: &[V3]) -> V3 {
 
 /// Triangles over `outline` (counterclockwise) minus `holes` (clockwise), as the caller's ids,
 /// each counterclockwise.
-pub(crate) fn triangulate(outline: &[Corner], holes: &[Vec<Corner>]) -> Vec<[usize; 3]> {
+pub(crate) fn triangulate(
+    outline: &[Corner],
+    holes: &[Vec<Corner>],
+    stop: Stop<'_>,
+) -> Result<Vec<[usize; 3]>, Cancelled> {
     let mut polygon = outline.to_vec();
     let max_x = |h: &Vec<Corner>| h.iter().map(|c| c.p[0]).fold(f64::NEG_INFINITY, f64::max);
     // Join holes from the one reaching furthest right, as the bridge search expects.
@@ -84,7 +89,7 @@ pub(crate) fn triangulate(outline: &[Corner], holes: &[Vec<Corner>]) -> Vec<[usi
     for hole in ordered {
         polygon = bridge(&polygon, hole);
     }
-    ear_clip(&polygon)
+    ear_clip(&polygon, stop)
 }
 
 fn length2(p: P) -> f64 {
@@ -182,12 +187,18 @@ fn bridge(polygon: &[Corner], hole: &[Corner]) -> Vec<Corner> {
 
 /// Ear clipping of a simple (or bridged) counterclockwise polygon. When no clean ear is left
 /// (nearly collinear or touching corners) it cuts the flattest corner, so it always finishes.
-pub(crate) fn ear_clip(polygon: &[Corner]) -> Vec<[usize; 3]> {
+/// Quadratic or worse in the corners, so it asks `stop` as it goes.
+pub(crate) fn ear_clip(polygon: &[Corner], stop: Stop<'_>) -> Result<Vec<[usize; 3]>, Cancelled> {
     let mut ring: Vec<usize> = (0..polygon.len()).collect();
     let mut triangles = Vec::with_capacity(polygon.len().saturating_sub(2));
     let mut i = 0usize;
     let mut stalled = 0usize;
+    let mut steps = 0usize;
     while ring.len() > 3 {
+        steps += 1;
+        if steps.is_multiple_of(STOP_EVERY) && stop() {
+            return Err(Cancelled);
+        }
         let n = ring.len();
         let (ia, ib, ic) = (ring[(i + n - 1) % n], ring[i % n], ring[(i + 1) % n]);
         let (a, b, c) = (polygon[ia].p, polygon[ib].p, polygon[ic].p);
@@ -243,7 +254,7 @@ pub(crate) fn ear_clip(polygon: &[Corner]) -> Vec<[usize; 3]> {
         ]);
     }
     triangles.retain(|t| t[0] != t[1] && t[1] != t[2] && t[0] != t[2]);
-    triangles
+    Ok(triangles)
 }
 
 /// Whether no two edges of the polygon that don't share a corner cross. Quadratic; a loop of

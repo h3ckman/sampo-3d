@@ -3,9 +3,12 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use crate::soup::{Soup, V3, add, degenerate, div, dot, edges, key, mul, normalized, sub};
+use crate::soup::{
+    STOP_EVERY, Soup, V3, add, degenerate, div, dot, edges, key, mul, normalized, sub,
+};
 use crate::topology::chain_loops;
 use crate::triangulate::{Corner, basis, contains, signed_area, triangulate};
+use crate::{Cancelled, Stop};
 
 /// A plane through `point`; `normal` points to the side a cut keeps. Millimeters, Z up.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -100,7 +103,11 @@ impl Soup {
     /// Keeps the part on the normal's side of `plane` and closes the cut with flat caps, so a
     /// watertight mesh stays watertight and gains a flat face on the plane. Faces lying in the
     /// plane are replaced by the cap.
-    pub(crate) fn cut(&self, plane: &Plane) -> (Soup, CutReport) {
+    pub(crate) fn cut(
+        &self,
+        plane: &Plane,
+        stop: Stop<'_>,
+    ) -> Result<(Soup, CutReport), Cancelled> {
         let scale = self.bounds().diagonal().max(1.0);
         let epsilon = scale * 1e-9;
         let mut positions = self.positions.clone();
@@ -113,7 +120,10 @@ impl Soup {
             .collect();
         let mut crossings: HashMap<(usize, usize), usize> = HashMap::new();
         let mut kept = Vec::with_capacity(self.faces.len());
-        for &f in &self.faces {
+        for (n, &f) in self.faces.iter().enumerate() {
+            if n % STOP_EVERY == 0 && stop() {
+                return Err(Cancelled);
+            }
             let d = f.map(|i| distance[i]);
             if d.iter().all(|&x| x >= 0.0) {
                 if d.iter().all(|&x| x == 0.0) {
@@ -201,6 +211,9 @@ impl Soup {
         let mut faces = kept;
         let mut cap_area = 0.0;
         for i in 0..flat.len() {
+            if stop() {
+                return Err(Cancelled);
+            }
             if !depth[i].is_multiple_of(2) {
                 continue;
             }
@@ -223,14 +236,14 @@ impl Soup {
             for hole in &holes {
                 cap_area -= signed_area(&points(hole)).abs() / 2.0;
             }
-            faces.extend(triangulate(&outline, &holes));
+            faces.extend(triangulate(&outline, &holes, stop)?);
         }
         let report = CutReport {
             capped_loops: loops.len(),
             open_loops: usize::from(closed_edges < rim_edges),
             cap_area,
         };
-        (Soup { positions, faces }.compacted(), report)
+        Ok((Soup { positions, faces }.compacted(), report))
     }
 
     /// Where to cut for a flat base: the lowest flat region, as in [`crate::Mesh::suggested_base`].

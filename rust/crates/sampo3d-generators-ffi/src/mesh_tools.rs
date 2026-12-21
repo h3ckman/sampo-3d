@@ -250,9 +250,14 @@ pub fn mesh_repair(
 
 /// The part on the normal's side of `plane`, capped flat.
 #[uniffi::export]
-pub fn mesh_cut(mesh: ToolMesh, plane: ToolPlane) -> Result<CutMesh, MeshToolError> {
+pub fn mesh_cut(
+    mesh: ToolMesh,
+    plane: ToolPlane,
+    cancel: Arc<CancelHandle>,
+) -> Result<CutMesh, MeshToolError> {
     guarded(|| {
-        let (mesh, report): (Mesh, CutReport) = mesh_in(&mesh)?.cut(&plane_in(&plane)?);
+        let (mesh, report): (Mesh, CutReport) =
+            mesh_in(&mesh)?.cut_until(&plane_in(&plane)?, &|| cancel.is_cancelled())?;
         Ok(CutMesh {
             mesh: mesh_out(&mesh),
             report: ToolCutReport {
@@ -389,7 +394,7 @@ mod tests {
             point: vec![0.0, 0.0, 2.5],
             normal: vec![0.0, 0.0, 1.0],
         };
-        let cut = mesh_cut(cube(), plane).unwrap();
+        let cut = mesh_cut(cube(), plane, CancelHandle::new()).unwrap();
         assert_eq!(cut.report.capped_loops, 1);
         assert!((cut.report.cap_area - 100.0).abs() < 1e-9);
         let options = ToolRepairOptions {
@@ -429,7 +434,7 @@ mod tests {
             normal: vec![0.0; 3],
         };
         assert!(matches!(
-            mesh_cut(cube(), flat),
+            mesh_cut(cube(), flat, CancelHandle::new()),
             Err(MeshToolError::BadValue { .. })
         ));
         assert!(matches!(
