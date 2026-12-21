@@ -12,7 +12,9 @@ import Foundation
 /// print(mesh.triangleCount, mesh.bounds?.size ?? .zero)
 /// ```
 public struct ViewportMesh: Hashable, Sendable {
-    /// One part of a file: an STL, an OBJ group, a 3MF build item, a glTF primitive.
+    /// One part of a file: an STL, an OBJ group, a mesh object of a 3MF build item (an item made of
+    /// components gives one part per component's mesh, all with the same ``buildItem``), a glTF
+    /// primitive.
     public struct Part: Hashable, Sendable {
         public var name: String?
         /// Vertex positions in millimeters, Z up.
@@ -75,6 +77,11 @@ public struct ViewportMesh: Hashable, Sendable {
         public var item: BuildItem
         /// Every part of the item, in the file's order.
         public var parts: [Part]
+
+        public init(item: BuildItem, parts: [Part]) {
+            self.item = item
+            self.parts = parts
+        }
     }
 
     public var parts: [Part]
@@ -201,6 +208,18 @@ public enum ViewportUnit: String, CaseIterable, Hashable, Sendable {
         case .feet: 304.8
         }
     }
+
+    /// Millimeters per unit in `Double`, exactly as written (25.4, not `Float`'s 25.3999996…).
+    var millimetersExactly: Double {
+        switch self {
+        case .micrometers: 0.001
+        case .millimeters: 1
+        case .centimeters: 10
+        case .meters: 1_000
+        case .inches: 25.4
+        case .feet: 304.8
+        }
+    }
 }
 
 /// Which axis a file treats as up.
@@ -219,7 +238,10 @@ public struct ViewportReadOptions: Hashable, Sendable {
     /// 3MF only: whether each build item's transform is applied to its parts' positions (the
     /// default). Off, the parts stay in their object's own coordinates (component transforms
     /// inside the item still applied) and the item's transform is only in
-    /// ``ViewportMesh/Part/buildItem``: how a kept plate reopens with each placement apart.
+    /// ``ViewportMesh/Part/buildItem``: how a kept plate reopens with each placement apart. A
+    /// transform that mirrors is reflected in the winding only when applied; left beside the
+    /// parts, the triangles keep the object's winding, and a caller that applies a mirroring
+    /// transform flips them itself.
     public var appliesBuildTransforms: Bool
 
     public init(unit: ViewportUnit? = nil, upAxis: ViewportUpAxis? = nil, maximumTriangleCount: Int = 20_000_000,

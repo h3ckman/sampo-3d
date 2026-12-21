@@ -52,11 +52,17 @@ pub struct FfiPart {
     pub colors: Option<Vec<f32>>,
     pub indices: Vec<u32>,
     pub color: Option<Vec<f32>>,
-    /// 3MF: the part's build item, its place in the build from 0.
-    pub build_item_index: Option<u64>,
-    /// 3MF: that item's transform, twelve numbers (row-major 4×3, points as row vectors),
-    /// translation in millimeters.
-    pub build_item_transform: Option<Vec<f64>>,
+    /// 3MF: the part's build item.
+    pub build_item: Option<FfiBuildItem>,
+}
+
+/// A 3MF build item: its place in the build and its transform, together.
+#[derive(uniffi::Record)]
+pub struct FfiBuildItem {
+    /// From 0.
+    pub index: u64,
+    /// Twelve finite numbers (row-major 4×3, points as row vectors), translation in millimeters.
+    pub transform: Vec<f64>,
 }
 
 #[derive(uniffi::Record)]
@@ -159,8 +165,10 @@ pub fn read_mesh(
                 colors: p.colors.map(|c| c.into_iter().flatten().collect()),
                 indices: p.indices,
                 color: p.color.map(|c| c.to_vec()),
-                build_item_index: p.build_item.map(|i| i.index as u64),
-                build_item_transform: p.build_item.map(|i| i.transform.to_vec()),
+                build_item: p.build_item.map(|i| FfiBuildItem {
+                    index: i.index as u64,
+                    transform: i.transform.to_vec(),
+                }),
             })
             .collect(),
     })

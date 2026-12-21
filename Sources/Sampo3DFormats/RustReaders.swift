@@ -28,20 +28,23 @@ enum RustReaders {
             case .TooLarge(let triangles): throw ViewportFormatError.tooLarge(triangles: Int(clamping: triangles))
             }
         }
-        return ViewportMesh(parts: mesh.parts.map(part), sourceUnit: unit(mesh.sourceUnit), format: format)
+        return ViewportMesh(parts: try mesh.parts.map(part), sourceUnit: unit(mesh.sourceUnit), format: format)
     }
 
-    private static func part(_ part: FfiPart) -> ViewportMesh.Part {
+    private static func part(_ part: FfiPart) throws -> ViewportMesh.Part {
         func vectors3(_ flat: [Float]) -> [SIMD3<Float>] {
             stride(from: 0, to: flat.count - 2, by: 3).map { SIMD3(flat[$0], flat[$0 + 1], flat[$0 + 2]) }
         }
         func vectors4(_ flat: [Float]) -> [SIMD4<Float>] {
             stride(from: 0, to: flat.count - 3, by: 4).map { SIMD4(flat[$0], flat[$0 + 1], flat[$0 + 2], flat[$0 + 3]) }
         }
-        let buildItem = part.buildItemIndex.flatMap { index in
-            part.buildItemTransform.flatMap(ThreeMFTransform.init(values:)).map {
-                ViewportMesh.BuildItem(index: Int(clamping: index), transform: $0)
+        var buildItem: ViewportMesh.BuildItem?
+        if let item = part.buildItem {
+            // The core refuses a transform that isn't finite; one here is a broken promise.
+            guard let transform = ThreeMFTransform(values: item.transform) else {
+                throw ViewportFormatError.malformed("a build item's transform isn't finite")
             }
+            buildItem = ViewportMesh.BuildItem(index: Int(clamping: item.index), transform: transform)
         }
         return ViewportMesh.Part(name: part.name, positions: vectors3(part.positions), normals: part.normals.map(vectors3),
                                  colors: part.colors.map(vectors4), indices: part.indices,

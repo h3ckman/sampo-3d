@@ -103,6 +103,19 @@ impl Unit {
             Unit::Feet => 304.8,
         }
     }
+
+    /// Millimeters per unit in `f64`, exactly as written (25.4, not `f32`'s 25.3999996…): for
+    /// numbers read in `f64`, such as a 3MF build item's translation.
+    pub fn millimeters_f64(self) -> f64 {
+        match self {
+            Unit::Micrometers => 0.001,
+            Unit::Millimeters => 1.0,
+            Unit::Centimeters => 10.0,
+            Unit::Meters => 1000.0,
+            Unit::Inches => 25.4,
+            Unit::Feet => 304.8,
+        }
+    }
 }
 
 /// Which axis a file treats as up.
@@ -126,7 +139,9 @@ pub struct ReadOptions {
     /// 3MF only: whether each build item's transform is applied to its parts' positions (the
     /// default) or left beside them in [`Part::build_item`], so the parts stay in their object's
     /// own coordinates (with any component transforms inside the item applied) and a plate can
-    /// be reopened with each item's placement apart from its mesh.
+    /// be reopened with each item's placement apart from its mesh. A transform that mirrors is
+    /// reflected in the winding only when applied; left beside the parts, the triangles keep
+    /// the object's winding, and a caller that applies a mirroring transform flips them itself.
     pub apply_build_transforms: bool,
 }
 
@@ -141,7 +156,8 @@ impl Default for ReadOptions {
     }
 }
 
-/// One part of a file: an STL, an OBJ group, a 3MF build item's mesh, a glTF primitive.
+/// One part of a file: an STL, an OBJ group, a mesh object of a 3MF build item (an item made of
+/// components gives one part per component's mesh), a glTF primitive.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Part {
     /// The part's name in the file, when it has one.

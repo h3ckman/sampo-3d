@@ -852,6 +852,75 @@ public func FfiConverterTypeFfiResources_lift(_ handle: UInt64) throws -> FfiRes
 
 
 
+/**
+ * A 3MF build item: its place in the build and its transform, together.
+ */
+public struct FfiBuildItem: Equatable, Hashable {
+    /**
+     * From 0.
+     */
+    public var index: UInt64
+    /**
+     * Twelve finite numbers (row-major 4×3, points as row vectors), translation in millimeters.
+     */
+    public var transform: [Double]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * From 0.
+         */index: UInt64, 
+        /**
+         * Twelve finite numbers (row-major 4×3, points as row vectors), translation in millimeters.
+         */transform: [Double]) {
+        self.index = index
+        self.transform = transform
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension FfiBuildItem: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFfiBuildItem: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FfiBuildItem {
+        return
+            try FfiBuildItem(
+                index: FfiConverterUInt64.read(from: &buf), 
+                transform: FfiConverterSequenceDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FfiBuildItem, into buf: inout [UInt8]) {
+        FfiConverterUInt64.write(value.index, into: &buf)
+        FfiConverterSequenceDouble.write(value.transform, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFfiBuildItem_lift(_ buf: RustBuffer) throws -> FfiBuildItem {
+    return try FfiConverterTypeFfiBuildItem.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeFfiBuildItem_lower(_ value: FfiBuildItem) -> RustBuffer {
+    return FfiConverterTypeFfiBuildItem.lower(value)
+}
+
+
 public struct FfiMesh: Equatable, Hashable {
     public var parts: [FfiPart]
     public var sourceUnit: FfiUnit
@@ -920,14 +989,9 @@ public struct FfiPart: Equatable, Hashable {
     public var indices: [UInt32]
     public var color: [Float]?
     /**
-     * 3MF: the part's build item, its place in the build from 0.
+     * 3MF: the part's build item.
      */
-    public var buildItemIndex: UInt64?
-    /**
-     * 3MF: that item's transform, twelve numbers (row-major 4×3, points as row vectors),
-     * translation in millimeters.
-     */
-    public var buildItemTransform: [Double]?
+    public var buildItem: FfiBuildItem?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -939,20 +1003,15 @@ public struct FfiPart: Equatable, Hashable {
          * r, g, b, a per vertex.
          */colors: [Float]?, indices: [UInt32], color: [Float]?, 
         /**
-         * 3MF: the part's build item, its place in the build from 0.
-         */buildItemIndex: UInt64?, 
-        /**
-         * 3MF: that item's transform, twelve numbers (row-major 4×3, points as row vectors),
-         * translation in millimeters.
-         */buildItemTransform: [Double]?) {
+         * 3MF: the part's build item.
+         */buildItem: FfiBuildItem?) {
         self.name = name
         self.positions = positions
         self.normals = normals
         self.colors = colors
         self.indices = indices
         self.color = color
-        self.buildItemIndex = buildItemIndex
-        self.buildItemTransform = buildItemTransform
+        self.buildItem = buildItem
     }
 
     
@@ -977,8 +1036,7 @@ public struct FfiConverterTypeFfiPart: FfiConverterRustBuffer {
                 colors: FfiConverterOptionSequenceFloat.read(from: &buf), 
                 indices: FfiConverterSequenceUInt32.read(from: &buf), 
                 color: FfiConverterOptionSequenceFloat.read(from: &buf), 
-                buildItemIndex: FfiConverterOptionUInt64.read(from: &buf), 
-                buildItemTransform: FfiConverterOptionSequenceDouble.read(from: &buf)
+                buildItem: FfiConverterOptionTypeFfiBuildItem.read(from: &buf)
         )
     }
 
@@ -989,8 +1047,7 @@ public struct FfiConverterTypeFfiPart: FfiConverterRustBuffer {
         FfiConverterOptionSequenceFloat.write(value.colors, into: &buf)
         FfiConverterSequenceUInt32.write(value.indices, into: &buf)
         FfiConverterOptionSequenceFloat.write(value.color, into: &buf)
-        FfiConverterOptionUInt64.write(value.buildItemIndex, into: &buf)
-        FfiConverterOptionSequenceDouble.write(value.buildItemTransform, into: &buf)
+        FfiConverterOptionTypeFfiBuildItem.write(value.buildItem, into: &buf)
     }
 }
 
@@ -1788,30 +1845,6 @@ public func FfiConverterTypeFfiWriteError_lift(_ buf: RustBuffer) throws -> FfiW
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-fileprivate struct FfiConverterOptionUInt64: FfiConverterRustBuffer {
-    typealias SwiftType = UInt64?
-
-    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
-        guard let value = value else {
-            writeInt(&buf, Int8(0))
-            return
-        }
-        writeInt(&buf, Int8(1))
-        FfiConverterUInt64.write(value, into: &buf)
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
-        switch try readInt(&buf) as Int8 {
-        case 0: return nil
-        case 1: return try FfiConverterUInt64.read(from: &buf)
-        default: throw UniffiInternalError.unexpectedOptionalTag
-        }
-    }
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
 fileprivate struct FfiConverterOptionString: FfiConverterRustBuffer {
     typealias SwiftType = String?
 
@@ -1884,6 +1917,30 @@ fileprivate struct FfiConverterOptionTypeFfiResources: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeFfiBuildItem: FfiConverterRustBuffer {
+    typealias SwiftType = FfiBuildItem?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeFfiBuildItem.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeFfiBuildItem.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeFfiUnit: FfiConverterRustBuffer {
     typealias SwiftType = FfiUnit?
 
@@ -1948,30 +2005,6 @@ fileprivate struct FfiConverterOptionSequenceFloat: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterSequenceFloat.read(from: &buf)
-        default: throw UniffiInternalError.unexpectedOptionalTag
-        }
-    }
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-fileprivate struct FfiConverterOptionSequenceDouble: FfiConverterRustBuffer {
-    typealias SwiftType = [Double]?
-
-    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
-        guard let value = value else {
-            writeInt(&buf, Int8(0))
-            return
-        }
-        writeInt(&buf, Int8(1))
-        FfiConverterSequenceDouble.write(value, into: &buf)
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
-        switch try readInt(&buf) as Int8 {
-        case 0: return nil
-        case 1: return try FfiConverterSequenceDouble.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }

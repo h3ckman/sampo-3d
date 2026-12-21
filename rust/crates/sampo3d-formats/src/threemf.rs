@@ -183,7 +183,8 @@ struct Model {
     items: Vec<(Component, [f64; 12])>,
 }
 
-/// A transform's twelve numbers as written, in `f64`; identity when there's none.
+/// A build item's twelve numbers as written, in `f64`; identity when there's none. Read once:
+/// the `f32` transform the positions use is made from these.
 fn exact_transform(text: Option<&str>) -> Result<[f64; 12]> {
     let Some(text) = text else {
         return Ok([1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]);
@@ -192,11 +193,18 @@ fn exact_transform(text: Option<&str>) -> Result<[f64; 12]> {
         .split_ascii_whitespace()
         .filter_map(|v| v.parse().ok())
         .collect();
-    match <[f64; 12]>::try_from(values) {
-        Ok(m) => Ok(m),
-        Err(_) => malformed("a transform without 12 numbers"),
+    let Ok(m) = <[f64; 12]>::try_from(values) else {
+        return malformed("a transform without 12 numbers");
+    };
+    // Finite in f64 and in the f32 the positions are moved in.
+    if !m.iter().all(|&x| x.is_finite() && (x as f32).is_finite()) {
+        return malformed(NOT_FINITE);
     }
+    Ok(m)
 }
+
+/// The reason both readers give for an item transform with inf, NaN or a number past `f64`.
+const NOT_FINITE: &str = "a build item's transform isn't finite";
 
 /// `#RRGGBB` or `#RRGGBBAA` (sRGB) as linear RGBA.
 fn color(text: Option<&str>) -> Option<[f32; 4]> {
@@ -312,13 +320,14 @@ fn parse_model(tree: &Node) -> Result<Model> {
         let Some(target) = item.attr("objectid") else {
             continue;
         };
+        let exact = exact_transform(item.attr("transform"))?;
         items.push((
             Component {
                 object: target.into(),
                 path: item.attr("path").map(String::from),
-                transform: Transform::parse(item.attr("transform"))?,
+                transform: Transform(exact.map(|x| x as f32)),
             },
-            exact_transform(item.attr("transform"))?,
+            exact,
         ));
     }
     Ok(Model {
@@ -417,11 +426,14 @@ pub fn read(data: &[u8], options: &ReadOptions) -> Result<Mesh> {
         triangles: 0,
         item: None,
     };
-    let mm = f64::from(unit.millimeters());
+    let mm = unit.millimeters_f64();
     for (index, (object, path, transform, exact)) in items.into_iter().enumerate() {
         let mut placed = exact;
         for t in &mut placed[9..] {
             *t *= mm;
+        }
+        if !placed.iter().all(|x| x.is_finite()) {
+            return malformed(NOT_FINITE);
         }
         emitter.item = Some(BuildItem {
             index,

@@ -189,16 +189,25 @@ fn conformance_suite() {
             check(got == want, &format!("build items {got:?}"));
         }
         if let Some(transforms) = expect["itemTransforms"].as_array() {
+            let exact = expect["exactItemTransforms"].as_bool() == Some(true);
             check(transforms.len() == mesh.parts.len(), "item transforms");
             for (part, want) in mesh.parts.iter().zip(transforms) {
                 let got = part
                     .build_item
-                    .map(|i| i.transform.map(|x| x as f32).to_vec())
+                    .map(|i| i.transform.to_vec())
                     .unwrap_or_default();
-                check(
-                    near(&got, &floats(want), 0.01),
-                    &format!("item transform {got:?}"),
-                );
+                let want: Vec<f64> = want
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|v| v.as_f64().unwrap())
+                    .collect();
+                let ok = got.len() == want.len()
+                    && got
+                        .iter()
+                        .zip(&want)
+                        .all(|(g, w)| if exact { g == w } else { (g - w).abs() <= 0.01 });
+                check(ok, &format!("item transform {got:?}"));
             }
         }
         if let Some(colors) = expect["partColors"].as_array() {
@@ -262,4 +271,70 @@ fn ply_counts_are_not_trusted() {
         assert!(result.is_err(), "{result:?}");
     }
     assert!(started.elapsed().as_secs() < 1);
+}
+
+/// A one-cube 3MF in `unit` whose one build item has `transform`.
+fn one_item(unit: &str, transform: &str) -> Vec<u8> {
+    use std::io::Write;
+    let model = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><model unit=\"{unit}\" xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\"><resources><object id=\"1\" type=\"model\"><mesh><vertices><vertex x=\"0\" y=\"0\" z=\"0\"/><vertex x=\"1\" y=\"0\" z=\"0\"/><vertex x=\"0\" y=\"1\" z=\"0\"/><vertex x=\"0\" y=\"0\" z=\"1\"/></vertices><triangles><triangle v1=\"0\" v2=\"2\" v3=\"1\"/><triangle v1=\"0\" v2=\"1\" v3=\"3\"/><triangle v1=\"1\" v2=\"2\" v3=\"3\"/><triangle v1=\"0\" v2=\"3\" v3=\"2\"/></triangles></mesh></object></resources><build><item objectid=\"1\" transform=\"{transform}\"/></build></model>"
+    );
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    let options = zip::write::SimpleFileOptions::default();
+    zip.start_file("3D/3dmodel.model", options).unwrap();
+    zip.write_all(model.as_bytes()).unwrap();
+    zip.finish().unwrap().into_inner()
+}
+
+fn read_3mf(data: &[u8], applied: bool) -> Result<Mesh, FormatError> {
+    let options = ReadOptions {
+        apply_build_transforms: applied,
+        ..ReadOptions::default()
+    };
+    read(
+        data,
+        Format::ThreeMf,
+        &options,
+        &sampo3d_formats::NoResources,
+    )
+}
+
+#[test]
+fn item_transforms_that_arent_finite_are_malformed() {
+    for transform in [
+        "1 0 0 0 1 0 0 0 1 inf 0 0",
+        "1 0 0 0 1 0 0 0 1 NaN 0 0",
+        "1 0 0 0 1 0 0 0 1 1e400 0 0",
+        // Finite in f64, but past the f32 the positions are moved in.
+        "1 0 0 0 1 0 0 0 1 1e300 0 0",
+    ] {
+        for applied in [true, false] {
+            let result = read_3mf(&one_item("millimeter", transform), applied);
+            assert!(
+                matches!(&result, Err(FormatError::Malformed(r)) if r.contains("isn't finite")),
+                "{transform} applied {applied}: {result:?}"
+            );
+        }
+    }
+    // Finite after reading but not after the unit's scale (feet to millimeters).
+    let result = read_3mf(&one_item("foot", "1 0 0 0 1 0 0 0 1 1e306 0 0"), false);
+    assert!(
+        matches!(result, Err(FormatError::Malformed(_))),
+        "{result:?}"
+    );
+}
+
+#[test]
+fn item_translations_scale_by_the_units_exact_factor() {
+    for (unit, along, millimeters) in [
+        ("inch", 1.0, 25.4),
+        ("foot", 1.0, 304.8),
+        ("micron", 1000.0, 1000.0 * 0.001),
+        ("centimeter", 0.5, 5.0),
+    ] {
+        let transform = format!("1 0 0 0 1 0 0 0 1 {along} 0 0");
+        let mesh = read_3mf(&one_item(unit, &transform), false).unwrap();
+        let item = mesh.parts[0].build_item.unwrap();
+        assert_eq!(item.transform[9], millimeters, "{unit}");
+    }
 }

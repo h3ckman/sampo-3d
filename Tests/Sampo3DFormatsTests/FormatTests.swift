@@ -97,10 +97,13 @@ struct FormatTests {
                 #expect(got == want, "\(name): build items \(got)")
             }
             if let transforms = expect["itemTransforms"] as? [[Double]] {
+                let exact = expect["exactItemTransforms"] as? Bool == true
                 #expect(transforms.count == mesh.parts.count, "\(name): item transforms")
                 for (part, want) in zip(mesh.parts, transforms) {
-                    let got = part.buildItem?.transform.values.map(Float.init) ?? []
-                    #expect(near(got, want.map(Float.init), 0.01), "\(name): item transform \(got)")
+                    let got = part.buildItem?.transform.values ?? []
+                    let ok = got.count == want.count
+                        && zip(got, want).allSatisfy { exact ? $0 == $1 : abs($0 - $1) <= 0.01 }
+                    #expect(ok, "\(name): item transform \(got)")
                 }
             }
             if let colors = expect["partColors"] as? [Any] {
@@ -146,6 +149,29 @@ struct FormatTests {
         let low = try #require(shared.bounds).min
         let offset: SIMD3<Float> = file == "pair-inches.3mf" ? [25.4, 25.4, 0] : [117.5, 117.5, 0]
         #expect(close(low, applies ? offset : .zero, 1e-3))
+    }
+
+    /// Three build items, each made of components spread over other model parts: both readers
+    /// put each item back together, and both refuse a transform that isn't finite.
+    @Test("Several build items made of components, from both readers", arguments: [true, false])
+    func severalItems(applies: Bool) throws {
+        let options = ViewportReadOptions(appliesBuildTransforms: applies)
+        let data = try Data(contentsOf: fixture("items-components.3mf"))
+        for mesh in [try ViewportMesh(data: data, format: .threeMF, options: options),
+                     try ThreeMFReader.read(data, options: options)] {
+            let items = mesh.placedItems
+            let indices = items.map { $0.item.index }
+            let names = items.map { $0.parts.compactMap { $0.name } }
+            #expect(indices == [0, 1, 2])
+            #expect(names == [["Stand", "Stand"], ["Pair", "Pair"], ["Stand", "Stand"]])
+        }
+        let broken = try Data(contentsOf: fixture("item-not-finite.3mf"))
+        #expect(throws: ViewportFormatError.malformed("a build item's transform isn't finite")) {
+            try ThreeMFReader.read(broken, options: options)
+        }
+        #expect(throws: ViewportFormatError.self) { try ViewportMesh(data: broken, format: .threeMF, options: options) }
+        let placed = ViewportMesh.PlacedItem(item: .init(index: 0, transform: .identity), parts: [])
+        #expect(placed.parts.isEmpty)
     }
 
     @Test("Other formats have no build items")

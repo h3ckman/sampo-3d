@@ -27,10 +27,15 @@ enum ThreeMFReader {
     }
 
     /// A transform's twelve numbers as written; identity when there's none.
+    /// Read once: the `Float` transform the positions use is made from these.
     static func exactTransform(_ text: String?) throws -> [Double] {
         guard let text else { return ThreeMFTransform.identity.values }
         let values = text.split(whereSeparator: { $0 == " " || $0 == "\t" || $0 == "\n" }).compactMap { Double($0) }
         guard values.count == 12 else { throw ViewportFormatError.malformed("a transform without 12 numbers") }
+        // Finite in Double and in the Float the positions are moved in.
+        guard values.allSatisfy({ $0.isFinite && Float($0).isFinite }) else {
+            throw ViewportFormatError.malformed("a build item's transform isn't finite")
+        }
         return values
     }
 
@@ -142,7 +147,7 @@ enum ThreeMFReader {
 
         for (index, item) in main.items.enumerated() {
             var placed = main.itemTransforms[index]
-            for k in 9..<12 { placed[k] *= Double(scale) }
+            for k in 9..<12 { placed[k] *= unit.millimetersExactly }
             guard let transform = ThreeMFTransform(values: placed) else {
                 throw ViewportFormatError.malformed("a build item's transform isn't finite")
             }
@@ -211,9 +216,11 @@ enum ThreeMFReader {
         }
         for item in tree.descendants("item") {
             guard let objectID = item.attributes["objectid"] else { continue }
-            model.items.append(Component(objectID: objectID, path: item.attributes["path"],
-                                         transform: try Transform(item.attributes["transform"])))
-            model.itemTransforms.append(try exactTransform(item.attributes["transform"]))
+            let exact = try exactTransform(item.attributes["transform"])
+            var transform = Transform()
+            transform.m = exact.map { Float($0) }
+            model.items.append(Component(objectID: objectID, path: item.attributes["path"], transform: transform))
+            model.itemTransforms.append(exact)
         }
         return model
     }
