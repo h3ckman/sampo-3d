@@ -1,6 +1,6 @@
-# The SCAD oracle, corpus and numbers probe ([h3ckman/ViewportKit#38](https://github.com/h3ckman/ViewportKit/issues/38))
+# The SCAD oracle, corpus and numbers probe ([h3ckman/sampo-3d#44](https://github.com/h3ckman/sampo-3d/issues/44))
 
-**Status:** Current; findings from runs 1 and 2 (GitHub runs 50536720618 and 50538270283, OpenSCAD 2026.11-RC1) · **Updated:** 2026-12-19
+**Status:** Current; findings from runs 1 and 2 (GitHub runs 50536720618 and 50538270283, OpenSCAD 2026.11-RC1) · **Updated:** 2026-12-21
 
 How we learn what OpenSCAD does without reading its code ([clean room](clean-room.md)): OpenSCAD renders our files and others' in CI, and its answers become the numbers our engine must match, within forge `docs/plans/scad-engine.md` §4's tolerances. This is S0 of that plan.
 
@@ -12,9 +12,9 @@ How we learn what OpenSCAD does without reading its code ([clean room](clean-roo
 | Fixtures | [`spec/scad/fixtures/`](../../spec/scad/fixtures) | Our own small files (MPL-2.0), one per feature the first slice needs, and a marble-run look-alike |
 | Numbers probe | [`spec/scad/probe/`](../../spec/scad/probe) | Our own files that `echo` OpenSCAD's numbers bit by bit |
 | Drivers | [`spec/scad/drivers/`](../../spec/scad/drivers) | Our own top-level files for libraries that draw nothing alone (threads-scad) |
-| Measuring tool | `scad-measure`, in [`rust/crates/viewportkit-scad-oracle`](../../rust/crates/viewportkit-scad-oracle) | Reads an STL or 3MF, welds it, prints volume, surface, bounds and pieces as JSON |
+| Measuring tool | `scad-measure`, in [`rust/crates/sampo3d-scad-oracle`](../../rust/crates/sampo3d-scad-oracle) | Reads an STL or 3MF, welds it, prints volume, surface, bounds and pieces as JSON |
 | Runner | [`scripts/scad-oracle-run.py`](../../scripts/scad-oracle-run.py) | Renders every file, keeps its console lines in order, measures, times, writes `expectations.json` |
-| The job | [`.github/workflows/scad-oracle.yml`](../../.github/workflows/scad-oracle.yml) | The only place OpenSCAD runs |
+| The job | `scad-oracle` in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) | The only place OpenSCAD runs |
 
 ## The corpus
 - **Third-party files are never committed.** The manifest pins each source by commit; a `git` source is fetched whole at that commit, since models include their own libraries; a `raw` source (OpenSCAD's `examples/`) one file at a time. Every listed file and every licence file is checked by SHA-256, so a changed file fails the fetch.
@@ -35,7 +35,7 @@ How we learn what OpenSCAD does without reading its code ([clean room](clean-roo
 - **How each file is rendered:** to binary STL by default; to `.echo` for a file that draws nothing (`// Oracle: echo` in our header, `output = "echo"` in the manifest); to SVG for a 2D top level (`// Oracle: 2d`, `output = "2d"`), measured by OpenSCAD's own `--summary` only. Our 2D fixtures go through a 1 mm `linear_extrude` instead, so a volume is an area.
 
 ## The measuring tool
-`scad-measure <file>` reads any format `viewportkit-formats` reads (STL and 3MF from OpenSCAD), in millimetres with Z up, appends every part, welds exactly equal positions, and prints one line of JSON:
+`scad-measure <file>` reads any format `sampo3d-formats` reads (STL and 3MF from OpenSCAD), in millimetres with Z up, appends every part, welds exactly equal positions, and prints one line of JSON:
 
 ```json
 {"format":"stl","parts":1,"triangles":12,"vertices":8,"volume":1000.0,"surface":600.0,
@@ -45,12 +45,13 @@ How we learn what OpenSCAD does without reading its code ([clean room](clean-roo
 - **Volume** is signed, positive when wound outward, in mm³; **surface** in mm²; **bounds** in mm, each the shortest decimal that reads back as the file's `f32` position (101.6, not 101.59999847).
 - **Pieces** are connected surfaces after welding; two solids touching at one vertex count as one.
 - **Exit status:** 1 with the reason on standard error when a file can't be measured, and 2 on a usage error.
-- **Why a binary of its own:** it's glue between two crates (`viewportkit-formats` reads, `viewportkit-mesh` measures), it must never ship in the XCFramework, and S1's conformance runner can reuse it. It has no library API to keep stable.
-- **Tests:** `cargo test -p viewportkit-scad-oracle`, on meshes of known volume: the format fixtures, and solids from the geometry core written as binary STL. They run with the workspace in `rust.yml`.
+- **Why a binary of its own:** it's glue between two crates (`sampo3d-formats` reads, `sampo3d-mesh` measures), it must never ship in the XCFramework, and S1's conformance runner can reuse it. It has no library API to keep stable.
+- **Tests:** `cargo test -p sampo3d-scad-oracle`, on meshes of known volume: the format fixtures, and solids from the geometry core written as binary STL. They run with the workspace in `ci.yml`'s `rust` job.
 
 ## The job
-- **Triggers:** `workflow_dispatch`, and pull requests touching `spec/scad/**`, `scripts/scad-oracle*` or the workflow.
-- **OpenSCAD:** the official Linux AppImage, pinned by name and SHA-256 in the workflow's `env`, checked with `sha256sum`, extracted (no FUSE) and run headless. 2026.11's final release isn't out yet: the pin is RC1 (2026-12-15), and moving to the final release changes three lines.
+- **Where:** the `scad-oracle` job in `ci.yml`, beside the repo's other Linux checks (forge D-70 keeps one Linux workflow).
+- **Triggers:** CI's `changes` job runs it when `spec/scad/**`, `docs/scad/**`, the oracle crate or `scripts/scad-oracle-*.py` change, and on every `workflow_dispatch` of CI.
+- **OpenSCAD:** the official Linux AppImage, pinned by name and SHA-256 in the job's `env`, checked with `sha256sum`, extracted (no FUSE) and run headless. 2026.11's final release isn't out yet (checked 2026-12-21): the pin is RC1 (2026-12-15), and moving to the final release changes three lines.
 - **Fonts:** `fonts-liberation`, so `text()` uses Liberation Sans as the plan requires.
 - **Each render:** `--backend Manifold`, binary STL (or `.echo` or SVG, as above), `--summary all`, any `-D` overrides from the manifest, and `OPENSCADPATH` set to the source's checkout for drivers. Ten minutes per file at most; a timeout is recorded, not fatal.
 - **Artifacts:** `scad-oracle-expectations` (90 days) and `scad-oracle-meshes`, the STLs and SVGs (14 days). The run's summary page has a table of every file and the differences from the committed expectations.
@@ -74,7 +75,7 @@ How we learn what OpenSCAD does without reading its code ([clean room](clean-roo
   - `openscad_geometry` (OpenSCAD's own bounding box, facets and vertices).
 - **Why one file per rendered file:** a change to one fixture or one OpenSCAD release shows as a diff in that file alone, and S1's conformance runner reads one expectation at a time. Keys are sorted, so a rerun with the same OpenSCAD changes nothing.
 - **Updating them:** download a run's `scad-oracle-expectations` artifact and run `./scripts/scad-oracle-expectations.py <expectations.json>`. Every run also shows its differences from the committed files on its summary page.
-- **The check:** `cargo test -p viewportkit-scad-oracle --test expectations` fails when a probe, fixture or rendered corpus file has no expectations, has them for another version of the file (by SHA-256), or has a malformed one, and when expectations remain for a file the oracle no longer renders. It runs with the workspace's tests and at the end of every oracle run.
+- **The check:** `cargo test -p sampo3d-scad-oracle --test expectations` fails when a probe, fixture or rendered corpus file has no expectations, has them for another version of the file (by SHA-256), or has a malformed one, and when expectations remain for a file the oracle no longer renders. It runs with the workspace's tests and at the end of every oracle run.
 
 ## The numbers probe
 The plan's AD-5 makes our numbers portable (`libm`, degree trig exact at multiples of 90°), and its `ECHO` rule counts last-bit differences from OpenSCAD's own math library rather than failing them. The probe shows what OpenSCAD's numbers are, bit by bit:

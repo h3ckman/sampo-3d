@@ -1,13 +1,13 @@
-# The SCAD clean room ([h3ckman/ViewportKit#38](https://github.com/h3ckman/ViewportKit/issues/38))
+# The SCAD clean room ([h3ckman/sampo-3d#44](https://github.com/h3ckman/sampo-3d/issues/44))
 
-**Status:** Current · **Updated:** 2026-12-19
+**Status:** Current · **Updated:** 2026-12-21
 
-How we write our own engine for the OpenSCAD language without copying OpenSCAD, which is GPL-2.0 and can't ship in a store build (forge D-38). The decision is forge D-69; the legal reasoning is forge `docs/research/scad-engine.md` §6, and the plan is forge `docs/plans/scad-engine.md`. The rules below bind every author of SCAD work in ViewportKit: people, Claude sessions and any other AI. Every source an author uses goes in the [log](clean-room-log.md).
+How we write our own engine for the OpenSCAD language without copying OpenSCAD, which is GPL-2.0 and can't ship in a store build (forge D-38). The decision is forge D-69; the legal reasoning is forge `docs/research/scad-engine.md` §6, and the plan is forge `docs/plans/scad-engine.md`. The rules below bind every author of SCAD work in Sampo3D: people, Claude sessions and any other AI. Every source an author uses goes in the [log](clean-room-log.md).
 
 ## In short
 - **A language and its behaviour are free to implement; someone's code and wording aren't.** We build from what OpenSCAD *does*, never from how it's written.
 - **We learn what it does from two places only:** the user manual, read for behaviour and restated in our own words, and OpenSCAD's outputs, observed as a black box in CI.
-- **OpenSCAD runs in one place:** the oracle job ([`scad-oracle.yml`](../../.github/workflows/scad-oracle.yml)) on a Linux runner. Never on a developer's machine, never in an app.
+- **OpenSCAD runs in one place:** the oracle job (`scad-oracle` in [`ci.yml`](../../.github/workflows/ci.yml)) on a Linux runner. Never on a developer's machine, never in an app.
 - **Every author signs the log** before their first SCAD change, and every source they use is logged with its date.
 
 ## What we may use
@@ -35,7 +35,7 @@ How we write our own engine for the OpenSCAD language without copying OpenSCAD, 
 If a forbidden source turns up in a search result or a pasted snippet, stop reading, log it as a contact (below), and don't use what was seen.
 
 ## OpenSCAD as a black box
-- **Where it runs:** only in [`scad-oracle.yml`](../../.github/workflows/scad-oracle.yml), on `ubuntu-latest`, from OpenSCAD's official release, pinned by file name and SHA-256.
+- **Where it runs:** only in the `scad-oracle` job of [`ci.yml`](../../.github/workflows/ci.yml), on `ubuntu-latest`, from OpenSCAD's official release, pinned by file name and SHA-256.
 - **What we look at:** what any user sees. The meshes it exports, its console lines, its timings, and its `--summary` output.
 - **What we write from it:**
   - expectations (numbers, lines and counts) in `spec/scad/`;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //! `scad-measure <file>`: the SCAD oracle's measuring tool (`docs/scad/oracle.md`).
 //!
-//! Reads an STL, 3MF or any other format `viewportkit-formats` reads, in millimetres with Z up,
+//! Reads an STL, 3MF or any other format `sampo3d-formats` reads, in millimetres with Z up,
 //! welds exactly equal positions, and prints one line of JSON on standard output:
 //!
 //! ```json

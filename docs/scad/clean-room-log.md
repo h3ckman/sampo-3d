@@ -1,6 +1,6 @@
-# The SCAD clean-room log ([h3ckman/ViewportKit#38](https://github.com/h3ckman/ViewportKit/issues/38))
+# The SCAD clean-room log ([h3ckman/sampo-3d#44](https://github.com/h3ckman/sampo-3d/issues/44))
 
-**Status:** Current · **Updated:** 2026-12-19
+**Status:** Current · **Updated:** 2026-12-21
 
 The dated record the [clean-room protocol](clean-room.md) asks for: every source each author used for SCAD work, every accidental contact with a forbidden source, and each author's attestation. Append-only: a correction is a new row that says what it corrects.
 
@@ -27,9 +27,35 @@ The dated record the [clean-room protocol](clean-room.md) asks for: every source
 | 2026-12-19 | Engineer · SCAD S0 (Claude, AI) | The oracle's first run, GitHub run 50536720618 (OpenSCAD 2026.11-RC1, Linux): its `expectations.json` | Black-box observation: committed as `spec/scad/expectations/`; the numbers probe's findings in [`oracle.md`](oracle.md) |
 | 2026-12-19 | Engineer · SCAD S0 (Claude, AI) | Published algorithms tested as hypotheses against `rands`' outputs: MT19937 (Matsumoto and Nishimura, 1998) and the C++ standard's `generate_canonical`; reference values from Python's `decimal`, macOS's C library and Rust's `libm` 0.2.16 (MIT) | Identifying the generator and comparing the probe's numbers; no OpenSCAD code involved |
 | 2026-12-19 | Engineer · SCAD S0 (Claude, AI) | The oracle's second run, GitHub run 50538270283 (OpenSCAD 2026.11-RC1, Linux): its `expectations.json`, including `runner_math` (glibc 2.43's own results, through Python's `math`), and the Gridfinity bin's STL | Black-box observation: the 2D and echo-only corpus results; which math library OpenSCAD's numbers match; the edges where the bin touches itself |
+| 2026-12-21 | Engineer · SCAD groundwork (Claude, AI) | forge `origin/main` at `310f493`: `docs/plans/scad-engine.md` (§4's S0 and S1 rows, §8, §10) and `docs/decisions/D-69-our-own-scad-engine.md`; the brief `engineer-scad-groundwork.md` from Manager · AI models; [h3ckman/sampo-3d#44](https://github.com/h3ckman/sampo-3d/issues/44) and its notes | Scope: bring S0 onto `main`, rename the oracle crate, move the oracle into `ci.yml`, copy the spike's rows |
+| 2026-12-21 | Engineer · SCAD groundwork (Claude, AI) | This repository's `spike/scad-own` at `2764b72`: its attestation file only (`spike-attestation.md`, in its SCAD docs folder) | Its source rows, contact note and attestation, copied below unchanged. None of the spike's code was opened |
+| 2026-12-21 | Engineer · SCAD groundwork (Claude, AI) | The GitHub releases list of `openscad/openscad` (API): tag names, dates and the prerelease flag | Whether a final 2026.11 exists: it doesn't, so the pin stays at RC1. Metadata only |
+
+The spike's rows below were written by its author on `spike/scad-own` (`2764b72`, commits `88147a3` to `d44a3b3`, never merged or pushed) and copied here unchanged on 2026-12-21 (S1 plan, P0.0). "ViewportKit" and `viewportkit-*` are the repository's and crates' names at the time.
+
+| Date | Author | Source | Used for |
+|---|---|---|---|
+| 2026-12-19 | Engineer · SCAD spike (Claude, AI) | forge `origin/main`: `docs/plans/scad-engine.md` (AD-1 to AD-9, §4 tolerances, S1's row) | Crate split, CSG tree and named types, portable maths (degree trig reduced as the plan describes manifold-rust's `sind`/`cosd`, without reading their code), limits (call depth 10,000, 500 M steps, lists of 10 M, include depth 64), the parser that never fails, `version()` as 2021.01 |
+| 2026-12-19 | Engineer · SCAD spike (Claude, AI) | ViewportKit `feat/scad-s0` (the local branch, read only; first read at 15:38, now at `251425e`): the clean-room protocol and log and the geometry additions (headings searched) in its SCAD docs folder, `spec/scad/corpus.toml`, `spec/scad/fixtures/*.scad` and `lib/`, `spec/scad/probe/*.scad`, `spec/scad/drivers/threads-m8-bolt.scad` | The rules; test input; what each fixture says it exercises (its header comments), which named parameters, positional orders and cases to support |
+| 2026-12-19 | Engineer · SCAD spike (Claude, AI) | ViewportKit `origin/feat/scad-s0` at `d10bc99`: `spec/scad/expectations/` (fixture, probe and corpus JSON, `oracle.json`), the oracle's first run, GitHub run 50536720618 (OpenSCAD 2026.11-RC1, Linux) | Black-box comparison: volumes, surfaces, bounds, pieces, triangles, `ECHO` and `WARNING` lines. Each behaviour this settled is listed below |
+| 2026-12-19 | Engineer · SCAD spike (Claude, AI) | Manual, [Other Language Features](https://en.wikibooks.org/wiki/OpenSCAD_User_Manual/Other_Language_Features) (raw wikitext) | The fragment rule for `$fn`, `$fa`, `$fs`; `$` variables seen through calls; `echo` as a statement and an expression (printed before the value); large and small numbers; `search`'s arguments and match modes |
+| 2026-12-19 | Engineer · SCAD spike (Claude, AI) | Manual, [General](https://en.wikibooks.org/wiki/OpenSCAD_User_Manual/General) | Ranges (a missing step is 1, reversed ends, negative steps, how a range echoes); `undef` in arithmetic and comparisons; what counts as true; string escapes; strings echoed as written |
+| 2026-12-19 | Engineer · SCAD spike (Claude, AI) | Manual, [2D to 3D Extrusion](https://en.wikibooks.org/wiki/OpenSCAD_User_Manual/2D_to_3D_Extrusion) | `linear_extrude`: `height` default and first position, `center`, `scale`, `slices`, twist direction (left-hand rule); `rotate_extrude`: a full turn starting at 180°, `angle` starting at +X, a negative angle sweeping clockwise |
+| 2026-12-19 | Engineer · SCAD spike (Claude, AI) | Manual, [Primitive Solids](https://en.wikibooks.org/wiki/OpenSCAD_User_Manual/Primitive_Solids) | `sphere`'s `r` and `d`; `polyhedron` faces wound clockwise seen from outside |
+| 2026-12-19 | Engineer · SCAD spike (Claude, AI) | Manual, [Mathematical Operators](https://en.wikibooks.org/wiki/OpenSCAD_User_Manual/Mathematical_Operators) | The operators; how comparisons treat strings, booleans, vectors, mixed types, `undef` and NaN |
+| 2026-12-19 | Engineer · SCAD spike (Claude, AI) | Manual pages fetched but not read: User-Defined Functions and Modules, List Comprehensions, Transformations, Conditional and Iterator Functions, Mathematical Functions | Nothing |
+| 2026-12-19 | Engineer · SCAD spike (Claude, AI) | `rcolyer/threads-scad` `7ff8eb1` (CC0; `threads.scad`, SHA-256 checked against the manifest), `kennetek/gridfinity-rebuilt-openscad` `910e22d`, `mrWheel/YAPP_Box` `aaf0dc7`, `xypwn/scadqr` `a27e1fe`, `Irev-Dev/Round-Anything` `061fef7`, fetched as tarballs into `$TMPDIR` | Rendered and compared with the oracle; parts read to debug: threads' built-in use and its polyhedron helper, gridfinity's `angles.scad`, `grid_element.scad`, `wall.scad`, YAPP's `pcbLength` functions and `pcb` table |
+| 2026-12-19 | Engineer · SCAD spike (Claude, AI) | `h3ckman/manifold-rust` at `8eb0202` (Apache-2.0): `src/manifold.rs` (`transform`, `scale`, `mirror`), `src/linalg.rs` (`Mat3x4`), `src/manifold_meshgl.rs` and `src/types_meshgl.rs` (`get_mesh_gl64`, `MeshGL64`) | The kernel calls behind `Solid::transform` and `Solid::triangles_f64` |
+| 2026-12-19 | Engineer · SCAD spike (Claude, AI) | ViewportKit `feat/generators` at the spike's base: `viewportkit-geometry`, `viewportkit-mesh` and `viewportkit-text` public APIs, `docs/conventions/rust.md`, `rust/Cargo.toml` | Building the CSG tree on the geometry core; the house rules |
+| 2026-12-19 | Engineer · SCAD spike (Claude, AI) | Python 3's `math` and float formatting on macOS, as a calculator | Computing candidate formulas' bits (`√3/3` against `1/√3`, `libm` tangents) to compare with the trig probe's bits |
+| 2026-12-19 | Engineer · SCAD spike (Claude, AI) | The two briefs from Manager · Generators, including the minkowski method (convex pieces summed by the hull of vertex sums, then joined) | Scope and method |
+
+Not used by the spike: the cheat sheet, OpenSCAD's `examples/` folder, any release package.
 
 ## Contacts with forbidden sources
 None.
+
+The spike (2026-12-19), as its author recorded it: none. No OpenSCAD source, tests or code quoted from them, no OpenRSCAD (`h3ckman/openrscad`, `matthova/openrscad`) and no openscad-rs were opened.
 
 ## Attestations
 **Engineer · SCAD S0** (Claude, an AI agent, model claude-opus-5-5; briefed by Manager · Generators for S0 of forge `docs/plans/scad-engine.md`), 2026-12-19, for the clean-room protocol and this log, the corpus manifest and its scripts, the fixtures and the numbers probe, the measuring tool, the oracle job and the geometry additions spec:
@@ -39,3 +65,31 @@ None.
 > My general knowledge of the OpenSCAD language comes from training. For this work I checked behaviour against the sources logged here, and I didn't knowingly recall OpenSCAD's source or tests. Where I wasn't sure how OpenSCAD behaves, I wrote a probe or a fixture instead of relying on memory.
 
 When this was first written, no OpenSCAD outputs had been observed yet; the first run's outputs (run 50536720618) were read on the same day, as logged above. Opened from OpenSCAD's repository: only the `examples/` files above and the release metadata. `marble-run.scad` was never opened.
+
+**Engineer · SCAD spike** (Claude, an AI agent, model claude-opus-5-5; briefed by Manager · Generators for the own-engine spike of forge `docs/plans/scad-engine.md`), 2026-12-19, for the crates `viewportkit-scad-syntax`, `viewportkit-csg` and `viewportkit-scad`, the CLI `scad-run`, and the additions to `viewportkit-geometry` (`Solid::transform`, `Solid::triangles_f64`, `Shape::offset_segments`) on `spike/scad-own`:
+
+> I have not read OpenSCAD's source code or its tests, or code quoted from them, and I didn't use my memory of them for this work. What I know of OpenSCAD's behaviour comes from its user manual and its observed outputs, as logged here. I didn't copy the manual's wording.
+>
+> My general knowledge of the OpenSCAD language comes from training. For this work I checked behaviour against the sources logged here, and I didn't knowingly recall OpenSCAD's source or tests. Where I wasn't sure how OpenSCAD behaves, I guessed, marked the guess in a comment, and then checked it against the oracle's outputs for S0's fixtures and probes; the cases below say which.
+
+Two behaviours came first from general knowledge of OpenSCAD's *behaviour* (from training, not from its code), before the oracle confirmed them; a reviewer may want them rewritten from the observations alone:
+- **The sphere's ring layout** (`viewportkit-csg/src/build.rs`, `fn sphere`): `(n + 1) / 2` rings, each offset half a step from the poles, hulled. Fixture 26's oracle volume, bounds and triangle count match it exactly.
+- **Six significant digits in `echo`** (`viewportkit-scad/src/value.rs`, `format_number`): the manual says five; I first assumed the six of C's `%g`. The echo-format probe settled six, and the rest of the format.
+
+**Where the spike's constants and special cases came from,** recorded by its author with the attestation above:
+- **From the manual:** the fragment rule; `rotate_extrude`'s start at 180° for a full turn; twist direction; polyhedron winding; truth, escapes, `undef` and comparison rules; `search`'s modes; `$` scoping.
+- **From the oracle's outputs** (run 50536720618), each fitted by comparing against the probe's or fixture's numbers:
+  - `format_number`: an exponent from 1e6 up and below 1e-5 (`1e+6`, unpadded); `-0` prints `0`; an exact tie rounds away from zero (the probe's `123456.5` prints `123457`). The 40 decimal digits read to detect a tie are my own choice.
+  - Range counting: the end counts when the quotient is a hair under a whole number (`[0:0.1:0.3]` has 4 values). The tolerance `1e-9 × max(1, |q|)` is my own choice, wide enough for the probe's cases.
+  - Degree trig (`viewportkit-csg/src/math.rs`): exact values at 30°, 45° and 60° (`0.5`, `√2/2`, `√3/2`, `tan 30° = √3/3`), the zero signs (`sin(-0) = -0`, `sin(180) = -0`, `cos(270) = -0`, `tan(180) = -0`), and taking the smaller of `r` and `90° − r` within a quadrant. All chosen because they reproduce the trig probe's bits; the candidates were tried in Python.
+  - **The `1e-12` snap for inverse trig** (`degrees_snapped`, also used by `atan2`): the probe shows `asin(0.5)` exactly 30, `acos(-0.5)` exactly 120 and `asin(sin(89)) − 89` exactly 0, which plain `libm` misses by an ulp or two. Snapping to the nearest whole degree within `1e-12 × max(1, |d|)` reproduces all 48 lines. The threshold is my own choice; the snap is a hypothesis that fits the probe, not a known rule.
+  - Huge angles (the probe's NaN at 1e20) aren't reproduced.
+  - `multmatrix`: a fourth row's last entry divides the map. A hypothesis from fixture 35's volume alone.
+  - Defaults evaluated where the module was written (fixture 04), C-style `for` updates in order (07), `len` of a range is `undef` (08), `{}` counted by its statements in `$children` (11), `undef < x` is `undef` (15), `ord` of a longer string is its first character (18), a named function called before a variable of the same name (YAPP corpus), a reassignment warning only within one file (12).
+- **My own design, not OpenSCAD's:** the parser's recovery and limits (`MAX_DEPTH` 200, `MAX_LINKS` 1,000); tail calls; frame layout; the CSG tree; the minkowski covering rule (the brief's method plus the copy moved by a point of the convex operand, from the definition of a Minkowski sum); the guessed `slices` default for a twist (not matched); `resize`'s `auto` taking the largest given factor (matched fixture 36); a 2D `cross` as a number (inferred from how gridfinity uses it; matched); `offset` mapping `r`, `delta` and `chamfer` to round, miter and square joins (from fixture 23's header and general knowledge; matched).
+
+**Engineer · SCAD groundwork** (Claude, an AI agent, model claude-opus-5-5; briefed by Manager · AI models for S0's groundwork, [h3ckman/sampo-3d#44](https://github.com/h3ckman/sampo-3d/issues/44)), 2026-12-21, for bringing S0 onto `main`, renaming the oracle crate to `sampo3d-scad-oracle`, moving the oracle job into `ci.yml`, and copying the spike's rows into this log. No engine code, and no OpenSCAD behaviour written down:
+
+> I have not read OpenSCAD's source code or its tests, or code quoted from them, and I didn't use my memory of them for this work. What I know of OpenSCAD's behaviour comes from its user manual, its cheat sheet and its observed outputs, as logged here. I didn't copy the manual's wording.
+>
+> My general knowledge of the OpenSCAD language comes from training. For this work I checked behaviour against the sources logged here, and I didn't knowingly recall OpenSCAD's source or tests. Where I wasn't sure how OpenSCAD behaves, I wrote a probe or a fixture instead of relying on memory.

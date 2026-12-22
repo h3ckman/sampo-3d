@@ -14,7 +14,11 @@
 # - gcode-fuzz: the G-code layer's bounds, fuzzed for two minutes. Every reader is fuzzed weekly
 #   (weekly.yml's fuzz job).
 # - swift: the camera maths and gesture rules on Linux, with the spec's test vectors.
-# The Rust and Swift jobs run only when their paths change (the `changes` job); a dispatch runs
+# - scad-oracle (docs/scad/oracle.md, forge D-69): OpenSCAD run as a black box, here and nowhere
+#   else (docs/scad/clean-room.md), over the numbers probe, our fixtures and the corpus; it uploads
+#   expectations.json and checks the committed expectations cover every file. Only when the SCAD
+#   spec, docs, oracle crate or scripts change, or on a dispatch.
+# The Rust, Swift and SCAD jobs run only when their paths change (the `changes` job); a dispatch runs
 # them all. Every job runs on a body edit too: this workflow is one check suite, and a job skipped
 # on its newest run would show "skipped" in place of its last result, hiding a failure.
 name: CI
@@ -85,6 +89,7 @@ jobs:
     outputs:
       rust: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.rust == 'true' }}
       swift: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.swift == 'true' }}
+      scad: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.scad == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'push'
@@ -121,6 +126,11 @@ jobs:
               - "Examples/**"
               - "rust/crates/sampo3d-render/**"
               - ".github/workflows/ci.yml"
+            scad:
+              - "spec/scad/**"
+              - "docs/scad/**"
+              - "rust/crates/sampo3d-scad-oracle/**"
+              - "scripts/scad-oracle-*.py"
 
   rust:
     name: Rust tests, header and snapshots (Linux)
@@ -227,3 +237,83 @@ jobs:
       - run: swift --version
       - run: swift build
       - run: swift test
+
+  # OpenSCAD runs here and nowhere else: never in an app or on a developer's machine
+  # (docs/scad/clean-room.md). It renders the numbers probe, our fixtures and the corpus (fetched by
+  # spec/scad/corpus.toml, each SHA-256 checked) to binary STL with the Manifold back end, keeps
+  # every ECHO, WARNING and ERROR line, measures each mesh with scad-measure
+  # (rust/crates/sampo3d-scad-oracle), and uploads expectations.json. It ships nothing.
+  scad-oracle:
+    name: SCAD oracle, OpenSCAD as a black box (Linux)
+    needs: changes
+    if: needs.changes.outputs.scad == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      # OpenSCAD's official Linux release, pinned by file and SHA-256 (the release's own .sha256
+      # file and GitHub's asset digest agree). 2026.11's final release isn't out (checked
+      # 2026-12-21); RC1 is its newest build.
+      OPENSCAD_RELEASE_FILE: OpenSCAD-2026.11-RC1-x86_64.AppImage
+      OPENSCAD_RELEASE_URL: https://github.com/openscad/openscad/releases/download/openscad-2026.11-RC1/OpenSCAD-2026.11-RC1-x86_64.AppImage
+      OPENSCAD_RELEASE_SHA256: da0af79fc39b76f6e754c91b9a361d2b91658ea5af4d938e23e060368ec929e3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust/rust-toolchain.toml)" --profile minimal
+      - name: Build scad-measure
+        working-directory: rust
+        run: cargo build --release --locked -p sampo3d-scad-oracle
+      - name: Install OpenSCAD from its release, checked by SHA-256
+        run: |
+          sudo apt-get update -q
+          # Liberation fonts for text(); the GL and keyboard libraries an AppImage expects of the system.
+          sudo apt-get install -yq --no-install-recommends fonts-liberation fontconfig \
+            libegl1 libgl1 libopengl0 libglu1-mesa libxkbcommon0
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o "$OPENSCAD_RELEASE_FILE" "$OPENSCAD_RELEASE_URL"
+          echo "$OPENSCAD_RELEASE_SHA256  $OPENSCAD_RELEASE_FILE" | sha256sum --check --strict
+          chmod +x "$OPENSCAD_RELEASE_FILE"
+          # Extracted rather than mounted, so FUSE isn't needed.
+          ./"$OPENSCAD_RELEASE_FILE" --appimage-extract > /dev/null
+          echo "OPENSCAD=$RUNNER_TEMP/squashfs-root/AppRun" >> "$GITHUB_ENV"
+      - name: OpenSCAD runs
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          "$OPENSCAD" --version
+          fc-match "Liberation Sans"
+      - name: Fetch the corpus by its manifest, each SHA-256 checked
+        run: python3 scripts/scad-oracle-fetch.py --cache "$RUNNER_TEMP/scad-corpus"
+      - name: Render, capture and measure
+        run: |
+          python3 scripts/scad-oracle-run.py --openscad "$OPENSCAD" \
+            --measure rust/target/release/scad-measure \
+            --cache "$RUNNER_TEMP/scad-corpus" --out "$RUNNER_TEMP/scad-oracle"
+      - name: Keep the expectations
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scad-oracle-expectations
+          path: ${{ runner.temp }}/scad-oracle/expectations.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Keep the meshes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scad-oracle-meshes
+          path: ${{ runner.temp }}/scad-oracle/meshes
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: How this run differs from the committed expectations
+        run: |
+          python3 scripts/scad-oracle-expectations.py "$RUNNER_TEMP/scad-oracle/expectations.json" \
+            --out "$RUNNER_TEMP/expectations-now"
+          {
+            echo "## Against the committed expectations"
+            echo '```diff'
+            diff -ru spec/scad/expectations "$RUNNER_TEMP/expectations-now" | head -n 400 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: The committed expectations cover every file, at its current version
+        working-directory: rust
+        run: cargo test --locked -p sampo3d-scad-oracle --test expectations

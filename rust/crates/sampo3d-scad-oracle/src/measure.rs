@@ -4,9 +4,9 @@
 use std::fmt;
 use std::path::Path;
 
+use sampo3d_formats::{Format, FormatError, NoResources, ReadOptions};
+use sampo3d_mesh::{Mesh, MeshError, Stats};
 use serde_json::{Value, json};
-use viewportkit_formats::{Format, FormatError, NoResources, ReadOptions};
-use viewportkit_mesh::{Mesh, MeshError, Stats};
 
 /// What the oracle records about one mesh file.
 #[derive(Clone, Debug, PartialEq)]
@@ -65,7 +65,7 @@ pub(crate) fn measure_file(path: &Path) -> Result<Measure, MeasureError> {
 /// Reads `bytes` as `format` and measures every part together, welded, so triangles that share
 /// a corner by position share it by index and pieces are counted as connected surfaces.
 pub(crate) fn measure_bytes(bytes: &[u8], format: Format) -> Result<Measure, MeasureError> {
-    let read = viewportkit_formats::read(bytes, format, &ReadOptions::default(), &NoResources)
+    let read = sampo3d_formats::read(bytes, format, &ReadOptions::default(), &NoResources)
         .map_err(MeasureError::Read)?;
     let mut combined = Mesh::default();
     for part in &read.parts {

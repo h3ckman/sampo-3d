@@ -11,7 +11,7 @@ rerun with the same OpenSCAD changes nothing:
                      rendered, exit code, ECHO, WARNING and ERROR lines in order, and the measures
                      (scad-measure's, and OpenSCAD's own --summary geometry)
 Keys are sorted and numbers are written as JSON reads them back, so diffs are line by line.
-cargo test -p viewportkit-scad-oracle --test expectations checks the result covers every file.
+cargo test -p sampo3d-scad-oracle --test expectations checks the result covers every file.
 
 Usage: scripts/scad-oracle-expectations.py <expectations.json> [--out spec/scad/expectations]
 """

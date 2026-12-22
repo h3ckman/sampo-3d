@@ -5,8 +5,8 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
+use sampo3d_geometry::Solid;
 use serde_json::Value;
-use viewportkit_geometry::Solid;
 
 fn run(args: &[&std::ffi::OsStr]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_scad-measure"))

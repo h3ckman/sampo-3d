@@ -1,8 +1,8 @@
-# What the SCAD engine needs from the geometry core ([h3ckman/ViewportKit#38](https://github.com/h3ckman/ViewportKit/issues/38))
+# What the SCAD engine needs from the geometry core ([h3ckman/sampo-3d#44](https://github.com/h3ckman/sampo-3d/issues/44))
 
-**Status:** Proposed (S0), for S1 to build · **Updated:** 2026-12-19
+**Status:** Proposed (S0), for S1 to build · **Updated:** 2026-12-21
 
-Each operation the SCAD engine needs that `viewportkit-geometry` doesn't have on `feat/generators` (`aa71c3a`), with:
+Each operation the SCAD engine needs that `sampo3d-geometry` doesn't have on `feat/generators` (`aa71c3a`), with:
 - the behaviour to match, in our own words from the manual (the [clean room](clean-room.md)), and the fixture or probe that pins down what the manual leaves open;
 - the phase that needs it (forge `docs/plans/scad-engine.md` §4 and its support matrix);
 - how the pinned kernel, `h3ckman/manifold-rust` at `8eb0202`, supports it.
@@ -10,7 +10,7 @@ Each operation the SCAD engine needs that `viewportkit-geometry` doesn't have on
 The plan's gap table (§2) is the summary; this is the detail.
 
 ## Ground rules for every addition
-- **Types at the boundary** (the plan's AD-4): new public functions take `Point3` (`[f64; 3]`), `Size3` (`[f64; 3]`) and `Affine3` (`[[f64; 4]; 3]`, three rows of four), small named types in `viewportkit-geometry`. Kernel types (`Mat3x4`, `Vec3`, `CrossSection`, `MeshGL`) stay inside the crate.
+- **Types at the boundary** (the plan's AD-4): new public functions take `Point3` (`[f64; 3]`), `Size3` (`[f64; 3]`) and `Affine3` (`[[f64; 4]; 3]`, three rows of four), small named types in `sampo3d-geometry`. Kernel types (`Mat3x4`, `Vec3`, `CrossSection`, `MeshGL`) stay inside the crate.
 - **Fragment counts come from the caller.** The SCAD evaluator works out each count from `$fn`, `$fa` and `$fs` and passes it in. Nothing here falls back to [`DEFAULT_SEGMENTS`](../../rust/crates/sampo3d-geometry/src/lib.rs) on the SCAD path, and nothing uses the kernel's `Quality`, a process-wide setting behind a lock that two builds would share.
 - **Rotations** are built from the kernel's `sind` and `cosd`, so multiples of 90° stay exact (AD-5).
 - **Failure is carried, never panicked:**
@@ -169,7 +169,7 @@ The plan's gap table (§2) is the summary; this is the detail.
   - Curves are cut by the fragment rules, only roughly as circles are.
   - The default font is Liberation Sans.
 - **Today:**
-  - `viewportkit-text` shapes with rustybuzz and sizes by cap height;
+  - `sampo3d-text` shapes with rustybuzz and sizes by cap height;
   - curves are cut by chord error;
   - no Liberation font is bundled.
 - **Kernel:** none needed; the outlines become a `Shape`.
@@ -221,7 +221,7 @@ The plan's gap table (§2) is the summary; this is the detail.
   - STL, OFF, 3MF, OBJ and AMF meshes, relative to the file.
   - A multi-object 3MF is one object.
   - SVG and DXF as 2D, with units and layers.
-- **Kernel:** `viewportkit-formats` reads; `from_mesh_gl_robust` takes untidy meshes.
+- **Kernel:** `sampo3d-formats` reads; `from_mesh_gl_robust` takes untidy meshes.
 - **Add:**
   - a mesh import with the same repair path as `polyhedron`;
   - 2D import later.
@@ -231,7 +231,7 @@ The plan's gap table (§2) is the summary; this is the detail.
 ### 2026.11 additions
 - **`fill()`:** removes holes, keeping the outline (`Shape::fill`, from the outer contours).
 - **`roof()`:** experimental upstream.
-- **`textmetrics()`, `fontmetrics()`:** the evaluator's, from `viewportkit-text`.
+- **`textmetrics()`, `fontmetrics()`:** the evaluator's, from `sampo3d-text`.
 - **New extrusion parameters:** `v`, `segments`, `start`.
 
 Each comes when a corpus file uses it (AD-5).
