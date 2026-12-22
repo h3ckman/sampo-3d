@@ -1,0 +1,78 @@
+{
+  "category": "parts",
+  "core": "1.0",
+  "form": {
+    "groups": [
+      {
+        "id": "size",
+        "title": "Size"
+      }
+    ]
+  },
+  "format": 2,
+  "id": "block",
+  "keywords": [
+    "block",
+    "replacement",
+    "cube",
+    "brick",
+    "plug",
+    "foot",
+    "spacer"
+  ],
+  "outputs": [
+    {
+      "id": "block",
+      "title": "Block"
+    }
+  ],
+  "printing": {
+    "colorChanges": "none",
+    "orientation": "flat",
+    "supports": "none"
+  },
+  "settings": {
+    "additionalProperties": false,
+    "properties": {
+      "depth": {
+        "default": 20.0,
+        "description": "The depth, front to back.",
+        "maximum": 300.0,
+        "minimum": 0.2,
+        "title": "Depth",
+        "type": "number",
+        "x-group": "size",
+        "x-unit": "mm"
+      },
+      "height": {
+        "default": 20.0,
+        "description": "The height.",
+        "maximum": 300.0,
+        "minimum": 0.2,
+        "title": "Height",
+        "type": "number",
+        "x-group": "size",
+        "x-unit": "mm"
+      },
+      "width": {
+        "default": 20.0,
+        "description": "The width, left to right.",
+        "maximum": 300.0,
+        "minimum": 0.2,
+        "title": "Width",
+        "type": "number",
+        "x-group": "size",
+        "x-unit": "mm"
+      }
+    },
+    "required": [
+      "width",
+      "depth",
+      "height"
+    ],
+    "type": "object"
+  },
+  "summary": "A solid block the size you measured, to check a fit or replace a simple part.",
+  "title": "Block",
+  "version": 1
+}

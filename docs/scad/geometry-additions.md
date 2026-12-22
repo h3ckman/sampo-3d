@@ -11,7 +11,7 @@ The plan's gap table (§2) is the summary; this is the detail.
 
 ## Ground rules for every addition
 - **Types at the boundary** (the plan's AD-4): new public functions take `Point3` (`[f64; 3]`), `Size3` (`[f64; 3]`) and `Affine3` (`[[f64; 4]; 3]`, three rows of four), small named types in `viewportkit-geometry`. Kernel types (`Mat3x4`, `Vec3`, `CrossSection`, `MeshGL`) stay inside the crate.
-- **Fragment counts come from the caller.** The SCAD evaluator works out each count from `$fn`, `$fa` and `$fs` and passes it in. Nothing here falls back to [`DEFAULT_SEGMENTS`](../../rust/crates/viewportkit-geometry/src/lib.rs) on the SCAD path, and nothing uses the kernel's `Quality`, a process-wide setting behind a lock that two builds would share.
+- **Fragment counts come from the caller.** The SCAD evaluator works out each count from `$fn`, `$fa` and `$fs` and passes it in. Nothing here falls back to [`DEFAULT_SEGMENTS`](../../rust/crates/sampo3d-geometry/src/lib.rs) on the SCAD path, and nothing uses the kernel's `Quality`, a process-wide setting behind a lock that two builds would share.
 - **Rotations** are built from the kernel's `sind` and `cosd`, so multiples of 90° stay exact (AD-5).
 - **Failure is carried, never panicked:**
   - bad numbers make a failed `Solid` or `Shape`, as today;

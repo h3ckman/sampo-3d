@@ -13,7 +13,7 @@ struct ModelFile: Identifiable, Hashable {
         Bundle.main.url(forResource: name, withExtension: nil).map(ModelFile.init)
     }
 
-    /// Every format ViewportKitFormats reads.
+    /// Every format Sampo3DFormats reads.
     static let contentTypes: [UTType] = ["stl", "obj", "ply", "3mf", "gltf", "glb", "usd", "usda", "usdc", "usdz"]
         .compactMap { UTType(filenameExtension: $0) }
 

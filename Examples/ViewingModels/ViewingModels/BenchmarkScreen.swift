@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 import SwiftUI
-import ViewportKit
-import ViewportKitFormats
-import ViewportKitRealityKit
+import Sampo3D
+import Sampo3DFormats
+import Sampo3DRealityKit
 
 /// Times how long models take to reach the screen, stage by stage: reading the file, placing it
 /// on the plate, building RealityKit's meshes, and the first frame. It opens the bundled models

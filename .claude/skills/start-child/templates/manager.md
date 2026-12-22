@@ -12,6 +12,7 @@ Read first: the repo's `CLAUDE.md`, `.claude/rules/coordinating-sessions.md` (Ro
 - **The plan:** {{plan path}}. Its steps, files and checks are the children's sub-plans.
 - **This wave:** {{its mantra, in a line}}. Don't: {{its don'ts}}. Every child's brief restates both.
 - **Decided already:** {{Alex's calls, linked}}. **Still Alex's:** {{…}}
+- **What stops it:** at most 3 fix rounds per child{{, and a budget: <the wave's time or session limit>}}. If the effort outgrows it, report to the director and stop.
 
 ## Where you work
 - {{repo}}, in your own worktree `{{worktree}}`, on the integration branch `{{integration branch}}` (PR {{PR}}, into {{base}}).
@@ -35,7 +36,7 @@ Read first: the repo's `CLAUDE.md`, `.claude/rules/coordinating-sessions.md` (Ro
 - Merge each child's branch into `{{integration branch}}` in order, foundations first.
 - Review the combined diff, not each piece: duplicated helpers, clashing names, links.
 - Run the tests on the combined result. Then the verifier's checks and the reviewer's verdict, both at one SHA.
-- Keep every child open, finished ones included, until the director says it's OK to archive.
+- Keep every child open, finished ones included, until the director (or Alex, where he directs you) says those named sessions may go; then archive them yourself.
 
 ## Build slots and limits
 - **Build slots:** {{n}}, granted by the director. At most 2 sessions build at once across the family, with 20 GB free.
@@ -52,7 +53,8 @@ To the director with `SendMessage` (`to` = `{{parent id}}`), in under 15 lines t
 - at each checkpoint {{checkpoints}}: what merged, the integration branch's SHA, each check with its result;
 - your Ruling lines and your children's, from {{issue}}: `Ruling: what — why — cost if wrong`;
 - anything for Alex: one short list of decisions, each with a recommendation;
-- at the end: the PR at its reviewed SHA, the verifier's and reviewer's verdicts, what's not done, and the follow-ups as issues.
+- at the end: the PR at its reviewed SHA, the verifier's and reviewer's verdicts, what's not done, and the follow-ups as issues;
+- every issue, PR, release, run and commit as its full GitHub URL, never a bare `#N`.
 
 ---
 This brief is `{{parent folder}}/docs/briefs/{{file}}`, in your parent's own folder. If you edit it, use the Write or Edit tool, never the shell: it sits outside your worktree, where you run no shell commands.

@@ -1,0 +1,229 @@
+# SPDX-License-Identifier: MPL-2.0
+#
+# Sampo3D's checks on Linux, on pull requests and pushes to main (forge D-70: ci.yml holds every
+# Linux check; new jobs go here, not into a new file). The Mac jobs are in apple.yml, which runs on
+# dispatch, from weekly.yml and inside the release, never on a pull request or push.
+# - release-note: the release-note check (forge D-57), from forge's reusable workflow at @kit-v1;
+#   required on main as "release-note / check", so its job id stays.
+# - docs: the docs check and the kit check, from this repo's pinned copies (forge D-46, D-66):
+#   links, doc length, status lines, finished plans, kit copies.
+# - rust (rust/, forge D-53, D-56): format, lint and every crate's tests; the renderer's C header is
+#   current, and its scenes are drawn on lavapipe (Mesa's CPU Vulkan) and compared with snapshots.
+# - wasm: the portable crates build for wasm32-unknown-unknown; the generators' conformance vectors
+#   run as a wasm32-wasip1 test under Wasmtime.
+# - gcode-fuzz: the G-code layer's bounds, fuzzed for two minutes. Every reader is fuzzed weekly
+#   (weekly.yml's fuzz job).
+# - swift: the camera maths and gesture rules on Linux, with the spec's test vectors.
+# The Rust and Swift jobs run only when their paths change (the `changes` job); a dispatch runs
+# them all. Every job runs on a body edit too: this workflow is one check suite, and a job skipped
+# on its newest run would show "skipped" in place of its last result, hiding a failure.
+name: CI
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_TERM_COLOR: always
+  # The Rust toolchain is the one rust/rust-toolchain.toml pins; each job installs it from there.
+  CBINDGEN_VERSION: "0.29.4"
+  # Fuzzing needs a nightly; pinned, so a run doesn't change with the day's nightly. weekly.yml's
+  # fuzz job pins the same one: move both together.
+  FUZZ_TOOLCHAIN: "nightly-2026-12-19"
+  # The crates that build for the web (no GPU, no platform code); a later crate adds its name.
+  WASM_CRATES: "sampo3d-formats sampo3d-mesh sampo3d-generators sampo3d-geometry sampo3d-text sampo3d-catalog"
+
+jobs:
+  release-note:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: write   # the note: label
+      issues: write          # labels are set through the issues API
+    uses: h3ckman/forge/.github/workflows/release-note.yml@kit-v1
+    with:
+      tools-ref: kit-v1
+
+  docs:
+    name: Docs check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Docs and kit checks
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          if [ -n "$BASE" ]; then scripts/check.sh --only docs,kit --base "origin/$BASE"; else scripts/check.sh --only docs,kit --all; fi
+
+  # Which checks this change needs. On a pull request paths-filter lists the files through the API;
+  # on a push it compares with the commit before; a dispatch runs them all.
+  changes:
+    name: Decide the checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read   # paths-filter lists the pull request's files
+    outputs:
+      rust: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.rust == 'true' }}
+      swift: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.swift == 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'push'
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          filters: |
+            rust:
+              - "rust/**"
+              - "spec/formats/**"
+              - "scripts/build-ffi.sh"
+              - "scripts/build-render.sh"
+              - "scripts/render-header.sh"
+              - "Sources/Sampo3DFormats*/**"
+              - "Sources/Sampo3DRender/**"
+              - "Sources/Sampo3DWGPU/**"
+              - "Sources/Sampo3DGeometry/**"
+              - "Sources/Sampo3DGeneratorsRust/**"
+              - "Tests/Sampo3DFormatsTests/**"
+              - "Tests/Sampo3DRenderTests/**"
+              - "Tests/Sampo3DGeometryTests/**"
+              - "third_party/fonts/**"
+              - "Examples/**"
+              - "Package.swift"
+              - ".github/workflows/ci.yml"
+            swift:
+              - "Package.swift"
+              - "Sources/**"
+              - "Tests/**"
+              - "spec/**"
+              - "Examples/**"
+              - "rust/crates/sampo3d-render/**"
+              - ".github/workflows/ci.yml"
+
+  rust:
+    name: Rust tests, header and snapshots (Linux)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust/rust-toolchain.toml)" --profile minimal --component clippy,rustfmt
+      - name: Mesa's lavapipe (Vulkan on the CPU)
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends mesa-vulkan-drivers libvulkan1
+      - name: Format
+        working-directory: rust
+        run: cargo fmt --all --check
+      - name: Lint
+        working-directory: rust
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: The renderer's C header matches the ABI
+        run: |
+          cargo install cbindgen --version "$CBINDGEN_VERSION" --locked
+          scripts/render-header.sh
+          git diff --exit-code rust/crates/sampo3d-render/include
+      - name: Tests, with the renderer's scenes drawn, picked and compared on lavapipe
+        working-directory: rust
+        env:
+          VKR_REQUIRE_GPU: "1"
+          WGPU_BACKEND: vulkan
+        run: cargo test --workspace --locked
+      - name: Keep this run's snapshots when they differ
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: render-snapshots
+          path: rust/target/snapshots
+          if-no-files-found: ignore
+
+  wasm:
+    name: Portable crates for WASM, and the generators' vectors on WASI
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      # A CI tool only, never shipped (Apache-2.0 WITH LLVM-exception).
+      WASMTIME_VERSION: "51.0.2"
+      WASMTIME_SHA256: "e612cc8230a5c48671944e35d5f49ebe485c4280ab5caed201ec52b6e5f6ebfe"
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" --profile minimal --target wasm32-unknown-unknown,wasm32-wasip1
+      - name: Build ${{ env.WASM_CRATES }}
+        run: |
+          packages=()
+          for crate in $WASM_CRATES; do packages+=(-p "$crate"); done
+          cargo build --locked --target wasm32-unknown-unknown "${packages[@]}"
+      - name: Wasmtime ${{ env.WASMTIME_VERSION }}
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/wasmtime.tar.xz" \
+            "https://github.com/bytecodealliance/wasmtime/releases/download/v$WASMTIME_VERSION/wasmtime-v$WASMTIME_VERSION-x86_64-linux.tar.xz"
+          echo "$WASMTIME_SHA256  $RUNNER_TEMP/wasmtime.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/wasmtime.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/wasmtime-v$WASMTIME_VERSION-x86_64-linux" >> "$GITHUB_PATH"
+      - name: The generators' conformance vectors on WASM (WASI, under Wasmtime)
+        run: |
+          export CARGO_TARGET_WASM32_WASIP1_RUNNER="wasmtime run --dir=$PWD/crates/sampo3d-catalog"
+          cargo test --locked --target wasm32-wasip1 -p sampo3d-catalog --test vectors -- --nocapture
+
+  gcode-fuzz:
+    name: Fuzz the G-code layer's bounds (two minutes)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: rust/fuzz
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install "$FUZZ_TOOLCHAIN" --profile minimal
+      - run: cargo +"$FUZZ_TOOLCHAIN" install cargo-fuzz --locked --version 0.13.2
+      - run: cargo +"$FUZZ_TOOLCHAIN" fuzz run gcode_bounds -- -max_total_time=120
+
+  swift:
+    name: Swift (Linux)
+    needs: changes
+    if: needs.changes.outputs.swift == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    # Official Swift image, pinned by digest (tag 6.4.4-noble).
+    container: swift:6.4.4-noble@sha256:bebbd782deedca01bba833c13bc9c59fdedfe021d6ef297d257e2ea316998a64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: swift --version
+      - run: swift build
+      - run: swift test

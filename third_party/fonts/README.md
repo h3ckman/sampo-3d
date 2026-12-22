@@ -1,6 +1,6 @@
 # Bundled fonts
 
-The fonts the text generators offer on every platform (forge `docs/plans/generators.md` §10). `viewportkit-text` compiles these files in with its default `bundled-fonts` feature, so iOS, Android and the web draw the same bytes. Each folder holds one family's file, most of them subset (and some instanced) as *Changes made* says, and its licence file as published. They're never sold on their own.
+The fonts the text generators offer on every platform (forge `docs/plans/generators.md` §10). `sampo3d-text` compiles these files in with its default `bundled-fonts` feature, so iOS, Android and the web draw the same bytes. Each folder holds one family's file, most of them subset (and some instanced) as *Changes made* says, and its licence file as published. They're never sold on their own.
 
 ## Source
 Every file comes from the [google/fonts](https://github.com/google/fonts) repository at commit `ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9`, from `ofl/<family>/` or `apache/<family>/`, with the licence file beside it there (`OFL.txt` or `LICENSE.txt`).
@@ -8,7 +8,7 @@ Every file comes from the [google/fonts](https://github.com/google/fonts) reposi
 ## Changes made
 - **Variable fonts are instanced** to one weight with fontTools' instancer (`--static --update-name-table`), so the file holds that weight alone.
 - **Files are subset** to Latin (with Latin Extended), Greek and Cyrillic, plus common punctuation and symbols. Subsetting keeps every glyph shape, the shaping tables (`GSUB`, `GPOS`, `kern`) and the name table; it drops hinting, which printing doesn't use.
-- **Reserved Font Names:** five fonts' licences reserve their names: Allerta Stencil ("Allerta"), Dancing Script ("Dancing Script"), Leckerli One ("Leckerli", "Leckerli One"), Lobster ("Lobster") and Titan One ("Titan" in its licence, which covers "Titan One", the name in the font's name table). OFL §3 forbids a modified version from using a reserved name, so these files are exactly as google/fonts publishes them: neither subset nor instanced. Dancing Script stays variable; `viewportkit-text` draws it at weight 700.
+- **Reserved Font Names:** five fonts' licences reserve their names: Allerta Stencil ("Allerta"), Dancing Script ("Dancing Script"), Leckerli One ("Leckerli", "Leckerli One"), Lobster ("Lobster") and Titan One ("Titan" in its licence, which covers "Titan One", the name in the font's name table). OFL §3 forbids a modified version from using a reserved name, so these files are exactly as google/fonts publishes them: neither subset nor instanced. Dancing Script stays variable; `sampo3d-text` draws it at weight 700.
 
 The commands, with fontTools 4.69.1 (MIT), where `<axes>` is the instance in the table below:
 
@@ -45,4 +45,4 @@ Sizes in bytes; 2,449,252 in all.
 | `black-ops-one` | `black-ops-one/BlackOpsOne-Regular.ttf` | `ofl/blackopsone/BlackOpsOne-Regular.ttf` | OFL-1.1 | none | subset | 122,076 | `8ad2136c53fc11ada9281664f03005926ae1d277d225688dff89c0b88aed7460` |
 | `jetbrains-mono-bold` | `jetbrains-mono/JetBrainsMono-Bold.ttf` | `ofl/jetbrainsmono/JetBrainsMono[wght].ttf` | OFL-1.1 | none | instance `wght=700`, subset | 84,088 | `dcbaf1e2573c61c95f555c8592d6294f704f0dc27a717a70d960814b8304b8f1` |
 
-The hashes are those `viewportkit-text` records for each bundled font; its tests check them against the files.
+The hashes are those `sampo3d-text` records for each bundled font; its tests check them against the files.

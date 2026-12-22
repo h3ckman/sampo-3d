@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 //! No G-code layer and draw range the renderer accepts make the shader read outside a buffer, whatever the
-//! move buffer holds (`viewportkit_render::layers::gcode::bounds`).
+//! move buffer holds (`sampo3d_render::layers::gcode::bounds`).
 #![no_main]
 use libfuzzer_sys::fuzz_target;
-use viewportkit_render::layers::gcode::bounds::{
+use sampo3d_render::layers::gcode::bounds::{
     MAX_MOVES, ShaderReads, assert_draw_safe, check_draw, check_scene, uploaded_tool_count,
 };
 

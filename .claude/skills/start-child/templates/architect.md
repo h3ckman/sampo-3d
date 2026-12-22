@@ -14,6 +14,7 @@ Read first: the repo's `CLAUDE.md`, the decisions {{decisions}}, the plans {{pla
 - **Constraints:** {{the decisions and invariants any option must keep}}
 - **Out of scope:** {{…}}
 - **Read:** {{the code, packages and docs the design touches, by path}}
+- **What stops it:** one proposal and at most 3 fix rounds{{, and a budget: <a time or step limit>}}. If the question outgrows it, report and stop.
 
 ## Where you work
 - {{repo}}, in your own worktree `{{worktree}}`. Never `cd` into another repo or worktree, and read other repos by path.
@@ -54,7 +55,8 @@ In this order:
    - the PR and its head SHA;
    - the options in a line each, and your recommendation;
    - what needs Alex, if anything;
-   - every Ruling line, again.
+   - every Ruling line, again;
+   - every issue, PR, release, run and commit as its full GitHub URL, never a bare `#N`.
 
 Fixes come back to you as numbered lists, at most 3 rounds. After the choice is made, your parent tells you whether the plan changes or the PR closes.
 

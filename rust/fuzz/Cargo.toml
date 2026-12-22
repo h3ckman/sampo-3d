@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MPL-2.0
-# Fuzzing with cargo-fuzz (nightly): `cargo +nightly fuzz run <target>` here. The readers, and
+# Fuzzing with cargo-fuzz on the nightly CI pins (ci.yml and weekly.yml, FUZZ_TOOLCHAIN): `cargo +nightly-2026-12-19 fuzz run <target>` here. The readers, and
 # the G-code layer's bounds (gcode_bounds).
 [package]
-name = "viewportkit-formats-fuzz"
+name = "sampo3d-formats-fuzz"
 version = "0.0.0"
 edition = "2024"
 publish = false
@@ -13,8 +13,8 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-viewportkit-formats = { path = "../crates/viewportkit-formats" }
-viewportkit-render = { path = "../crates/viewportkit-render" }
+sampo3d-formats = { path = "../crates/sampo3d-formats" }
+sampo3d-render = { path = "../crates/sampo3d-render" }
 
 [workspace]
 

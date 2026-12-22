@@ -3,9 +3,9 @@
 // for example `DEVELOPMENT_TEAM = ABCDE12345`. The simulator needs nothing.
 #include? "Team.local.xcconfig"
 
-PRODUCT_BUNDLE_IDENTIFIER = org.viewportkit.samples.ViewingModels$(SAMPLE_CODE_DISAMBIGUATOR)
+PRODUCT_BUNDLE_IDENTIFIER = org.sampo3d.samples.ViewingModels$(SAMPLE_CODE_DISAMBIGUATOR)
 SAMPLE_CODE_DISAMBIGUATOR = ${DEVELOPMENT_TEAM}
 
-// ViewportKit's Rust libraries ship arm64 simulator slices only, like SlicerKit's engines.
+// Sampo3D's Rust libraries ship arm64 simulator slices only, like SlicerKit's engines.
 EXCLUDED_ARCHS[sdk=iphonesimulator*] = x86_64
 INFOPLIST_FILE = Configuration/Info.plist

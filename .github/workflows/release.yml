@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: MPL-2.0
 #
-# Publishes a ViewportKit version: one GitHub release with the Rust XCFramework
-# (ViewportKitFFI, VK-14) and SHA256SUMS attached. Started by hand.
+# Publishes a Sampo3D version: one GitHub release with the Rust XCFramework
+# (Sampo3DFFI, VK-14) and SHA256SUMS attached. Started by hand.
 #
-#   1. binaries (macOS): scripts/release-binaries.sh <version> builds the XCFramework for iOS,
-#      the iOS Simulator and macOS, zips it, writes SHA256SUMS and points rust/ffi.lock.json at
-#      this version's release asset; the Swift tests then run against it.
+#   1. binaries (macOS, apple.yml's binaries job): scripts/release-binaries.sh <version> builds the
+#      XCFramework for iOS, the iOS Simulator and macOS, zips it, writes SHA256SUMS and points
+#      rust/ffi.lock.json at this version's release asset; the Swift tests then run against it.
 #   2. publish: commits the lock file, drafts the release on that commit with the zips,
 #      SHA256SUMS and the notes, downloads the uploaded assets and checks them against
 #      SHA256SUMS and the committed lock file, then publishes the release, which tags the
@@ -16,15 +16,14 @@
 #
 # The notes come from the Release note in each pull request since the last version (forge D-57,
 # h3ckman/forge tools/release/notes.py), after an optional hand-written intro.
-# The macOS job runs on macos-26 unless the MACOS_RUNNER repository variable names another
-# runner label (for example a larger GitHub-hosted image when the standard one queues).
+# The macOS job's runner (the xcode-27 image, or the MACOS_RUNNER repository variable's): apple.yml.
 name: Release
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "ViewportKit version, without a v (for example 0.2.0)"
+        description: "Sampo3D version, without a v (for example 0.2.0)"
         required: true
       intro:
         description: "Optional paragraph to open the release notes"
@@ -45,9 +44,6 @@ concurrency:
 defaults:
   run:
     shell: bash
-
-env:
-  RUST_TOOLCHAIN: "1.85.1"   # keep in step with rust/rust-toolchain.toml
 
 jobs:
   check:
@@ -73,39 +69,20 @@ jobs:
             echo "::error::$VERSION already has a release (a draft?); delete it first."; exit 1
           fi
 
+  # In apple.yml, the one file for Mac jobs (forge D-70), with its steps, runner and artifact as
+  # they were here. It runs the Swift tests against the new binary before it uploads it, so the
+  # release tests before it publishes and runs no other Mac job.
   binaries:
     name: Build the XCFramework
     needs: check
-    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Rust toolchain and Apple targets
-        run: |
-          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal \
-            --target aarch64-apple-ios,aarch64-apple-ios-sim,aarch64-apple-darwin
-          xcodebuild -version
-
-      - name: Build, zip and lock
-        env:
-          VERSION: ${{ inputs.version }}
-        run: scripts/release-binaries.sh "$VERSION"
-
-      - name: The committed Swift bindings match the crate
-        run: git diff --exit-code Sources/ViewportKitFormatsRust Sources/ViewportKitGeneratorsRust
-
-      - name: Swift tests against the new binary
-        run: swift test
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-binaries
-          path: |
-            rust/build/release/
-            rust/ffi.lock.json
-          if-no-files-found: error
-          retention-days: 14
+    permissions:
+      contents: read
+    uses: ./.github/workflows/apple.yml
+    with:
+      swift: false
+      rust: false
+      binaries: true
+      version: ${{ inputs.version }}
 
   publish:
     name: ${{ inputs.dry_run && 'Dry run' || 'Publish' }}
@@ -132,15 +109,12 @@ jobs:
         id: commit
         run: |
           cp built/ffi.lock.json rust/
-          # The new lock replaces the two from before VK-14 (scripts/release-binaries.sh).
-          rm -f rust/formats.lock.json rust/render.lock.json
-          # The whole folder, so a release after the first (old locks already gone) still matches.
-          git add -A -- rust/
+          git add rust/ffi.lock.json
           git diff --cached rust/ffi.lock.json
           if [ "$DRY_RUN" = true ]; then branch="release/$VERSION-dry-run-$GITHUB_RUN_ID"; else branch="release/$VERSION"; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "ViewportKit $VERSION" -m "The lock file names the XCFramework attached to the $VERSION release."
+          git commit -am "Sampo3D $VERSION" -m "The lock file names the XCFramework attached to the $VERSION release."
           git push origin "HEAD:refs/heads/$branch"
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -168,7 +142,7 @@ jobs:
         env:
           SHA: ${{ steps.commit.outputs.sha }}
         run: |
-          gh release create "$VERSION" --draft --target "$SHA" --title "ViewportKit $VERSION" --notes-file notes.md \
+          gh release create "$VERSION" --draft --target "$SHA" --title "Sampo3D $VERSION" --notes-file notes.md \
             built/build/release/*.zip built/build/release/SHA256SUMS
           mkdir check && cd check
           gh release download "$VERSION"
@@ -217,7 +191,7 @@ jobs:
           if git push origin "$SHA:refs/heads/main"; then
             git push origin --delete "$BRANCH"
           else
-            gh pr create --base main --head "$BRANCH" --title "ViewportKit $VERSION: lock file" \
+            gh pr create --base main --head "$BRANCH" --title "Sampo3D $VERSION: lock file" \
               --body "$(printf '%s\n\n## Release note\n```release-note\nnone\n```' \
                 "main moved while $VERSION was released; this brings its release commit (the lock file naming the $VERSION release's XCFramework) to main.")"
           fi

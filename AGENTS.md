@@ -1,6 +1,6 @@
-# Agent guide: ViewportKit
+# Agent guide: Sampo3D
 
-ViewportKit is the shared 3D viewport for Thingforge and its libraries (forge D-52): one camera, one input layer (touch, Pencil, trackpad, mouse, keyboard), hit-testing and renderer protocols, overlays, and one wgpu renderer that draws models, the bed and G-code as layers (forge D-56). Swift and SwiftUI, with Rust readers and renderer in `rust/`; MPL-2.0. This file is the start for every agent, and for people too. The plan and decisions for every Forge repo live in [forge](https://github.com/h3ckman/forge) (its `docs/`, decisions `D-nn`); clone it beside this repo as `../forge`. Read it by path; changes there run in a session there.
+Sampo3D is the shared 3D core for Thingforge and its libraries (forge D-52, D-55): one camera, one input layer (touch, Pencil, trackpad, mouse, keyboard), hit-testing and renderer protocols, overlays, and one wgpu renderer that draws models, the bed and G-code as layers (forge D-56). Swift and SwiftUI, with the Rust readers, renderer, geometry core and generators in `rust/`; MPL-2.0. This file is the start for every agent, and for people too. The plan and decisions for every Forge repo live in [forge](https://github.com/h3ckman/forge) (its `docs/`, decisions `D-nn`); clone it beside this repo as `../forge`. Read it by path; changes there run in a session there.
 
 ## Start here
 1. This file, then [`CONVENTIONS.md`](CONVENTIONS.md): the repo's rules (`CONV-n`).
@@ -10,7 +10,7 @@ ViewportKit is the shared 3D viewport for Thingforge and its libraries (forge D-
 
 ## Hard rules
 One line each; the rule itself is in `CONVENTIONS.md`.
-- **Scope:** viewing, navigating and drawing 3D; never slicing, G-code reading or app features, and no dependency on SlicerKit (`CONV-1`).
+- **Scope:** reading, making, fixing and showing 3D (forge D-55): the viewport, the readers, the geometry core and its generators, named for the Sampo, the mill of Finnish myth that the smith Ilmarinen forged and that makes things; never slicing, G-code reading or app features, and no dependency on SlicerKit (`CONV-1`).
 - **Ask Alex first** before shipping an app to the public; library releases are routine (`CONV-11`).
 - **Never weaken a check.** `scripts/check.sh` and `.githooks/` come from forge; fix what they report.
 - **Nothing secret in git** (`CONV-7`).
@@ -26,8 +26,8 @@ One line each; the rule itself is in `CONVENTIONS.md`.
 | Interaction rules, camera numbers, the G-code move buffer | [`docs/spec.md`](docs/spec.md), vectors in `spec/` |
 | Decisions (`VK-n`) | [`docs/decisions.md`](docs/decisions.md) |
 | What's next, plans | [`docs/roadmap.md`](docs/roadmap.md), [`docs/plans/`](docs/plans/first-version.md) |
-| Swift products | `Sources/` (`ViewportKit`, `ViewportKitFormats`, `ViewportKitRealityKit`, `ViewportKitRender`) |
-| Rust readers and renderer | `rust/crates/` (forge D-53, D-56) |
+| Swift products | `Sources/` (`Sampo3D`, `Sampo3DFormats`, `Sampo3DRealityKit`, `Sampo3DRender`, `Sampo3DWGPU`, `Sampo3DGeometry`) |
+| Rust readers, renderer, geometry core and generators | `rust/crates/` (forge D-53, D-56, D-61) |
 | Tests, sample app | `Tests/`, `Examples/ViewingModels` |
 | Forge's decisions, doc templates | forge `docs/decisions/`, forge `docs/templates/` |
 
@@ -35,7 +35,7 @@ One line each; the rule itself is in `CONVENTIONS.md`.
 ```bash
 swift build
 ```
-The Rust XCFrameworks come from the release named in `rust/*.lock.json`; `scripts/build-formats.sh` and `scripts/build-render.sh` build them locally.
+The Rust library `Sampo3DFFI.xcframework` (readers, renderer, geometry core and generators, VK-14) comes from the release named in `rust/ffi.lock.json`; `scripts/build-ffi.sh` builds it locally.
 
 ## Test
 ```bash

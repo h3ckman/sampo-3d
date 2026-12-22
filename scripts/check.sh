@@ -446,9 +446,16 @@ if [ -s "$work/sh" ]; then
   if have shellcheck; then run shell "shellcheck" in_files lint_sh; else note shell "shellcheck isn't installed"; fi
 fi
 
-# workflows: actionlint, with shellcheck's errors only in the run steps, as for scripts.
+# workflows: actionlint, with shellcheck's errors only in the run steps, as for scripts. The
+# repo's .github/actionlint.yaml is named, staged copy first: actionlint finds it only beside a
+# .git, which the staged copy lacks.
 pick '^\.github/workflows/[^/]+\.ya?ml$' files > "$work/workflows"
-lint_workflows() { tr '\n' '\0' < "$work/workflows" | SHELLCHECK_OPTS='--severity=error' xargs -0 actionlint -no-color -oneline; }
+lint_workflows() {
+  local config=()
+  if [ -f "$files/.github/actionlint.yaml" ]; then config=(-config-file "$files/.github/actionlint.yaml")
+  elif [ -f "$root/.github/actionlint.yaml" ]; then config=(-config-file "$root/.github/actionlint.yaml"); fi
+  tr '\n' '\0' < "$work/workflows" | SHELLCHECK_OPTS='--severity=error' xargs -0 actionlint -no-color -oneline ${config[@]+"${config[@]}"}
+}
 if [ -s "$work/workflows" ]; then
   if have actionlint; then run workflows "actionlint" in_files lint_workflows; else note workflows "actionlint isn't installed"; fi
 fi

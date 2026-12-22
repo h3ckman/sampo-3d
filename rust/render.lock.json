@@ -1,8 +1,0 @@
-{
-  "about": "The published ViewportKitRenderFFI.xcframework that Package.swift uses when there is no local build (rust/build); written by scripts/release-binaries.sh.",
-  "binary": {
-    "version": "0.2.0",
-    "url": "https://github.com/h3ckman/ViewportKit/releases/download/0.2.0/ViewportKitRenderFFI.xcframework.zip",
-    "checksum": "16a6412fd7a9abffc0b95ceebc6e3645d15ad2a59aa3471cfb98de283b7c2b98"
-  }
-}

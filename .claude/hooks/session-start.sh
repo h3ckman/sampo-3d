@@ -92,7 +92,8 @@ fi
 # One git call for every file.
 name=$(basename "$(git remote get-url origin)" .git)
 case "$name" in
-  forge|forge-ios|forge-android|SlicerKit|ViewportKit|forge-business|OrcaCore) has_kit=1 ;;
+  # sampo-3d's clones may still name it ViewportKit or forge-core.
+  forge|forge-ios|forge-android|SlicerKit|sampo-3d|ViewportKit|forge-core|forge-business|OrcaCore) has_kit=1 ;;
   *) has_kit=0 ;;
 esac
 pin="$main/.claude/kit.json"

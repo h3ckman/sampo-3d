@@ -1,0 +1,93 @@
+{
+  "category": "organizers",
+  "core": "1.0",
+  "form": {
+    "groups": [
+      {
+        "id": "inside",
+        "title": "Inside"
+      },
+      {
+        "id": "strength",
+        "title": "Strength"
+      }
+    ]
+  },
+  "format": 2,
+  "id": "round-holder",
+  "keywords": [
+    "holder",
+    "cup",
+    "pot",
+    "sleeve",
+    "stand",
+    "socket",
+    "bottle",
+    "can",
+    "pen"
+  ],
+  "outputs": [
+    {
+      "id": "holder",
+      "title": "Round Holder"
+    }
+  ],
+  "printing": {
+    "colorChanges": "none",
+    "orientation": "flat",
+    "supports": "none"
+  },
+  "settings": {
+    "additionalProperties": false,
+    "properties": {
+      "clearance": {
+        "default": 0.3,
+        "description": "Room between what the cup holds and its wall, on each side.",
+        "maximum": 3.0,
+        "minimum": 0.0,
+        "title": "Clearance",
+        "type": "number",
+        "x-group": "inside",
+        "x-unit": "mm"
+      },
+      "height": {
+        "default": 40.0,
+        "description": "The cup's height overall, floor included.",
+        "maximum": 300.0,
+        "minimum": 2.0,
+        "title": "Height",
+        "type": "number",
+        "x-group": "inside",
+        "x-unit": "mm"
+      },
+      "holds_diameter": {
+        "default": 40.0,
+        "description": "The diameter of what the cup holds.",
+        "maximum": 300.0,
+        "minimum": 2.0,
+        "title": "Holds Diameter",
+        "type": "number",
+        "x-group": "inside",
+        "x-unit": "mm"
+      },
+      "wall": {
+        "default": 2.0,
+        "description": "The thickness of the wall and the floor.",
+        "maximum": 10.0,
+        "minimum": 0.8,
+        "title": "Wall",
+        "type": "number",
+        "x-group": "strength",
+        "x-unit": "mm"
+      }
+    },
+    "required": [
+      "holds_diameter",
+      "height"
+    ],
+    "type": "object"
+  },
+  "summary": "A round cup that holds something by its size: a pen cup, a bottle or spray-can holder.",
+  "title": "Round Holder",
+  "version": 1
+}

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 import SwiftUI
-import ViewportKit
-import ViewportKitFormats
-import ViewportKitRealityKit
+import Sampo3D
+import Sampo3DFormats
+import Sampo3DRealityKit
 
 /// The bundled and imported models in a sidebar, the selected one in the detail column. On
 /// iPhone the split view collapses into a stack.

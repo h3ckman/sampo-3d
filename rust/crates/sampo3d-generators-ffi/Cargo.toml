@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MPL-2.0
+[package]
+name = "sampo3d-generators-ffi"
+description = "UniFFI bindings for the generators (manifests, checks and builds, with values and context as JSON) and the mesh tools"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "sampo3d_generators_ffi"
+# A Rust library only: sampo3d-ffi links it into the one static library (VK-14).
+crate-type = ["lib"]
+
+[dependencies]
+sampo3d-generators.workspace = true
+sampo3d-catalog.workspace = true
+sampo3d-geometry.workspace = true
+sampo3d-mesh = { workspace = true, features = ["serde"] }
+serde.workspace = true
+serde_json.workspace = true
+uniffi.workspace = true
+
+[lints]
+workspace = true
