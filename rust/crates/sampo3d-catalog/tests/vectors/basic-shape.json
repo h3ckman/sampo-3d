@@ -1,0 +1,97 @@
+{
+  "format": 1,
+  "generator": "basic-shape",
+  "version": 1,
+  "tolerance": {"volume": 0.001, "bounds": 0.001},
+  "note": "The Originals' simple shapes (catalog/originals.json), from ShapeRecipe",
+  "cases": [
+    {
+      "id": "calibration-cube",
+      "note": "Originals: calibration-cube",
+      "values": {"shape": "box", "width": 20, "depth": 20, "height": 20},
+      "segments": 96,
+      "expected": {
+        "volume": 8000,
+        "bounds": {"min": [-10.0, -10.0, 0.0], "max": [10.0, 10.0, 20.0]},
+        "pieces": 1
+      }
+    },
+    {
+      "id": "first-layer-square",
+      "note": "Originals: first-layer-square",
+      "values": {"shape": "box", "width": 60, "depth": 60, "height": 0.3},
+      "segments": 96,
+      "expected": {
+        "volume": 1080,
+        "bounds": {"min": [-30.0, -30.0, 0.0], "max": [30.0, 30.0, 0.3]},
+        "pieces": 1
+      }
+    },
+    {
+      "id": "cylinder",
+      "note": "Originals: cylinder",
+      "values": {"shape": "cylinder", "diameter": 20, "height": 20},
+      "segments": 96,
+      "expected": {
+        "volume": 6278.7004,
+        "bounds": {"min": [-10.0, -10.0, 0.0], "max": [10.0, 10.0, 20.0]},
+        "pieces": 1
+      }
+    },
+    {
+      "id": "round-spacer",
+      "note": "Originals: round-spacer",
+      "values": {"shape": "tube", "outer_diameter": 12, "inner_diameter": 5.2, "height": 10},
+      "segments": 96,
+      "expected": {
+        "volume": 917.946,
+        "bounds": {"min": [-6.0, -6.0, 0.0], "max": [6.0, 6.0, 10.0]},
+        "pieces": 1
+      }
+    },
+    {
+      "id": "hex-prism",
+      "note": "Originals: hex-prism. Six sides, a vertex on +X",
+      "values": {"shape": "hex_prism", "across_flats": 10, "height": 20},
+      "segments": 96,
+      "expected": {
+        "volume": 1732.0508,
+        "bounds": {"min": [-5.773503, -5.0, 0.0], "max": [5.773503, 5.0, 20.0]},
+        "pieces": 1
+      }
+    },
+    {
+      "id": "cone",
+      "note": "Originals: cone, to a point",
+      "values": {"shape": "cone", "bottom_diameter": 30, "top_diameter": 0, "height": 30},
+      "segments": 96,
+      "expected": {
+        "volume": 7063.538,
+        "bounds": {"min": [-15.0, -15.0, 0.0], "max": [15.0, 15.0, 30.0]},
+        "pieces": 1
+      }
+    },
+    {
+      "id": "frustum",
+      "note": "A cut-off cone",
+      "values": {"shape": "cone", "bottom_diameter": 30, "top_diameter": 10, "height": 30},
+      "segments": 96,
+      "expected": {
+        "volume": 10202.8882,
+        "bounds": {"min": [-15.0, -15.0, 0.0], "max": [15.0, 15.0, 30.0]},
+        "pieces": 1
+      }
+    },
+    {
+      "id": "pyramid",
+      "note": "Originals: pyramid. Square base, sides facing the axes",
+      "values": {"shape": "pyramid", "base": 30, "height": 25},
+      "segments": 96,
+      "expected": {
+        "volume": 7500,
+        "bounds": {"min": [-15.0, -15.0, 0.0], "max": [15.0, 15.0, 25.0]},
+        "pieces": 1
+      }
+    }
+  ]
+}

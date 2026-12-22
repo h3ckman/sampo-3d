@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "generator": "block",
+  "version": 1,
+  "tolerance": {"volume": 0.001, "bounds": 0.001},
+  "note": "PartMaker's block",
+  "cases": [
+    {
+      "id": "cube",
+      "values": {"width": 20, "depth": 20, "height": 20},
+      "segments": 96,
+      "expected": {
+        "volume": 8000,
+        "bounds": {"min": [-10.0, -10.0, 0.0], "max": [10.0, 10.0, 20.0]},
+        "pieces": 1
+      }
+    },
+    {
+      "id": "flat",
+      "values": {"width": 12.5, "depth": 40, "height": 3},
+      "segments": 96,
+      "expected": {
+        "volume": 1500,
+        "bounds": {"min": [-6.25, -20.0, 0.0], "max": [6.25, 20.0, 3.0]},
+        "pieces": 1
+      }
+    }
+  ]
+}

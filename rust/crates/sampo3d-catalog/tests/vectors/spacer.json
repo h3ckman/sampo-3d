@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "generator": "spacer",
+  "version": 1,
+  "tolerance": {"volume": 0.001, "bounds": 0.001},
+  "note": "PartMaker's spacer: a ring with a hole through it",
+  "cases": [
+    {
+      "id": "default",
+      "values": {"outer_diameter": 12, "hole_diameter": 5.2, "height": 10},
+      "segments": 96,
+      "expected": {
+        "volume": 917.946,
+        "bounds": {"min": [-6.0, -6.0, 0.0], "max": [6.0, 6.0, 10.0]},
+        "pieces": 1
+      }
+    },
+    {
+      "id": "m5-standoff",
+      "values": {"outer_diameter": 10, "hole_diameter": 5.4, "height": 25},
+      "segments": 96,
+      "expected": {
+        "volume": 1389.9473,
+        "bounds": {"min": [-5.0, -5.0, 0.0], "max": [5.0, 5.0, 25.0]},
+        "pieces": 1
+      }
+    },
+    {
+      "id": "washer",
+      "note": "Thin and wide",
+      "values": {"outer_diameter": 30, "hole_diameter": 8.4, "height": 1.6},
+      "segments": 96,
+      "expected": {
+        "volume": 1041.5611,
+        "bounds": {"min": [-15.0, -15.0, 0.0], "max": [15.0, 15.0, 1.6]},
+        "pieces": 1
+      }
+    }
+  ]
+}

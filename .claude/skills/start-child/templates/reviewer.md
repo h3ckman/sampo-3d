@@ -14,7 +14,7 @@ Read first: the repo's `CLAUDE.md`, then only the goals: {{goals: the sub-plan's
 
   **No At line, no review:** if it's missing, stop and ask your parent (`NEEDS_CONTEXT`). Check that `git cat-file -t {{full sha}}` prints `commit` before you start.
 - **The diff:** `git diff origin/{{base branch}}...{{full sha}}`. Read all of it; renames show as `R`.
-- **The scope:** {{what to look for, numbered}}
+- **The scope:** {{what to look for, numbered}}. Report only what affects correctness, safety or these goals, and skip style.
 - **Not yours:** {{what another reviewer covers, if anything}}
 
 ## Where you work
@@ -30,9 +30,10 @@ You may hand a bounded piece, such as one file set or one question, to a `review
 ## Your verdict
 To your parent with `SendMessage` (`to` = `{{parent id}}`), in under 15 lines that link the full review (a notes file or a PR comment), at the exact SHA you reviewed:
 - first, a status: `DONE` for "ok" with nothing else to raise; `DONE_WITH_CONCERNS` for "ok" with notes that don't block, or for must-fixes (the verdict says which); `BLOCKED` when you can't review it (what's missing); `NEEDS_CONTEXT` (your question and best guess);
-- the verdict: `ok at <SHA>`, or numbered must-fixes, each with `file:line`, what's wrong and the fix;
-- then notes that don't block;
-- any Ruling line, for a call the goals left open: `Ruling: what — why — cost if wrong`.
+- the verdict: `ok at <SHA>`, or numbered must-fixes, each with `file:line`, what's wrong, the fix, and your confidence that it's real: high, medium or low, with why (a failing command you ran is high; a reading of code you couldn't run is medium at most);
+- then notes that don't block. A low-confidence finding is a note, never a must-fix;
+- any Ruling line, for a call the goals left open: `Ruling: what — why — cost if wrong`;
+- every issue, PR, release, run and commit as its full GitHub URL, never a bare `#N`.
 
 **The review entry,** before you message your parent: post exactly one entry on the PR, at the commit you reviewed.
 - Approved: `gh pr review {{pr number}} --comment --body "Approved at <full 40-char SHA>. <one-line summary>"`
@@ -41,7 +42,7 @@ To your parent with `SendMessage` (`to` = `{{parent id}}`), in under 15 lines th
 - Read it back with `gh pr view {{pr number}} --json reviews`, and link it in your verdict.
 - In a repo without PRs (forge-business), the same line goes in your message to your parent.
 
-After fixes, review only the new commits, at the new SHA, and send a new verdict. There are at most 3 fix rounds; after the third, list what's still wrong and your parent rules on it.
+**What stops it:** at most 3 fix rounds. After fixes, review only the new commits, at the new SHA, and send a new verdict; after the third round, list what's still wrong and your parent rules on it.
 
 ---
 This brief is `{{parent folder}}/docs/briefs/{{file}}`, in your parent's own folder. If you edit it, use the Write or Edit tool, never the shell: it sits outside your worktree, where you run no shell commands.

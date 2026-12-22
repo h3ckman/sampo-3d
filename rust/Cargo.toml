@@ -21,7 +21,7 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.100"
 license = "MPL-2.0"
 repository = "https://github.com/h3ckman/sampo-3d"
 publish = false
@@ -36,31 +36,49 @@ sampo3d-text = { path = "crates/sampo3d-text" }
 sampo3d-catalog = { path = "crates/sampo3d-catalog" }
 # The geometry core (sampo3d-geometry): Manifold in pure Rust, from our fork, pinned by
 # commit. Default features only: no `parallel`, a build runs on one thread.
-manifold-rust = { git = "https://github.com/h3ckman/manifold-rust", rev = "8eb0202b0d3223aa89f170e5475b657335139ec9" }
-zip = { version = "2.6", default-features = false, features = ["deflate"] }
-quick-xml = "0.37"
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-base64 = "0.22"
-uniffi = "0.29"
-# The renderer (sampo3d-render). wgpu is pinned like SlicerKit's G-code renderer: 26.0.1 is
-# the last release that builds on Rust 1.85.1.
-wgpu = { version = "=26.0.1", default-features = false, features = ["std", "wgsl"] }
-glam = { version = "0.30", features = ["bytemuck"] }
-bytemuck = { version = "1.20", features = ["derive"] }
-pollster = "0.4"
+manifold-rust = { git = "https://github.com/h3ckman/manifold-rust", rev = "6cf9935d1a4435962e8c8f485aa55173b7c26319" }
+zip = { version = "9.10", default-features = false, features = ["deflate"] }
+quick-xml = "0.42"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+base64 = "0.23"
+uniffi = "0.33"
+# The renderer (sampo3d-render).
+wgpu = { version = "31.0.1", default-features = false, features = ["std", "wgsl"] }
+glam = { version = "0.34", features = ["bytemuck"] }
+bytemuck = { version = "1.25", features = ["derive"] }
+pollster = "1"
 # The generators' derive (sampo3d-generators-derive), a proc macro.
-syn = { version = "2", features = ["full"] }
+syn = { version = "3", features = ["full"] }
 quote = "1"
 proc-macro2 = "1"
 # Text (sampo3d-text): shaping with the Rust port of HarfBuzz, outlines with ttf-parser
-# (which rustybuzz re-exports), and SHA-256 for a font's identity. rustybuzz 0.20 builds on Rust
-# 1.85.1.
+# (which rustybuzz re-exports), and SHA-256 for a font's identity. rustybuzz is archived; its
+# successor, HarfRust, is a change of its own (h3ckman/sampo-3d#49).
 rustybuzz = "0.20.1"
-sha2 = { version = "0.10.9", default-features = false }
+sha2 = { version = "0.11", default-features = false }
 # Tests: shaders validated without a GPU, snapshots read and written as PNG.
-naga = { version = "=26.0.0", features = ["wgsl-in"] }
-png = "0.17"
+naga = { version = "31.0.1", features = ["wgsl-in"] }
+png = "0.18"
+
+[patch.crates-io]
+# wgpu 31.0.1's Metal backend probes indirect command buffers when it opens a device, and the
+# iOS Simulator's Metal aborts the process on that call (gfx-rs/wgpu#11504). The fix is in
+# wgpu-hal: gfx-rs/wgpu#11365, the v31 backport of #11209, pinned by commit. That commit is
+# the v31.0.1 tag plus one commit (two lines in wgpu-hal/src/metal/adapter.rs). wgpu-hal
+# names its siblings by path in wgpu's repo, so the whole family comes from the same commit,
+# or the lock holds two wgpu-types and two nagas. Goes at wgpu 31.0.2: h3ckman/sampo-3d#52.
+naga = { git = "https://github.com/gfx-rs/wgpu", rev = "5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d" }
+naga-types = { git = "https://github.com/gfx-rs/wgpu", rev = "5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d" }
+wgpu = { git = "https://github.com/gfx-rs/wgpu", rev = "5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d" }
+wgpu-core = { git = "https://github.com/gfx-rs/wgpu", rev = "5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d" }
+wgpu-core-deps-apple = { git = "https://github.com/gfx-rs/wgpu", rev = "5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d" }
+wgpu-core-deps-linux-android-bsd = { git = "https://github.com/gfx-rs/wgpu", rev = "5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d" }
+wgpu-core-deps-windows = { git = "https://github.com/gfx-rs/wgpu", rev = "5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d" }
+wgpu-hal = { git = "https://github.com/gfx-rs/wgpu", rev = "5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d" }
+wgpu-naga-bridge = { git = "https://github.com/gfx-rs/wgpu", rev = "5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d" }
+wgpu-sync = { git = "https://github.com/gfx-rs/wgpu", rev = "5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d" }
+wgpu-types = { git = "https://github.com/gfx-rs/wgpu", rev = "5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d" }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

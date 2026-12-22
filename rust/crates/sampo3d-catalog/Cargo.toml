@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 [package]
 name = "sampo3d-catalog"
-description = "The shipped generators: Name Keychain and Name Plate, with the process-wide font table they read"
+description = "The shipped generators: Name Keychain, Name Plate, Spacer, Round Holder, Box with Lid, Block and Basic Shape, with the process-wide font table the text ones read"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

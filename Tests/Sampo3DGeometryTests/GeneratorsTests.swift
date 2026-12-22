@@ -112,7 +112,8 @@ import Sampo3DFormats
 @Suite struct GeneratorsCatalog {
     @Test func listsTheShippedGenerators() {
         // The catalog's generators in shelf order; the self-test is never listed.
-        #expect(Generators.all.map(\.id) == ["text-keychain", "name-plate"])
+        #expect(Generators.all.map(\.id) == ["text-keychain", "name-plate", "spacer", "round-holder",
+                                              "box-with-lid", "block", "basic-shape"])
         #expect(Generators.manifest("core-selftest") == nil)
         #expect(Generators.coreVersion == "1.0")
     }
@@ -194,7 +195,7 @@ import Sampo3DFormats
     }
 }
 
-/// The text generators' conformance vectors (forge D-61), the same files the Rust core's
+/// The generators' conformance vectors (forge D-61), the same files the Rust core's
 /// `tests/vectors.rs` checks, built here through the Swift API on this platform (macOS, or an
 /// iOS Simulator in CI): each case's volume, bounds and piece count, within the file's
 /// tolerances (volume relative, bounds in millimeters). They're read from the package
@@ -229,7 +230,8 @@ import Sampo3DFormats
 
     @Test func everyCaseHoldsOnThisPlatform() async throws {
         let files = try Self.files()
-        #expect(Set(files.map(\.generator)) == ["text-keychain", "name-plate"])
+        #expect(Set(files.map(\.generator)) == ["text-keychain", "name-plate", "spacer", "round-holder",
+                                                 "box-with-lid", "block", "basic-shape"])
         var worstVolume = 0.0, worstBounds = 0.0, worstBoundsRelative = 0.0
         for file in files {
             #expect(!file.cases.isEmpty, "\(file.generator)")
@@ -247,6 +249,8 @@ import Sampo3DFormats
                 worstVolume = max(worstVolume, volumeDifference)
                 #expect(volumeDifference <= file.tolerance.volume, "\(name): volume \(volume), expected \(e.volume)")
                 #expect(pieces == e.pieces, "\(name): \(pieces) pieces, expected \(e.pieces)")
+                let watertight = result.parts.allSatisfy { $0.stats.isWatertight }
+                #expect(watertight, "\(name): not watertight")
                 #expect(!boxes.isEmpty, "\(name)")
                 for (got, expected, end) in [(low, e.bounds.min, "min"), (high, e.bounds.max, "max")] {
                     for axis in 0..<3 {

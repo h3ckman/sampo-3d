@@ -67,7 +67,7 @@ Issues, branches, pull requests, release notes and docs passes follow forge's se
 **Check:** the `release-note / check` job; Review.
 
 ### 13. Required checks
-The ruleset on `main` requires `release-note / check`. The docs check runs on every PR and before every commit (`.githooks/pre-commit`; turn it on once per checkout with `git config core.hooksPath .githooks`; it needs forge cloned beside this repo): broken links and merge markers block; read its warnings and fix what applies.
+The ruleset on `main` requires `release-note / check`. The docs check runs on every PR and before every commit (`.githooks/pre-commit`; turn it on once per checkout with `git config core.hooksPath .githooks`; it needs forge cloned beside this repo): broken links and merge markers block; read its warnings and fix what applies. CI has four workflow files (forge D-70), and a new job goes into one of them: `ci.yml` runs every Linux check on pull requests and pushes to `main`; `apple.yml` holds every Mac job, run on dispatch (`gh workflow run apple.yml --ref <branch>`), by `weekly.yml` on `main` each Monday and inside `release.yml`, never on a pull request or push.
 **Check:** the ruleset on `main`; `scripts/check.sh`.
 
 ## Done

@@ -1,0 +1,98 @@
+# SPDX-License-Identifier: MPL-2.0
+# The kit's weekly run (forge docs/guides/weekly-run.md), and Sampo3D's weekly Mac run (forge D-70):
+# - weekly: the maintenance report, in the "Weekly maintenance" issue.
+# - apple: apple.yml in full on main (the Swift and Rust Mac jobs and the sample's UI tests). A failed
+#   scheduled run opens an issue, or comments on the open one. A red one is fixed before new work.
+# - fuzz: every reader fuzzed for four minutes, seeded with the fixtures, and the G-code layer's
+#   bounds for two (ci.yml fuzzes only the bounds, on each change).
+name: Weekly
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"   # Mondays at 05:23 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: weekly-${{ github.event_name }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  weekly:
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      vulnerability-alerts: read
+    uses: h3ckman/forge/.github/workflows/weekly-run.yml@kit-v1
+    with:
+      tools-ref: kit-v1
+
+  # A called workflow gets no more than its caller grants; every apple.yml job reads only.
+  apple:
+    name: Apple (everything)
+    permissions:
+      contents: read
+    uses: ./.github/workflows/apple.yml
+    with:
+      swift: true
+      rust: true
+
+  apple-issue:
+    name: Report a failed weekly Mac run
+    needs: apple
+    if: always() && github.event_name == 'schedule' && needs.apple.result == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      TITLE: Weekly Apple run failed
+    steps:
+      - name: Open or update the issue
+        run: |
+          body="The weekly Apple run on \`$GITHUB_SHA\` failed: $RUN_URL
+
+          The sample's test results and screenshots are in the run's \`sample-iPhone\` and \`sample-iPad\` artifacts; the G-code benchmark is in \`gcode-benchmark\` and the job summary."
+          number=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
+            --jq "map(select(.title == \"$TITLE\")) | first | .number // empty")
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "$TITLE" --body "$body"
+          fi
+
+  fuzz:
+    name: Fuzz the readers and the G-code layer's bounds
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      CARGO_TERM_COLOR: always
+      # The same nightly as ci.yml's FUZZ_TOOLCHAIN: move both together.
+      FUZZ_TOOLCHAIN: "nightly-2026-12-19"
+    defaults:
+      run:
+        working-directory: rust/fuzz
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install "$FUZZ_TOOLCHAIN" --profile minimal
+      - run: cargo +"$FUZZ_TOOLCHAIN" install cargo-fuzz --locked --version 0.13.2
+      - name: Four minutes per format, seeded with the fixtures
+        run: |
+          for target in stl obj ply threemf gltf; do
+            mkdir -p "corpus/$target"
+            cp ../../spec/formats/fixtures/* "corpus/$target/"
+            cargo +"$FUZZ_TOOLCHAIN" fuzz run "$target" "corpus/$target" -- -max_total_time=240 -rss_limit_mb=2048
+          done
+      - name: Two minutes for the G-code layer's bounds
+        run: cargo +"$FUZZ_TOOLCHAIN" fuzz run gcode_bounds -- -max_total_time=120

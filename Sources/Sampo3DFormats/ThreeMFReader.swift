@@ -22,6 +22,21 @@ enum ThreeMFReader {
         var unit: ViewportUnit = .millimeters
         var objects: [String: Object] = [:]
         var items: [Component] = []
+        /// Each item's transform as written, in `Double`, for ``ViewportMesh/BuildItem``.
+        var itemTransforms: [[Double]] = []
+    }
+
+    /// A transform's twelve numbers as written; identity when there's none.
+    /// Read once: the `Float` transform the positions use is made from these.
+    static func exactTransform(_ text: String?) throws -> [Double] {
+        guard let text else { return ThreeMFTransform.identity.values }
+        let values = text.split(whereSeparator: { $0 == " " || $0 == "\t" || $0 == "\n" }).compactMap { Double($0) }
+        guard values.count == 12 else { throw ViewportFormatError.malformed("a transform without 12 numbers") }
+        // Finite in Double and in the Float the positions are moved in.
+        guard values.allSatisfy({ $0.isFinite && Float($0).isFinite }) else {
+            throw ViewportFormatError.malformed("a build item's transform isn't finite")
+        }
+        return values
     }
 
     /// A 3MF affine transform (row vectors: p′ = p · M).
@@ -90,6 +105,7 @@ enum ThreeMFReader {
         let scale = unit.millimeters
         var parts: [ViewportMesh.Part] = []
         var triangles = 0
+        var currentItem: ViewportMesh.BuildItem?
 
         func emit(_ objectID: String, in path: String, transform: Transform, depth: Int, name: String?) throws {
             guard depth < 32 else { throw ViewportFormatError.malformed("components nested too deeply") }
@@ -126,11 +142,19 @@ enum ThreeMFReader {
             parts.append(ViewportMesh.Part(name: name ?? object.name, positions: positions, normals: normals,
                                            colors: hasColors ? colors : nil,
                                            indices: (0..<UInt32(positions.count)).map { $0 },
-                                           color: hasColors ? nil : object.color))
+                                           color: hasColors ? nil : object.color, buildItem: currentItem))
         }
 
-        for item in main.items {
-            try emit(item.objectID, in: item.path ?? root, transform: item.transform, depth: 0, name: nil)
+        for (index, item) in main.items.enumerated() {
+            var placed = main.itemTransforms[index]
+            for k in 9..<12 { placed[k] *= unit.millimetersExactly }
+            // Scaled to millimeters, still finite in the Float the positions are moved in.
+            guard placed.allSatisfy({ Float($0).isFinite }), let transform = ThreeMFTransform(values: placed) else {
+                throw ViewportFormatError.malformed("a build item's transform isn't finite")
+            }
+            currentItem = ViewportMesh.BuildItem(index: index, transform: transform)
+            try emit(item.objectID, in: item.path ?? root,
+                     transform: options.appliesBuildTransforms ? item.transform : .identity, depth: 0, name: nil)
         }
         return ViewportMesh(parts: parts, sourceUnit: unit, format: .threeMF)
     }
@@ -193,8 +217,11 @@ enum ThreeMFReader {
         }
         for item in tree.descendants("item") {
             guard let objectID = item.attributes["objectid"] else { continue }
-            model.items.append(Component(objectID: objectID, path: item.attributes["path"],
-                                         transform: try Transform(item.attributes["transform"])))
+            let exact = try exactTransform(item.attributes["transform"])
+            var transform = Transform()
+            transform.m = exact.map { Float($0) }
+            model.items.append(Component(objectID: objectID, path: item.attributes["path"], transform: transform))
+            model.itemTransforms.append(exact)
         }
         return model
     }

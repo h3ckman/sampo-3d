@@ -91,4 +91,8 @@ about a second whatever is shown. Results are kept in Documents as JSON.
 
 `ViewingModelsUITests` opens every bundled model and checks that its 3D view appears, and the app
 answers, within a few seconds, and runs the benchmark to check that each bundled model is on
-screen within a second. CI runs them on an iPhone and an iPad simulator.
+screen within a second. CI runs them on an iPhone and an iPad simulator. There the limits are 45
+seconds to open a model and 20 seconds to be on screen, a guard against hangs on CI's slower
+virtual GPU (Alex, 2026-12-20, [#48](https://github.com/h3ckman/sampo-3d/issues/48)); the
+benchmark tracks speed. `SAMPO_UI_MODEL_OPEN_LIMIT_SECONDS` and `SAMPO_UI_ON_SCREEN_LIMIT_SECONDS`
+set them, through xcodebuild's `TEST_RUNNER_` prefix; with neither set, the tests use 4 s and 1 s.

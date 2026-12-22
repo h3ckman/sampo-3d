@@ -3,9 +3,9 @@
 # Publishes a Sampo3D version: one GitHub release with the Rust XCFramework
 # (Sampo3DFFI, VK-14) and SHA256SUMS attached. Started by hand.
 #
-#   1. binaries (macOS): scripts/release-binaries.sh <version> builds the XCFramework for iOS,
-#      the iOS Simulator and macOS, zips it, writes SHA256SUMS and points rust/ffi.lock.json at
-#      this version's release asset; the Swift tests then run against it.
+#   1. binaries (macOS, apple.yml's binaries job): scripts/release-binaries.sh <version> builds the
+#      XCFramework for iOS, the iOS Simulator and macOS, zips it, writes SHA256SUMS and points
+#      rust/ffi.lock.json at this version's release asset; the Swift tests then run against it.
 #   2. publish: commits the lock file, drafts the release on that commit with the zips,
 #      SHA256SUMS and the notes, downloads the uploaded assets and checks them against
 #      SHA256SUMS and the committed lock file, then publishes the release, which tags the
@@ -16,8 +16,7 @@
 #
 # The notes come from the Release note in each pull request since the last version (forge D-57,
 # h3ckman/forge tools/release/notes.py), after an optional hand-written intro.
-# The macOS job runs on macos-26 unless the MACOS_RUNNER repository variable names another
-# runner label (for example a larger GitHub-hosted image when the standard one queues).
+# The macOS job's runner (the xcode-27 image, or the MACOS_RUNNER repository variable's): apple.yml.
 name: Release
 
 on:
@@ -46,9 +45,6 @@ defaults:
   run:
     shell: bash
 
-env:
-  RUST_TOOLCHAIN: "1.85.1"   # keep in step with rust/rust-toolchain.toml
-
 jobs:
   check:
     name: Check the version
@@ -73,39 +69,20 @@ jobs:
             echo "::error::$VERSION already has a release (a draft?); delete it first."; exit 1
           fi
 
+  # In apple.yml, the one file for Mac jobs (forge D-70), with its steps, runner and artifact as
+  # they were here. It runs the Swift tests against the new binary before it uploads it, so the
+  # release tests before it publishes and runs no other Mac job.
   binaries:
     name: Build the XCFramework
     needs: check
-    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Rust toolchain and Apple targets
-        run: |
-          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal \
-            --target aarch64-apple-ios,aarch64-apple-ios-sim,aarch64-apple-darwin
-          xcodebuild -version
-
-      - name: Build, zip and lock
-        env:
-          VERSION: ${{ inputs.version }}
-        run: scripts/release-binaries.sh "$VERSION"
-
-      - name: The committed Swift bindings match the crate
-        run: git diff --exit-code Sources/Sampo3DFormatsRust Sources/Sampo3DGeneratorsRust
-
-      - name: Swift tests against the new binary
-        run: swift test
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-binaries
-          path: |
-            rust/build/release/
-            rust/ffi.lock.json
-          if-no-files-found: error
-          retention-days: 14
+    permissions:
+      contents: read
+    uses: ./.github/workflows/apple.yml
+    with:
+      swift: false
+      rust: false
+      binaries: true
+      version: ${{ inputs.version }}
 
   publish:
     name: ${{ inputs.dry_run && 'Dry run' || 'Publish' }}

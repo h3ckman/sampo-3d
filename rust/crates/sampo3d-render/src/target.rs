@@ -150,7 +150,7 @@ impl Target {
             .formats
             .iter()
             .copied()
-            .find(|f| f.is_srgb())
+            .find(|f| f.remove_srgb_suffix() != *f)
             .or_else(|| capabilities.formats.first().copied())
             .ok_or_else(|| Error::Unavailable("the surface offers no format".into()))?;
         // WebGPU canvases offer only linear formats: render through an sRGB view of one.
@@ -175,6 +175,7 @@ impl Target {
             present_mode: wgpu::PresentMode::Fifo,
             desired_maximum_frame_latency: 2,
             alpha_mode,
+            color_space: wgpu::SurfaceColorSpace::Auto,
             view_formats: if view_format == format {
                 vec![]
             } else {
@@ -283,17 +284,25 @@ impl Target {
     ) -> Result<(), Error> {
         let surface_texture = match &mut self.output {
             Output::Surface { surface, config } => match surface.get_current_texture() {
-                Ok(texture) => Some(texture),
-                Err(wgpu::SurfaceError::Timeout) => return Ok(()),
-                Err(wgpu::SurfaceError::Outdated | wgpu::SurfaceError::Lost) => {
-                    surface.configure(context.device(), config);
-                    Some(
-                        surface
-                            .get_current_texture()
-                            .map_err(|e| Error::SurfaceLost(e.to_string()))?,
-                    )
+                wgpu::CurrentSurfaceTexture::Success(texture)
+                | wgpu::CurrentSurfaceTexture::Suboptimal(texture) => Some(texture),
+                // Skip this frame; the next one tries again.
+                wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => {
+                    return Ok(());
                 }
-                Err(e) => return Err(Error::SurfaceLost(e.to_string())),
+                wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
+                    surface.configure(context.device(), config);
+                    match surface.get_current_texture() {
+                        wgpu::CurrentSurfaceTexture::Success(texture)
+                        | wgpu::CurrentSurfaceTexture::Suboptimal(texture) => Some(texture),
+                        other => return Err(Error::SurfaceLost(format!("{other:?}"))),
+                    }
+                }
+                wgpu::CurrentSurfaceTexture::Validation => {
+                    return Err(Error::SurfaceLost(
+                        "a validation error getting the surface's texture".into(),
+                    ));
+                }
             },
             Output::Offscreen { .. } => None,
         };
@@ -366,6 +375,7 @@ impl Target {
                 }),
                 timestamp_writes: None,
                 occlusion_query_set: None,
+                multiview_mask: None,
             });
             for &slot in &order {
                 pass.set_bind_group(0, &self.frame.group, &[]);
@@ -374,7 +384,7 @@ impl Target {
         }
         context.queue().submit([encoder.finish()]);
         if let Some(texture) = surface_texture {
-            texture.present();
+            context.queue().present(texture);
         }
         Ok(())
     }
@@ -447,6 +457,7 @@ impl Target {
                 }),
                 timestamp_writes: None,
                 occlusion_query_set: None,
+                multiview_mask: None,
             });
             for slot in scene.drawing_order() {
                 let state = FrameState {
@@ -486,7 +497,9 @@ impl Target {
             .map_err(|e| Error::Gpu(e.to_string()))?
             .map_err(|e| Error::Gpu(e.to_string()))?;
         let result = {
-            let bytes = slice.get_mapped_range();
+            let bytes = slice
+                .get_mapped_range()
+                .map_err(|e| Error::Gpu(e.to_string()))?;
             let id: u32 = bytemuck::pod_read_unaligned(&bytes[0..4]);
             let point: [f32; 4] = bytemuck::pod_read_unaligned(&bytes[256..272]);
             (id != 0).then_some(Pick {
@@ -543,7 +556,9 @@ impl Target {
             .recv()
             .map_err(|e| Error::Gpu(e.to_string()))?
             .map_err(|e| Error::Gpu(e.to_string()))?;
-        let mapped = slice.get_mapped_range();
+        let mapped = slice
+            .get_mapped_range()
+            .map_err(|e| Error::Gpu(e.to_string()))?;
         let mut pixels = Vec::with_capacity((row * self.height) as usize);
         for line in mapped.chunks(padded as usize) {
             pixels.extend_from_slice(&line[..row as usize]);
@@ -569,6 +584,7 @@ fn pick_targets(context: &Context) -> PickTargets {
             format,
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         })
     };
     PickTargets {
@@ -604,6 +620,7 @@ fn offscreen_texture(
         format,
         usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     })
 }
 
@@ -630,6 +647,7 @@ fn attachments(
                 format,
                 usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
                 view_formats: &[],
+                texture_binding_view_dimension: None,
             })
             .create_view(&Default::default())
     };

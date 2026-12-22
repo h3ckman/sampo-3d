@@ -194,7 +194,7 @@ fn errors_carry_through_and_become_build_errors() {
         good.difference(&bad),
         bad.intersection(&good),
         Solid::union_all(&[good.clone(), bad.clone()]),
-        good.difference_all(&[bad.clone()]),
+        good.difference_all(std::slice::from_ref(&bad)),
         bad.translate([1.0, 0.0, 0.0]),
         bad.hull(),
         Solid::hull_all(&[good.clone(), bad.clone()]),

@@ -17,8 +17,30 @@ for part in mesh.parts {
 }
 ```
 
+A 3MF's parts each carry their ``ViewportMesh/BuildItem``: the item's place in the build and
+its transform. ``ViewportMesh/placedItems`` gives one object per build item, however many
+components it's made of, and ``ViewportReadOptions/appliesBuildTransforms`` off keeps each
+item's transform apart from its mesh, to reopen a plate as it was written.
+
+```swift
+let plate = try ViewportMesh(contentsOf: url, options: ViewportReadOptions(appliesBuildTransforms: false))
+for placed in plate.placedItems {
+    print(placed.item.index, placed.item.transform.values, placed.parts.count)
+}
+```
+
 The readers for STL, OBJ, PLY, 3MF, and glTF are Sampo3D's own, so they behave the same on
 every platform, Linux included; USD is read with Model I/O on Apple platforms.
+
+With the Rust library linked, it also writes: ``ViewportMesh/stlData(header:)`` gives binary
+STL, and ``ThreeMFPackage`` a 3MF of several objects, each placed by its own transform, with
+metadata and an optional thumbnail.
+
+```swift
+let stl = try mesh.stlData(header: "Thingforge part")
+let plate = try ThreeMFPackage(objects: [ThreeMFObject(name: "Spacer", mesh: mesh)],
+                               metadata: [ThreeMFMetadata(name: "Title", value: "Spacer")]).data()
+```
 
 ## Topics
 
@@ -29,7 +51,20 @@ every platform, Linux included; USD is read with Model I/O on Apple platforms.
 - ``ViewportFileFormat``
 - ``ViewportFormatError``
 
+### 3MF build items
+
+- ``ViewportMesh/BuildItem``
+- ``ViewportMesh/PlacedItem``
+
 ### Units and axes
 
 - ``ViewportUnit``
 - ``ViewportUpAxis``
+
+### Writing files
+
+- ``ThreeMFPackage``
+- ``ThreeMFObject``
+- ``ThreeMFTransform``
+- ``ThreeMFMetadata``
+- ``ViewportWriteError``

@@ -2,14 +2,17 @@
 //! 3MF: the core specification (the model's unit, meshes, components, build items and their
 //! transforms), base materials and colour groups, and the Production extension's `p:path`
 //! references to objects in other model parts. Z up; the unit comes from the model unless the
-//! options override it.
+//! options override it. Each part carries its build item's index and transform; the item's
+//! transform is applied to the positions unless the options say not to.
 use std::collections::HashMap;
 use std::io::{Cursor, Read};
 
+use quick_xml::XmlVersion;
 use quick_xml::events::Event;
 
 use crate::{
-    Format, Mesh, Part, ReadOptions, Result, Unit, check, face_normal, linear_from_srgb, malformed,
+    BuildItem, Format, Mesh, Part, ReadOptions, Result, Unit, check, face_normal, linear_from_srgb,
+    malformed,
 };
 
 /// A small XML tree with namespace prefixes dropped from names.
@@ -40,26 +43,30 @@ impl Node {
     }
 }
 
-fn local(name: &[u8]) -> String {
-    let name = String::from_utf8_lossy(name);
-    name.rsplit(':').next().unwrap_or(&name).to_string()
+fn local(name: &str) -> String {
+    name.rsplit(':').next().unwrap_or(name).to_string()
 }
 
 fn parse_xml(bytes: &[u8]) -> Result<Node> {
-    let mut reader = quick_xml::Reader::from_reader(bytes);
+    // quick-xml reads UTF-8 only and rejects a part with any other byte. Some exporters write
+    // Latin-1 names and metadata, which Sampo3D has always opened: decode once, with U+FFFD
+    // in place of bytes that aren't UTF-8, so the geometry still reads.
+    let text = String::from_utf8_lossy(bytes);
+    let mut reader = quick_xml::Reader::from_str(&text);
     let mut stack: Vec<Node> = Vec::new();
     let mut root: Option<Node> = None;
-    let mut buffer = Vec::new();
+    // Attribute values are normalized as the document's XML version says (1.0 when undeclared).
+    let mut version = XmlVersion::Implicit1_0;
     loop {
         let event = reader
-            .read_event_into(&mut buffer)
+            .read_event()
             .map_err(|e| crate::FormatError::Malformed(format!("XML: {e}")))?;
         match event {
             Event::Start(ref start) | Event::Empty(ref start) => {
                 let mut attributes = HashMap::new();
                 for attribute in start.attributes().flatten() {
                     let value = attribute
-                        .unescape_value()
+                        .normalized_value(version)
                         .map(|v| v.into_owned())
                         .unwrap_or_default();
                     attributes.insert(local(attribute.key.as_ref()), value);
@@ -87,10 +94,15 @@ fn parse_xml(bytes: &[u8]) -> Result<Node> {
                     None => root = Some(node),
                 }
             }
+            // The declaration only gives the version; one quick-xml can't read (`encoding`
+            // first, no version, a version other than 1.0 or 1.1) means 1.0, as no declaration
+            // does, so it never rejects a file.
+            Event::Decl(ref declaration) => {
+                version = declaration.xml_version().unwrap_or(XmlVersion::Implicit1_0);
+            }
             Event::Eof => break,
             _ => {}
         }
-        buffer.clear();
     }
     root.map_or_else(|| malformed("XML: no root element"), Ok)
 }
@@ -167,8 +179,32 @@ struct Object {
 struct Model {
     unit: Unit,
     objects: HashMap<String, Object>,
-    items: Vec<Component>,
+    /// Each build item, with its transform as written, in `f64`, for [`BuildItem`].
+    items: Vec<(Component, [f64; 12])>,
 }
+
+/// A build item's twelve numbers as written, in `f64`; identity when there's none. Read once:
+/// the `f32` transform the positions use is made from these.
+fn exact_transform(text: Option<&str>) -> Result<[f64; 12]> {
+    let Some(text) = text else {
+        return Ok([1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]);
+    };
+    let values: Vec<f64> = text
+        .split_ascii_whitespace()
+        .filter_map(|v| v.parse().ok())
+        .collect();
+    let Ok(m) = <[f64; 12]>::try_from(values) else {
+        return malformed("a transform without 12 numbers");
+    };
+    // Finite in f64 and in the f32 the positions are moved in.
+    if !m.iter().all(|&x| x.is_finite() && (x as f32).is_finite()) {
+        return malformed(NOT_FINITE);
+    }
+    Ok(m)
+}
+
+/// The reason both readers give for an item transform with inf, NaN or a number past `f64`.
+const NOT_FINITE: &str = "a build item's transform isn't finite";
 
 /// `#RRGGBB` or `#RRGGBBAA` (sRGB) as linear RGBA.
 fn color(text: Option<&str>) -> Option<[f32; 4]> {
@@ -284,11 +320,15 @@ fn parse_model(tree: &Node) -> Result<Model> {
         let Some(target) = item.attr("objectid") else {
             continue;
         };
-        items.push(Component {
-            object: target.into(),
-            path: item.attr("path").map(String::from),
-            transform: Transform::parse(item.attr("transform"))?,
-        });
+        let exact = exact_transform(item.attr("transform"))?;
+        items.push((
+            Component {
+                object: target.into(),
+                path: item.attr("path").map(String::from),
+                transform: Transform(exact.map(|x| x as f32)),
+            },
+            exact,
+        ));
     }
     Ok(Model {
         unit,
@@ -310,6 +350,7 @@ impl Package {
         let found = (0..self.archive.len()).find(|&i| {
             self.archive
                 .name_for_index(i)
+                .and_then(|n| n.ok())
                 .is_some_and(|n| n == name || n.eq_ignore_ascii_case(name))
         });
         let Some(index) = found else { return Ok(None) };
@@ -371,11 +412,11 @@ pub fn read(data: &[u8], options: &ReadOptions) -> Result<Mesh> {
     }
     let main_unit = package.model(&root)?.unit;
     let unit = options.unit.unwrap_or(main_unit);
-    let items: Vec<(String, Option<String>, Transform)> = package
+    let items: Vec<(String, Option<String>, Transform, [f64; 12])> = package
         .model(&root)?
         .items
         .iter()
-        .map(|i| (i.object.clone(), i.path.clone(), i.transform))
+        .map(|(i, exact)| (i.object.clone(), i.path.clone(), i.transform, *exact))
         .collect();
     let mut emitter = Emitter {
         package,
@@ -383,15 +424,31 @@ pub fn read(data: &[u8], options: &ReadOptions) -> Result<Mesh> {
         options,
         parts: Vec::new(),
         triangles: 0,
+        item: None,
     };
-    for (object, path, transform) in items {
-        emitter.emit(
-            &object,
-            path.as_deref().unwrap_or(&root),
-            transform,
-            0,
-            None,
-        )?;
+    let mm = unit.millimeters_f64();
+    for (index, (object, path, transform, exact)) in items.into_iter().enumerate() {
+        let mut placed = exact;
+        for t in &mut placed[9..] {
+            *t *= mm;
+        }
+        // Scaled to millimeters, still finite in the f32 the positions are moved in.
+        if !placed
+            .iter()
+            .all(|&x| x.is_finite() && (x as f32).is_finite())
+        {
+            return malformed(NOT_FINITE);
+        }
+        emitter.item = Some(BuildItem {
+            index,
+            transform: placed,
+        });
+        let applied = if options.apply_build_transforms {
+            transform
+        } else {
+            Transform::IDENTITY
+        };
+        emitter.emit(&object, path.as_deref().unwrap_or(&root), applied, 0, None)?;
     }
     Ok(Mesh {
         parts: emitter.parts,
@@ -406,6 +463,8 @@ struct Emitter<'a> {
     options: &'a ReadOptions,
     parts: Vec<Part>,
     triangles: u64,
+    /// The build item being emitted.
+    item: Option<BuildItem>,
 }
 
 impl Emitter<'_> {
@@ -468,6 +527,7 @@ impl Emitter<'_> {
                     normals: Some(normals),
                     colors: has_colors.then_some(colors),
                     color: if has_colors { None } else { object.color },
+                    build_item: self.item,
                 },
                 object.triangles.len() as u64,
             ));

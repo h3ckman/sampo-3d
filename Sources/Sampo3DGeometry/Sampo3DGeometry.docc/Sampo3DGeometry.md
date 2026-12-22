@@ -24,6 +24,27 @@ Builds run off the main actor on a thread of their own. Cancelling the task stop
 its next step, so an editor can drop a stale build as soon as a value changes. Every part the
 core makes is closed and manifold.
 
+The shipped generators: Name Keychain (`text-keychain`), Name Plate (`name-plate`), Spacer
+(`spacer`), Round Holder (`round-holder`), Box with Lid (`box-with-lid`, two parts: `box` and
+`lid`), Block (`block`) and Basic Shape (`basic-shape`: a box, cylinder, tube, hexagonal prism,
+cone or pyramid).
+
+The mesh tools make a scan printable, on `ViewportMesh`: repair, a plane cut for
+a flat base with a suggested plane, decimation, uniform scale, units and centering, and
+``MeshRecipe``, which records those steps and replays them in the core, so a saved scan rebuilds
+the same.
+
+```swift
+// The scan's own numbers (meters, Y up), since converted(from:) converts them.
+let scan = try ViewportMesh(contentsOf: url, options: .unconverted)
+let (repaired, report) = try await scan.converted(from: .objectCapture).repaired()
+let small = try await repaired.decimated(to: 200_000)
+let (printable, _) = try await small.cut(by: try await small.suggestedBase())
+let model = try printable.centeredOnBed()
+```
+
+A recipe's source is read the same way, with `.unconverted`, before ``MeshRecipe/apply(to:)``.
+
 The library is part of Sampo3D's one Rust XCFramework; without it (Linux, or a package
 pinned to a release from before it) this module isn't there.
 
@@ -48,3 +69,20 @@ pinned to a release from before it) this module isn't there.
 - ``GeneratorStats``
 - ``GeneratorFinding``
 - ``GeneratorError``
+
+### Mesh tools
+
+- ``MeshHealth``
+- ``RepairOptions``
+- ``RepairReport``
+- ``MeshPlane``
+- ``CutReport``
+- ``MeshAxis``
+- ``SourceUnits``
+- ``MeshToolError``
+
+### Recipes
+
+- ``MeshRecipe``
+- ``MeshOperation``
+- ``ScaleReference``

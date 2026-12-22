@@ -41,6 +41,74 @@ fileprivate extension ForeignBytes {
     init(bufferPointer: UnsafeBufferPointer<UInt8>) {
         self.init(len: Int32(bufferPointer.count), data: bufferPointer.baseAddress)
     }
+
+    init(rawBufferPointer: UnsafeRawBufferPointer) {
+        self.init(
+            len: Int32(rawBufferPointer.count),
+            data: rawBufferPointer.baseAddress?.assumingMemoryBound(to: UInt8.self)
+        )
+    }
+
+    init(mutableRawBufferPointer: UnsafeMutableRawBufferPointer) {
+        self.init(
+            len: Int32(mutableRawBufferPointer.count),
+            data: mutableRawBufferPointer.baseAddress?.assumingMemoryBound(to: UInt8.self)
+        )
+    }
+}
+
+// Converter for `&[u8]` / `[ByRef] bytes` arguments.
+//
+// Conforms to `FfiConverter` so the compiler enforces the full converter
+// method set. Only the scope-bound `lower(_:_body:)` overload is sound —
+// zero-copy byte buffers only flow foreign -> Rust, and only in argument
+// position. The four protocol-witness methods (`lift`, `lower`, `read`,
+// `write`) `fatalError` at runtime if anyone reaches them.
+//
+// The scope-bound `lower` takes a closure because the `ForeignBytes`
+// pointer is only guaranteed valid for the duration of
+// `Data.withUnsafeBytes`. Callers must run the full FFI call inside
+// the closure body.
+fileprivate enum FfiConverterByRefBytes: FfiConverter {
+    typealias SwiftType = Data
+    typealias FfiType = ForeignBytes
+
+    static func lower<R>(_ value: Data, _ body: (ForeignBytes) throws -> R) rethrows -> R {
+        return try value.withUnsafeBytes { rawBuf in
+            try body(ForeignBytes(rawBufferPointer: rawBuf))
+        }
+    }
+
+    static func lower(_ value: Data) -> ForeignBytes {
+        fatalError("ByRef bytes cannot use the plain lower: returning ForeignBytes escapes the Data.withUnsafeBytes scope. Use the scope-bound lower(_:_body:) overload instead.")
+    }
+
+    static func lift(_ value: ForeignBytes) throws -> Data {
+        fatalError("ByRef bytes cannot be lifted: zero-copy &[u8] only flows foreign->Rust")
+    }
+
+    static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Data {
+        fatalError("ByRef bytes cannot be read from a buffer: zero-copy &[u8] is only supported in argument position, not nested in records/options/etc.")
+    }
+
+    static func write(_ value: Data, into buf: inout [UInt8]) {
+        fatalError("ByRef bytes cannot be written to a buffer: zero-copy &[u8] is only supported in argument position, not nested in records/options/etc.")
+    }
+}
+
+// Converter for `&mut [u8]` / `[ByMutRef] bytes` arguments.
+//
+// Zero-copy and foreign -> Rust only, like `FfiConverterByRefBytes`, but the
+// buffer is writable: Rust's writes through the pointer land directly in the
+// caller's `Data`. The scope-bound `lower(_:_body:)` takes the `Data` `inout`
+// and runs the full FFI call inside `withUnsafeMutableBytes`, whose pointer is
+// only valid for the closure's duration.
+fileprivate enum FfiConverterByMutRefBytes {
+    static func lower<R>(_ value: inout Data, _ body: (ForeignBytes) throws -> R) rethrows -> R {
+        return try value.withUnsafeMutableBytes { rawBuf in
+            try body(ForeignBytes(mutableRawBufferPointer: rawBuf))
+        }
+    }
 }
 
 // For every type used in the interface, we provide helper methods for conveniently
@@ -354,19 +422,29 @@ private func uniffiTraitInterfaceCallWithError<T, E>(
         callStatus.pointee.errorBuf = FfiConverterString.lower(String(describing: error))
     }
 }
+// Initial value and increment amount for handles. 
+// These ensure that SWIFT handles always have the lowest bit set
+fileprivate let UNIFFI_HANDLEMAP_INITIAL: UInt64 = 1
+fileprivate let UNIFFI_HANDLEMAP_DELTA: UInt64 = 2
+
 fileprivate final class UniffiHandleMap<T>: @unchecked Sendable {
     // All mutation happens with this lock held, which is why we implement @unchecked Sendable.
     private let lock = NSLock()
     private var map: [UInt64: T] = [:]
-    private var currentHandle: UInt64 = 1
+    private var currentHandle: UInt64 = UNIFFI_HANDLEMAP_INITIAL
 
     func insert(obj: T) -> UInt64 {
         lock.withLock {
-            let handle = currentHandle
-            currentHandle += 1
-            map[handle] = obj
-            return handle
+            return doInsert(obj)
         }
+    }
+
+    // Low-level insert function, this assumes `lock` is held.
+    private func doInsert(_ obj: T) -> UInt64 {
+        let handle = currentHandle
+        currentHandle += UNIFFI_HANDLEMAP_DELTA
+        map[handle] = obj
+        return handle
     }
 
      func get(handle: UInt64) throws -> T {
@@ -375,6 +453,15 @@ fileprivate final class UniffiHandleMap<T>: @unchecked Sendable {
                 throw UniffiInternalError.unexpectedStaleHandle
             }
             return obj
+        }
+    }
+
+     func clone(handle: UInt64) throws -> UInt64 {
+        try lock.withLock {
+            guard let obj = map[handle] else {
+                throw UniffiInternalError.unexpectedStaleHandle
+            }
+            return doInsert(obj)
         }
     }
 
@@ -456,6 +543,46 @@ fileprivate struct FfiConverterFloat: FfiConverterPrimitive {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterDouble: FfiConverterPrimitive {
+    typealias FfiType = Double
+    typealias SwiftType = Double
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Double {
+        return try lift(readDouble(&buf))
+    }
+
+    public static func write(_ value: Double, into buf: inout [UInt8]) {
+        writeDouble(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterBool : FfiConverter {
+    typealias FfiType = Int8
+    typealias SwiftType = Bool
+
+    public static func lift(_ value: Int8) throws -> Bool {
+        return value != 0
+    }
+
+    public static func lower(_ value: Bool) -> Int8 {
+        return value ? 1 : 0
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Bool {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: Bool, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterString: FfiConverter {
     typealias SwiftType = String
     typealias FfiType = RustBuffer
@@ -468,7 +595,11 @@ fileprivate struct FfiConverterString: FfiConverter {
             return String()
         }
         let bytes = UnsafeBufferPointer<UInt8>(start: value.data!, count: Int(value.len))
-        return String(bytes: bytes, encoding: String.Encoding.utf8)!
+        // Use Swift's native UTF-8 decoder; `String(bytes:encoding:.utf8)` goes
+        // through Foundation's NSString and silently strips a leading U+FEFF BOM.
+        // Invalid UTF-8 substitutes U+FFFD instead of trapping (unreachable
+        // given Rust's `String` invariant).
+        return String(decoding: bytes, as: UTF8.self)
     }
 
     public static func lower(_ value: String) -> RustBuffer {
@@ -484,7 +615,8 @@ fileprivate struct FfiConverterString: FfiConverter {
 
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> String {
         let len: Int32 = try readInt(&buf)
-        return String(bytes: try readBytes(&buf, count: Int(len)), encoding: String.Encoding.utf8)!
+        // See `lift` above for why we avoid Foundation's NSString-backed decoder here.
+        return String(decoding: try readBytes(&buf, count: Int(len)), as: UTF8.self)
     }
 
     public static func write(_ value: String, into buf: inout [UInt8]) {
@@ -527,13 +659,13 @@ public protocol FfiResources: AnyObject, Sendable {
  * Files a format refers to by name, loaded by the platform.
  */
 open class FfiResourcesImpl: FfiResources, @unchecked Sendable {
-    fileprivate let pointer: UnsafeMutableRawPointer!
+    fileprivate let handle: UInt64
 
-    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
 #if swift(>=5.8)
     @_documentation(visibility: private)
 #endif
-    public struct NoPointer {
+    public struct NoHandle {
         public init() {}
     }
 
@@ -543,36 +675,37 @@ open class FfiResourcesImpl: FfiResources, @unchecked Sendable {
 #if swift(>=5.8)
     @_documentation(visibility: private)
 #endif
-    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
-        self.pointer = pointer
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
     }
 
     // This constructor can be used to instantiate a fake object.
-    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
     //
     // - Warning:
-    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
 #if swift(>=5.8)
     @_documentation(visibility: private)
 #endif
-    public init(noPointer: NoPointer) {
-        self.pointer = nil
+    public init(noHandle: NoHandle) {
+        self.handle = 0
     }
 
 #if swift(>=5.8)
     @_documentation(visibility: private)
 #endif
-    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
-        return try! rustCall { uniffi_sampo3d_formats_ffi_fn_clone_ffiresources(self.pointer, $0) }
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_sampo3d_formats_ffi_fn_clone_ffiresources(self.handle, $0) }
     }
     // No primary constructor declared for this class.
 
     deinit {
-        guard let pointer = pointer else {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
             return
         }
 
-        try! rustCall { uniffi_sampo3d_formats_ffi_fn_free_ffiresources(pointer, $0) }
+        try! rustCall { uniffi_sampo3d_formats_ffi_fn_free_ffiresources(handle, $0) }
     }
 
     
@@ -580,14 +713,18 @@ open class FfiResourcesImpl: FfiResources, @unchecked Sendable {
     
 open func load(name: String) -> Data?  {
     return try!  FfiConverterOptionData.lift(try! rustCall() {
-    uniffi_sampo3d_formats_ffi_fn_method_ffiresources_load(self.uniffiClonePointer(),
-        FfiConverterString.lower(name),$0
+        uniffiCallStatus in
+    uniffi_sampo3d_formats_ffi_fn_method_ffiresources_load(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(name),uniffiCallStatus
     )
 })
 }
     
 
+    
 }
+
 
 
 // Put the implementation in a struct so we don't pollute the top-level namespace
@@ -596,16 +733,31 @@ fileprivate struct UniffiCallbackInterfaceFfiResources {
     // Create the VTable using a series of closures.
     // Swift automatically converts these into C callback functions.
     //
-    // This creates 1-element array, since this seems to be the only way to construct a const
-    // pointer that we can pass to the Rust code.
-    static let vtable: [UniffiVTableCallbackInterfaceFfiResources] = [UniffiVTableCallbackInterfaceFfiResources(
+    // Store the vtable directly.
+    static let vtable: UniffiVTableCallbackInterfaceFfiResources = UniffiVTableCallbackInterfaceFfiResources(
+        uniffiFree: { (uniffiHandle: UInt64) -> () in
+            do {
+                try FfiConverterTypeFfiResources.handleMap.remove(handle: uniffiHandle)
+            } catch {
+                print("Uniffi callback interface FfiResources: handle missing in uniffiFree")
+            }
+        },
+        uniffiClone: { (uniffiHandle: UInt64) -> UInt64 in
+            do {
+                return try FfiConverterTypeFfiResources.handleMap.clone(handle: uniffiHandle)
+            } catch {
+                fatalError("Uniffi callback interface FfiResources: handle missing in uniffiClone")
+            }
+        },
         load: { (
             uniffiHandle: UInt64,
             name: RustBuffer,
             uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
             uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
         ) in
-            let makeCall = {
+            nonisolated(unsafe) let name = name
+
+            let makeCall: @Sendable () throws -> Data? = {
                 () throws -> Data? in
                 guard let uniffiObj = try? FfiConverterTypeFfiResources.handleMap.get(handle: uniffiHandle) else {
                     throw UniffiInternalError.unexpectedStaleHandle
@@ -622,20 +774,25 @@ fileprivate struct UniffiCallbackInterfaceFfiResources {
                 makeCall: makeCall,
                 writeReturn: writeReturn
             )
-        },
-        uniffiFree: { (uniffiHandle: UInt64) -> () in
-            let result = try? FfiConverterTypeFfiResources.handleMap.remove(handle: uniffiHandle)
-            if result == nil {
-                print("Uniffi callback interface FfiResources: handle missing in uniffiFree")
-            }
         }
-    )]
+    )
+
+    // Rust stores this pointer for future callback invocations, so it must live
+    // for the process lifetime (not just for the init function call).
+    //
+    // `nonisolated(unsafe)` is needed under Swift 6 strict concurrency.
+    // This is safe because the pointee is initialized once during static init
+    // and never mutated by either side of the FFI.  Its fields are C function pointers.
+    nonisolated(unsafe) static let vtablePtr: UnsafePointer<UniffiVTableCallbackInterfaceFfiResources> = {
+        let ptr = UnsafeMutablePointer<UniffiVTableCallbackInterfaceFfiResources>.allocate(capacity: 1)
+        ptr.initialize(to: vtable)
+        return UnsafePointer(ptr)
+    }()
 }
 
 private func uniffiCallbackInitFfiResources() {
-    uniffi_sampo3d_formats_ffi_fn_init_callback_vtable_ffiresources(UniffiCallbackInterfaceFfiResources.vtable)
+    uniffi_sampo3d_formats_ffi_fn_init_callback_vtable_ffiresources(UniffiCallbackInterfaceFfiResources.vtablePtr)
 }
-
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
@@ -643,35 +800,37 @@ private func uniffiCallbackInitFfiResources() {
 public struct FfiConverterTypeFfiResources: FfiConverter {
     fileprivate static let handleMap = UniffiHandleMap<FfiResources>()
 
-    typealias FfiType = UnsafeMutableRawPointer
+    typealias FfiType = UInt64
     typealias SwiftType = FfiResources
 
-    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> FfiResources {
-        return FfiResourcesImpl(unsafeFromRawPointer: pointer)
+    public static func lift(_ handle: UInt64) throws -> FfiResources {
+        if ((handle & 1) == 0) {
+            // Rust-generated handle, construct a new class that uses the handle to implement the
+            // interface
+            return FfiResourcesImpl(unsafeFromHandle: handle)
+        } else {
+            // Swift-generated handle, get the object from the handle map
+            return try handleMap.remove(handle: handle)
+        }
     }
 
-    public static func lower(_ value: FfiResources) -> UnsafeMutableRawPointer {
-        guard let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: handleMap.insert(obj: value))) else {
-            fatalError("Cast to UnsafeMutableRawPointer failed")
-        }
-        return ptr
+    public static func lower(_ value: FfiResources) -> UInt64 {
+         if let rustImpl = value as? FfiResourcesImpl {
+             // Rust-implemented object.  Clone the handle and return it
+            return rustImpl.uniffiCloneHandle()
+         } else {
+            // Swift object, generate a new vtable handle and return that.
+            return handleMap.insert(obj: value)
+         }
     }
 
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FfiResources {
-        let v: UInt64 = try readInt(&buf)
-        // The Rust code won't compile if a pointer won't fit in a UInt64.
-        // We have to go via `UInt` because that's the thing that's the size of a pointer.
-        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
-        if (ptr == nil) {
-            throw UniffiInternalError.unexpectedNullPointer
-        }
-        return try lift(ptr!)
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
     }
 
     public static func write(_ value: FfiResources, into buf: inout [UInt8]) {
-        // This fiddling is because `Int` is the thing that's the same size as a pointer.
-        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
-        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+        writeInt(&buf, lower(value))
     }
 }
 
@@ -679,21 +838,90 @@ public struct FfiConverterTypeFfiResources: FfiConverter {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeFfiResources_lift(_ pointer: UnsafeMutableRawPointer) throws -> FfiResources {
-    return try FfiConverterTypeFfiResources.lift(pointer)
+public func FfiConverterTypeFfiResources_lift(_ handle: UInt64) throws -> FfiResources {
+    return try FfiConverterTypeFfiResources.lift(handle)
 }
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeFfiResources_lower(_ value: FfiResources) -> UnsafeMutableRawPointer {
+@Sendable public func FfiConverterTypeFfiResources_lower(_ value: FfiResources) -> UInt64 {
     return FfiConverterTypeFfiResources.lower(value)
 }
 
 
 
 
-public struct FfiMesh {
+/**
+ * A 3MF build item: its place in the build and its transform, together.
+ */
+public struct FfiBuildItem: Equatable, Hashable {
+    /**
+     * From 0.
+     */
+    public var index: UInt64
+    /**
+     * Twelve finite numbers (row-major 4×3, points as row vectors), translation in millimeters.
+     */
+    public var transform: [Double]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * From 0.
+         */index: UInt64, 
+        /**
+         * Twelve finite numbers (row-major 4×3, points as row vectors), translation in millimeters.
+         */transform: [Double]) {
+        self.index = index
+        self.transform = transform
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension FfiBuildItem: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFfiBuildItem: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FfiBuildItem {
+        return
+            try FfiBuildItem(
+                index: FfiConverterUInt64.read(from: &buf), 
+                transform: FfiConverterSequenceDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FfiBuildItem, into buf: inout [UInt8]) {
+        FfiConverterUInt64.write(value.index, into: &buf)
+        FfiConverterSequenceDouble.write(value.transform, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFfiBuildItem_lift(_ buf: RustBuffer) throws -> FfiBuildItem {
+    return try FfiConverterTypeFfiBuildItem.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeFfiBuildItem_lower(_ value: FfiBuildItem) -> RustBuffer {
+    return FfiConverterTypeFfiBuildItem.lower(value)
+}
+
+
+public struct FfiMesh: Equatable, Hashable {
     public var parts: [FfiPart]
     public var sourceUnit: FfiUnit
 
@@ -703,31 +931,15 @@ public struct FfiMesh {
         self.parts = parts
         self.sourceUnit = sourceUnit
     }
+
+    
+
+    
 }
 
 #if compiler(>=6)
 extension FfiMesh: Sendable {}
 #endif
-
-
-extension FfiMesh: Equatable, Hashable {
-    public static func ==(lhs: FfiMesh, rhs: FfiMesh) -> Bool {
-        if lhs.parts != rhs.parts {
-            return false
-        }
-        if lhs.sourceUnit != rhs.sourceUnit {
-            return false
-        }
-        return true
-    }
-
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(parts)
-        hasher.combine(sourceUnit)
-    }
-}
-
-
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
@@ -758,12 +970,12 @@ public func FfiConverterTypeFfiMesh_lift(_ buf: RustBuffer) throws -> FfiMesh {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeFfiMesh_lower(_ value: FfiMesh) -> RustBuffer {
+@Sendable public func FfiConverterTypeFfiMesh_lower(_ value: FfiMesh) -> RustBuffer {
     return FfiConverterTypeFfiMesh.lower(value)
 }
 
 
-public struct FfiPart {
+public struct FfiPart: Equatable, Hashable {
     public var name: String?
     /**
      * x, y, z per vertex.
@@ -776,6 +988,10 @@ public struct FfiPart {
     public var colors: [Float]?
     public var indices: [UInt32]
     public var color: [Float]?
+    /**
+     * 3MF: the part's build item.
+     */
+    public var buildItem: FfiBuildItem?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -785,55 +1001,27 @@ public struct FfiPart {
          */positions: [Float], normals: [Float]?, 
         /**
          * r, g, b, a per vertex.
-         */colors: [Float]?, indices: [UInt32], color: [Float]?) {
+         */colors: [Float]?, indices: [UInt32], color: [Float]?, 
+        /**
+         * 3MF: the part's build item.
+         */buildItem: FfiBuildItem?) {
         self.name = name
         self.positions = positions
         self.normals = normals
         self.colors = colors
         self.indices = indices
         self.color = color
+        self.buildItem = buildItem
     }
+
+    
+
+    
 }
 
 #if compiler(>=6)
 extension FfiPart: Sendable {}
 #endif
-
-
-extension FfiPart: Equatable, Hashable {
-    public static func ==(lhs: FfiPart, rhs: FfiPart) -> Bool {
-        if lhs.name != rhs.name {
-            return false
-        }
-        if lhs.positions != rhs.positions {
-            return false
-        }
-        if lhs.normals != rhs.normals {
-            return false
-        }
-        if lhs.colors != rhs.colors {
-            return false
-        }
-        if lhs.indices != rhs.indices {
-            return false
-        }
-        if lhs.color != rhs.color {
-            return false
-        }
-        return true
-    }
-
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(name)
-        hasher.combine(positions)
-        hasher.combine(normals)
-        hasher.combine(colors)
-        hasher.combine(indices)
-        hasher.combine(color)
-    }
-}
-
-
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
@@ -847,7 +1035,8 @@ public struct FfiConverterTypeFfiPart: FfiConverterRustBuffer {
                 normals: FfiConverterOptionSequenceFloat.read(from: &buf), 
                 colors: FfiConverterOptionSequenceFloat.read(from: &buf), 
                 indices: FfiConverterSequenceUInt32.read(from: &buf), 
-                color: FfiConverterOptionSequenceFloat.read(from: &buf)
+                color: FfiConverterOptionSequenceFloat.read(from: &buf), 
+                buildItem: FfiConverterOptionTypeFfiBuildItem.read(from: &buf)
         )
     }
 
@@ -858,6 +1047,7 @@ public struct FfiConverterTypeFfiPart: FfiConverterRustBuffer {
         FfiConverterOptionSequenceFloat.write(value.colors, into: &buf)
         FfiConverterSequenceUInt32.write(value.indices, into: &buf)
         FfiConverterOptionSequenceFloat.write(value.color, into: &buf)
+        FfiConverterOptionTypeFfiBuildItem.write(value.buildItem, into: &buf)
     }
 }
 
@@ -872,52 +1062,40 @@ public func FfiConverterTypeFfiPart_lift(_ buf: RustBuffer) throws -> FfiPart {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeFfiPart_lower(_ value: FfiPart) -> RustBuffer {
+@Sendable public func FfiConverterTypeFfiPart_lower(_ value: FfiPart) -> RustBuffer {
     return FfiConverterTypeFfiPart.lower(value)
 }
 
 
-public struct FfiReadOptions {
+public struct FfiReadOptions: Equatable, Hashable {
     public var unit: FfiUnit?
     public var upAxis: FfiUpAxis?
     public var maximumTriangles: UInt64
+    /**
+     * 3MF: apply each build item's transform to its parts (else it's only beside them).
+     */
+    public var applyBuildTransforms: Bool
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(unit: FfiUnit?, upAxis: FfiUpAxis?, maximumTriangles: UInt64) {
+    public init(unit: FfiUnit?, upAxis: FfiUpAxis?, maximumTriangles: UInt64, 
+        /**
+         * 3MF: apply each build item's transform to its parts (else it's only beside them).
+         */applyBuildTransforms: Bool) {
         self.unit = unit
         self.upAxis = upAxis
         self.maximumTriangles = maximumTriangles
+        self.applyBuildTransforms = applyBuildTransforms
     }
+
+    
+
+    
 }
 
 #if compiler(>=6)
 extension FfiReadOptions: Sendable {}
 #endif
-
-
-extension FfiReadOptions: Equatable, Hashable {
-    public static func ==(lhs: FfiReadOptions, rhs: FfiReadOptions) -> Bool {
-        if lhs.unit != rhs.unit {
-            return false
-        }
-        if lhs.upAxis != rhs.upAxis {
-            return false
-        }
-        if lhs.maximumTriangles != rhs.maximumTriangles {
-            return false
-        }
-        return true
-    }
-
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(unit)
-        hasher.combine(upAxis)
-        hasher.combine(maximumTriangles)
-    }
-}
-
-
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
@@ -928,7 +1106,8 @@ public struct FfiConverterTypeFfiReadOptions: FfiConverterRustBuffer {
             try FfiReadOptions(
                 unit: FfiConverterOptionTypeFfiUnit.read(from: &buf), 
                 upAxis: FfiConverterOptionTypeFfiUpAxis.read(from: &buf), 
-                maximumTriangles: FfiConverterUInt64.read(from: &buf)
+                maximumTriangles: FfiConverterUInt64.read(from: &buf), 
+                applyBuildTransforms: FfiConverterBool.read(from: &buf)
         )
     }
 
@@ -936,6 +1115,7 @@ public struct FfiConverterTypeFfiReadOptions: FfiConverterRustBuffer {
         FfiConverterOptionTypeFfiUnit.write(value.unit, into: &buf)
         FfiConverterOptionTypeFfiUpAxis.write(value.upAxis, into: &buf)
         FfiConverterUInt64.write(value.maximumTriangles, into: &buf)
+        FfiConverterBool.write(value.applyBuildTransforms, into: &buf)
     }
 }
 
@@ -950,22 +1130,287 @@ public func FfiConverterTypeFfiReadOptions_lift(_ buf: RustBuffer) throws -> Ffi
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeFfiReadOptions_lower(_ value: FfiReadOptions) -> RustBuffer {
+@Sendable public func FfiConverterTypeFfiReadOptions_lower(_ value: FfiReadOptions) -> RustBuffer {
     return FfiConverterTypeFfiReadOptions.lower(value)
 }
 
-// Note that we don't yet support `indirect` for enums.
-// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 
-public enum FfiFormat {
+/**
+ * A metadata entry of a 3MF's model.
+ */
+public struct FfiThreeMfMetadata: Equatable, Hashable {
+    public var name: String
+    public var value: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String, value: String) {
+        self.name = name
+        self.value = value
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension FfiThreeMfMetadata: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFfiThreeMfMetadata: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FfiThreeMfMetadata {
+        return
+            try FfiThreeMfMetadata(
+                name: FfiConverterString.read(from: &buf), 
+                value: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FfiThreeMfMetadata, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.value, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFfiThreeMfMetadata_lift(_ buf: RustBuffer) throws -> FfiThreeMfMetadata {
+    return try FfiConverterTypeFfiThreeMfMetadata.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeFfiThreeMfMetadata_lower(_ value: FfiThreeMfMetadata) -> RustBuffer {
+    return FfiConverterTypeFfiThreeMfMetadata.lower(value)
+}
+
+
+/**
+ * An XML namespace for metadata names.
+ */
+public struct FfiThreeMfNamespace: Equatable, Hashable {
+    public var prefix: String
+    public var uri: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(prefix: String, uri: String) {
+        self.prefix = prefix
+        self.uri = uri
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension FfiThreeMfNamespace: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFfiThreeMfNamespace: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FfiThreeMfNamespace {
+        return
+            try FfiThreeMfNamespace(
+                prefix: FfiConverterString.read(from: &buf), 
+                uri: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FfiThreeMfNamespace, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.prefix, into: &buf)
+        FfiConverterString.write(value.uri, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFfiThreeMfNamespace_lift(_ buf: RustBuffer) throws -> FfiThreeMfNamespace {
+    return try FfiConverterTypeFfiThreeMfNamespace.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeFfiThreeMfNamespace_lower(_ value: FfiThreeMfNamespace) -> RustBuffer {
+    return FfiConverterTypeFfiThreeMfNamespace.lower(value)
+}
+
+
+/**
+ * One object of a 3MF.
+ */
+public struct FfiThreeMfObject: Equatable, Hashable {
+    public var name: String
+    /**
+     * x, y, z per position, millimeters.
+     */
+    public var positions: [Float]
+    public var indices: [UInt32]
+    /**
+     * Twelve numbers, row-major 4×3, points as row vectors.
+     */
+    public var transform: [Double]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String, 
+        /**
+         * x, y, z per position, millimeters.
+         */positions: [Float], indices: [UInt32], 
+        /**
+         * Twelve numbers, row-major 4×3, points as row vectors.
+         */transform: [Double]) {
+        self.name = name
+        self.positions = positions
+        self.indices = indices
+        self.transform = transform
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension FfiThreeMfObject: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFfiThreeMfObject: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FfiThreeMfObject {
+        return
+            try FfiThreeMfObject(
+                name: FfiConverterString.read(from: &buf), 
+                positions: FfiConverterSequenceFloat.read(from: &buf), 
+                indices: FfiConverterSequenceUInt32.read(from: &buf), 
+                transform: FfiConverterSequenceDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FfiThreeMfObject, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterSequenceFloat.write(value.positions, into: &buf)
+        FfiConverterSequenceUInt32.write(value.indices, into: &buf)
+        FfiConverterSequenceDouble.write(value.transform, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFfiThreeMfObject_lift(_ buf: RustBuffer) throws -> FfiThreeMfObject {
+    return try FfiConverterTypeFfiThreeMfObject.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeFfiThreeMfObject_lower(_ value: FfiThreeMfObject) -> RustBuffer {
+    return FfiConverterTypeFfiThreeMfObject.lower(value)
+}
+
+
+/**
+ * A 3MF package's contents.
+ */
+public struct FfiThreeMfPackage: Equatable, Hashable {
+    public var objects: [FfiThreeMfObject]
+    public var metadata: [FfiThreeMfMetadata]
+    public var namespaces: [FfiThreeMfNamespace]
+    /**
+     * A PNG.
+     */
+    public var thumbnail: Data?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(objects: [FfiThreeMfObject], metadata: [FfiThreeMfMetadata], namespaces: [FfiThreeMfNamespace], 
+        /**
+         * A PNG.
+         */thumbnail: Data?) {
+        self.objects = objects
+        self.metadata = metadata
+        self.namespaces = namespaces
+        self.thumbnail = thumbnail
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension FfiThreeMfPackage: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFfiThreeMfPackage: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FfiThreeMfPackage {
+        return
+            try FfiThreeMfPackage(
+                objects: FfiConverterSequenceTypeFfiThreeMfObject.read(from: &buf), 
+                metadata: FfiConverterSequenceTypeFfiThreeMfMetadata.read(from: &buf), 
+                namespaces: FfiConverterSequenceTypeFfiThreeMfNamespace.read(from: &buf), 
+                thumbnail: FfiConverterOptionData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FfiThreeMfPackage, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeFfiThreeMfObject.write(value.objects, into: &buf)
+        FfiConverterSequenceTypeFfiThreeMfMetadata.write(value.metadata, into: &buf)
+        FfiConverterSequenceTypeFfiThreeMfNamespace.write(value.namespaces, into: &buf)
+        FfiConverterOptionData.write(value.thumbnail, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFfiThreeMfPackage_lift(_ buf: RustBuffer) throws -> FfiThreeMfPackage {
+    return try FfiConverterTypeFfiThreeMfPackage.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeFfiThreeMfPackage_lower(_ value: FfiThreeMfPackage) -> RustBuffer {
+    return FfiConverterTypeFfiThreeMfPackage.lower(value)
+}
+
+
+
+public enum FfiFormat: Equatable, Hashable {
     
     case stl
     case obj
     case ply
     case threeMf
     case gltf
-}
 
+
+
+
+
+}
 
 #if compiler(>=6)
 extension FfiFormat: Sendable {}
@@ -1033,20 +1478,14 @@ public func FfiConverterTypeFfiFormat_lift(_ buf: RustBuffer) throws -> FfiForma
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeFfiFormat_lower(_ value: FfiFormat) -> RustBuffer {
+@Sendable public func FfiConverterTypeFfiFormat_lower(_ value: FfiFormat) -> RustBuffer {
     return FfiConverterTypeFfiFormat.lower(value)
 }
 
 
-extension FfiFormat: Equatable, Hashable {}
 
-
-
-
-
-
-
-public enum FfiFormatError: Swift.Error {
+public 
+enum FfiFormatError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
 
     
     
@@ -1055,8 +1494,21 @@ public enum FfiFormatError: Swift.Error {
     case Empty
     case TooLarge(triangles: UInt64
     )
+
+    
+
+    
+
+    
+    public var errorDescription: String? {
+        String(reflecting: self)
+    }
+    
 }
 
+#if compiler(>=6)
+extension FfiFormatError: Sendable {}
+#endif
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
@@ -1118,29 +1570,13 @@ public func FfiConverterTypeFfiFormatError_lift(_ buf: RustBuffer) throws -> Ffi
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeFfiFormatError_lower(_ value: FfiFormatError) -> RustBuffer {
+@Sendable public func FfiConverterTypeFfiFormatError_lower(_ value: FfiFormatError) -> RustBuffer {
     return FfiConverterTypeFfiFormatError.lower(value)
 }
 
 
-extension FfiFormatError: Equatable, Hashable {}
 
-
-
-
-extension FfiFormatError: Foundation.LocalizedError {
-    public var errorDescription: String? {
-        String(reflecting: self)
-    }
-}
-
-
-
-
-// Note that we don't yet support `indirect` for enums.
-// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
-
-public enum FfiUnit {
+public enum FfiUnit: Equatable, Hashable {
     
     case micrometers
     case millimeters
@@ -1148,8 +1584,12 @@ public enum FfiUnit {
     case meters
     case inches
     case feet
-}
 
+
+
+
+
+}
 
 #if compiler(>=6)
 extension FfiUnit: Sendable {}
@@ -1223,27 +1663,23 @@ public func FfiConverterTypeFfiUnit_lift(_ buf: RustBuffer) throws -> FfiUnit {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeFfiUnit_lower(_ value: FfiUnit) -> RustBuffer {
+@Sendable public func FfiConverterTypeFfiUnit_lower(_ value: FfiUnit) -> RustBuffer {
     return FfiConverterTypeFfiUnit.lower(value)
 }
 
 
-extension FfiUnit: Equatable, Hashable {}
 
 
-
-
-
-
-// Note that we don't yet support `indirect` for enums.
-// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
-
-public enum FfiUpAxis {
+public enum FfiUpAxis: Equatable, Hashable {
     
     case y
     case z
-}
 
+
+
+
+
+}
 
 #if compiler(>=6)
 extension FfiUpAxis: Sendable {}
@@ -1293,17 +1729,118 @@ public func FfiConverterTypeFfiUpAxis_lift(_ buf: RustBuffer) throws -> FfiUpAxi
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeFfiUpAxis_lower(_ value: FfiUpAxis) -> RustBuffer {
+@Sendable public func FfiConverterTypeFfiUpAxis_lower(_ value: FfiUpAxis) -> RustBuffer {
     return FfiConverterTypeFfiUpAxis.lower(value)
 }
 
 
-extension FfiUpAxis: Equatable, Hashable {}
+
+/**
+ * Why a mesh couldn't be written.
+ */
+public 
+enum FfiWriteError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
+
+    
+    
+    case BadIndices(reason: String
+    )
+    case TooLarge(triangles: UInt64
+    )
+    case Invalid(reason: String
+    )
+    case Archive(reason: String
+    )
+
+    
+
+    
+
+    
+    public var errorDescription: String? {
+        String(reflecting: self)
+    }
+    
+}
+
+#if compiler(>=6)
+extension FfiWriteError: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFfiWriteError: FfiConverterRustBuffer {
+    typealias SwiftType = FfiWriteError
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FfiWriteError {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+
+        
+
+        
+        case 1: return .BadIndices(
+            reason: try FfiConverterString.read(from: &buf)
+            )
+        case 2: return .TooLarge(
+            triangles: try FfiConverterUInt64.read(from: &buf)
+            )
+        case 3: return .Invalid(
+            reason: try FfiConverterString.read(from: &buf)
+            )
+        case 4: return .Archive(
+            reason: try FfiConverterString.read(from: &buf)
+            )
+
+         default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: FfiWriteError, into buf: inout [UInt8]) {
+        switch value {
+
+        
+
+        
+        
+        case let .BadIndices(reason):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(reason, into: &buf)
+            
+        
+        case let .TooLarge(triangles):
+            writeInt(&buf, Int32(2))
+            FfiConverterUInt64.write(triangles, into: &buf)
+            
+        
+        case let .Invalid(reason):
+            writeInt(&buf, Int32(3))
+            FfiConverterString.write(reason, into: &buf)
+            
+        
+        case let .Archive(reason):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(reason, into: &buf)
+            
+        }
+    }
+}
 
 
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFfiWriteError_lift(_ buf: RustBuffer) throws -> FfiWriteError {
+    return try FfiConverterTypeFfiWriteError.lift(buf)
+}
 
-
-
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeFfiWriteError_lower(_ value: FfiWriteError) -> RustBuffer {
+    return FfiConverterTypeFfiWriteError.lower(value)
+}
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
@@ -1372,6 +1909,30 @@ fileprivate struct FfiConverterOptionTypeFfiResources: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeFfiResources.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeFfiBuildItem: FfiConverterRustBuffer {
+    typealias SwiftType = FfiBuildItem?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeFfiBuildItem.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeFfiBuildItem.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -1502,6 +2063,31 @@ fileprivate struct FfiConverterSequenceFloat: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceDouble: FfiConverterRustBuffer {
+    typealias SwiftType = [Double]
+
+    public static func write(_ value: [Double], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterDouble.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Double] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Double]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterDouble.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeFfiPart: FfiConverterRustBuffer {
     typealias SwiftType = [FfiPart]
 
@@ -1523,16 +2109,117 @@ fileprivate struct FfiConverterSequenceTypeFfiPart: FfiConverterRustBuffer {
         return seq
     }
 }
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeFfiThreeMfMetadata: FfiConverterRustBuffer {
+    typealias SwiftType = [FfiThreeMfMetadata]
+
+    public static func write(_ value: [FfiThreeMfMetadata], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeFfiThreeMfMetadata.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [FfiThreeMfMetadata] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [FfiThreeMfMetadata]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeFfiThreeMfMetadata.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeFfiThreeMfNamespace: FfiConverterRustBuffer {
+    typealias SwiftType = [FfiThreeMfNamespace]
+
+    public static func write(_ value: [FfiThreeMfNamespace], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeFfiThreeMfNamespace.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [FfiThreeMfNamespace] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [FfiThreeMfNamespace]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeFfiThreeMfNamespace.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeFfiThreeMfObject: FfiConverterRustBuffer {
+    typealias SwiftType = [FfiThreeMfObject]
+
+    public static func write(_ value: [FfiThreeMfObject], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeFfiThreeMfObject.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [FfiThreeMfObject] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [FfiThreeMfObject]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeFfiThreeMfObject.read(from: &buf))
+        }
+        return seq
+    }
+}
 /**
  * Reads a file's bytes into a mesh in millimetres with Z up.
  */
 public func readMesh(data: Data, format: FfiFormat, options: FfiReadOptions, resources: FfiResources?)throws  -> FfiMesh  {
     return try  FfiConverterTypeFfiMesh_lift(try rustCallWithError(FfiConverterTypeFfiFormatError_lift) {
+        uniffiCallStatus in
     uniffi_sampo3d_formats_ffi_fn_func_read_mesh(
         FfiConverterData.lower(data),
         FfiConverterTypeFfiFormat_lower(format),
         FfiConverterTypeFfiReadOptions_lower(options),
-        FfiConverterOptionTypeFfiResources.lower(resources),$0
+        FfiConverterOptionTypeFfiResources.lower(resources),uniffiCallStatus
+    )
+})
+}
+/**
+ * A 3MF package's bytes.
+ */
+public func write3mf(package: FfiThreeMfPackage)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeFfiWriteError_lift) {
+        uniffiCallStatus in
+    uniffi_sampo3d_formats_ffi_fn_func_write_3mf(
+        FfiConverterTypeFfiThreeMfPackage_lower(package),uniffiCallStatus
+    )
+})
+}
+/**
+ * Binary STL: x, y, z per position (millimeters), three indices per triangle, and the
+ * 80-byte header's text.
+ */
+public func writeStl(positions: [Float], indices: [UInt32], header: String)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeFfiWriteError_lift) {
+        uniffiCallStatus in
+    uniffi_sampo3d_formats_ffi_fn_func_write_stl(
+        FfiConverterSequenceFloat.lower(positions),
+        FfiConverterSequenceUInt32.lower(indices),
+        FfiConverterString.lower(header),uniffiCallStatus
     )
 })
 }
@@ -1546,16 +2233,22 @@ private enum InitializationResult {
 // the code inside is only computed once.
 private let initializationResult: InitializationResult = {
     // Get the bindings contract version from our ComponentInterface
-    let bindings_contract_version = 29
+    let bindings_contract_version = 33
     // Get the scaffolding contract version by calling the into the dylib
     let scaffolding_contract_version = ffi_sampo3d_formats_ffi_uniffi_contract_version()
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
-    if (uniffi_sampo3d_formats_ffi_checksum_func_read_mesh() != 7140) {
+    if (uniffi_sampo3d_formats_ffi_checksum_func_read_mesh() != 32453) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_sampo3d_formats_ffi_checksum_method_ffiresources_load() != 35153) {
+    if (uniffi_sampo3d_formats_ffi_checksum_func_write_3mf() != 26665) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sampo3d_formats_ffi_checksum_func_write_stl() != 18751) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sampo3d_formats_ffi_checksum_method_ffiresources_load() != 42662) {
         return InitializationResult.apiChecksumMismatch
     }
 

@@ -371,7 +371,7 @@ pub fn read(data: &[u8], options: &ReadOptions, resources: &dyn Resources) -> Re
                     return malformed("an index past the last vertex");
                 }
                 if determinant(&world) < 0.0 {
-                    for t in indices.chunks_exact_mut(3) {
+                    for t in indices.as_chunks_mut::<3>().0 {
                         t.swap(1, 2);
                     }
                 }
@@ -409,6 +409,7 @@ pub fn read(data: &[u8], options: &ReadOptions, resources: &dyn Resources) -> Re
                     positions,
                     indices,
                     color,
+                    build_item: None,
                 });
             }
         }
@@ -428,15 +429,15 @@ fn percent_decode(text: &str) -> String {
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'%' && i + 2 < bytes.len() {
-            if let Some(value) = std::str::from_utf8(&bytes[i + 1..i + 3])
+        if bytes[i] == b'%'
+            && i + 2 < bytes.len()
+            && let Some(value) = std::str::from_utf8(&bytes[i + 1..i + 3])
                 .ok()
                 .and_then(|h| u8::from_str_radix(h, 16).ok())
-            {
-                out.push(value);
-                i += 3;
-                continue;
-            }
+        {
+            out.push(value);
+            i += 3;
+            continue;
         }
         out.push(bytes[i]);
         i += 1;

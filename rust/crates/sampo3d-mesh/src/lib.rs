@@ -9,10 +9,62 @@
 //!
 //! No measure panics: a triangle whose index is past the end of `positions` is skipped by the
 //! sums and makes the mesh not watertight.
+//!
+//! **The mesh tools** turn a scan into a printable mesh: [`Mesh::converted`] (units and up axis),
+//! [`Mesh::repaired`] (weld, clean, orient, close), [`Mesh::cut`] (a flat base, with
+//! [`Mesh::suggested_base`]), [`Mesh::decimated`], [`Mesh::scaled`] and [`Mesh::centered_on_bed`],
+//! and [`Recipe`], which replays them from a `MeshRecipe` (forge-ios
+//! `spec/mesh-recipe.schema.json`, format 1). They work on any triangles, manifold or not, and
+//! compute in `f64`: each call rounds its result to `f32` once, and a recipe rounds once at its
+//! end. A triangle with an index out of range is left out.
+//!
+//! ```
+//! use sampo3d_mesh::{Mesh, Plane, RepairOptions};
+//!
+//! let cube = Mesh::axis_box([0.0, 0.0, 0.0], [10.0, 10.0, 10.0]);
+//! let (based, report) = cube.cut(&Plane::horizontal(2.5));
+//! assert_eq!(report.capped_loops, 1);
+//! assert!(based.health().is_watertight());
+//! assert!((based.signed_volume() - 750.0).abs() < 1e-3);
+//! let (repaired, _) = based.repaired(&RepairOptions::default());
+//! assert!(repaired.is_watertight());
+//! ```
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod cut;
+mod decimate;
+mod recipe;
+mod repair;
+mod soup;
+mod topology;
+mod transform;
+mod triangulate;
+
 use std::collections::HashMap;
+
+pub use cut::{CutReport, Plane};
+pub use recipe::{Operation, RECIPE_FORMAT, Recipe, RecipeError, ScaleReference};
+pub use repair::{RepairOptions, RepairReport};
+pub use topology::Health;
+pub use transform::{Axis, SourceUnits, SourceUpAxis};
+
+use soup::Soup;
+
+/// A long tool's question to its caller, asked between steps: return `true` to stop.
+pub type Stop<'a> = &'a dyn Fn() -> bool;
+
+/// A long tool stopped because its [`Stop`] said so.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Cancelled;
+
+impl std::fmt::Display for Cancelled {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "cancelled")
+    }
+}
+
+impl std::error::Error for Cancelled {}
 
 /// An indexed triangle mesh.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -117,7 +169,7 @@ impl Mesh {
 
     /// A mesh from flat indices, three per triangle (the readers' and GPU buffers' layout).
     pub fn from_flat(positions: Vec<[f32; 3]>, indices: &[u32]) -> Result<Mesh, MeshError> {
-        if indices.len() % 3 != 0 {
+        if !indices.len().is_multiple_of(3) {
             return Err(MeshError::IndexCount(indices.len()));
         }
         if let Some(&index) = indices.iter().find(|&&i| i as usize >= positions.len()) {
@@ -127,7 +179,9 @@ impl Mesh {
             });
         }
         let triangles = indices
-            .chunks_exact(3)
+            .as_chunks::<3>()
+            .0
+            .iter()
             .map(|t| [t[0], t[1], t[2]])
             .collect();
         Ok(Mesh {
@@ -359,6 +413,118 @@ impl Mesh {
             positions,
             triangles,
         }
+    }
+}
+
+/// The mesh tools: see the crate's documentation.
+impl Mesh {
+    /// Edge counts and pieces joined through shared edges: what a slicer needs to know.
+    pub fn health(&self) -> Health {
+        Soup::from_mesh(self).health()
+    }
+
+    /// The same mesh without positions no triangle uses, numbered in the order triangles meet
+    /// them.
+    pub fn compacted(&self) -> Mesh {
+        Soup::from_mesh(self).compacted().to_mesh()
+    }
+
+    /// The mesh in millimeters, Z up, from a source in `units`.
+    pub fn converted(&self, units: &SourceUnits) -> Mesh {
+        Soup::from_mesh(self).converted(units).to_mesh()
+    }
+
+    /// Moved so its footprint is centered on the origin and it rests on Z = 0.
+    pub fn centered_on_bed(&self) -> Mesh {
+        Soup::from_mesh(self).centered_on_bed().to_mesh()
+    }
+
+    /// Grown or shrunk by `factor` on every axis, about the center of its footprint at its
+    /// base, so it stays where it stands.
+    pub fn scaled(&self, factor: f64) -> Mesh {
+        Soup::from_mesh(self).scaled(factor).to_mesh()
+    }
+
+    /// The uniform factor that makes the bounding box `target_mm` long along `axis`; `None`
+    /// when the mesh has no extent there or the target isn't a finite number above 0.
+    pub fn scale_factor(&self, target_mm: f64, axis: Axis) -> Option<f64> {
+        Soup::from_mesh(self).scale_factor(target_mm, axis)
+    }
+
+    /// Vertices within `tolerance` millimeters merged: each joins the first kept vertex it's
+    /// near, in the order the positions come. Triangles keep their order; positions no
+    /// triangle uses stay. A tolerance that isn't above 0 changes nothing. Compare
+    /// [`Mesh::welded`], which merges only equal positions.
+    pub fn welded_within(&self, tolerance: f64) -> Mesh {
+        match Soup::from_mesh(self).welded(tolerance, &|| false) {
+            Ok(soup) => soup.to_mesh(),
+            Err(Cancelled) => unreachable!("never asked to stop"),
+        }
+    }
+
+    /// Welded, cleaned (degenerate and repeated triangles, a third triangle on an edge,
+    /// specks), oriented outward and closed, with what changed. Watertight when the holes are
+    /// simple loops, which is what photogrammetry leaves.
+    pub fn repaired(&self, options: &RepairOptions) -> (Mesh, RepairReport) {
+        match self.repaired_until(options, &|| false) {
+            Ok(done) => done,
+            Err(Cancelled) => unreachable!("never asked to stop"),
+        }
+    }
+
+    /// [`Mesh::repaired`], stopping once `stop` returns true.
+    pub fn repaired_until(
+        &self,
+        options: &RepairOptions,
+        stop: Stop<'_>,
+    ) -> Result<(Mesh, RepairReport), Cancelled> {
+        let (soup, report) = Soup::from_mesh(self).repaired(options, stop)?;
+        Ok((soup.to_mesh(), report))
+    }
+
+    /// The part on the normal's side of `plane`, the cut closed with flat caps, so a watertight
+    /// mesh stays watertight and gains a flat base. Triangles lying in the plane are replaced
+    /// by the cap.
+    pub fn cut(&self, plane: &Plane) -> (Mesh, CutReport) {
+        match self.cut_until(plane, &|| false) {
+            Ok(done) => done,
+            Err(Cancelled) => unreachable!("never asked to stop"),
+        }
+    }
+
+    /// [`Mesh::cut`], stopping once `stop` returns true. Capping a long rim is quadratic in its
+    /// corners, so a cut through a scan that wasn't decimated first can take a while.
+    pub fn cut_until(&self, plane: &Plane, stop: Stop<'_>) -> Result<(Mesh, CutReport), Cancelled> {
+        let (soup, report) = Soup::from_mesh(self).cut(plane, stop)?;
+        Ok((soup.to_mesh(), report))
+    }
+
+    /// Where to cut for a flat base when the person hasn't said: the lowest flat region. A scan
+    /// of something standing on a table ends in a ragged rim or a patch of tabletop at its
+    /// foot. Near-horizontal triangles (within about 20°) in the lowest fifth of the height are
+    /// summed by area in 0.5 mm bands, and the band with the most area, if it covers 2 % of the
+    /// footprint, gives a cut `clearance` above its top (at most a quarter of the way up);
+    /// otherwise the cut is `fallback_share` of the height above the bottom. MeshKit's
+    /// defaults: 0.2 mm and 0.01.
+    pub fn suggested_base(&self, clearance: f64, fallback_share: f64) -> Plane {
+        Soup::from_mesh(self).suggested_base(clearance, fallback_share)
+    }
+
+    /// Fewer triangles with the shape kept: quadric-error edge collapses, cheapest first,
+    /// until `target` remain or no collapse is safe. A collapse that would pinch the surface or
+    /// turn a triangle over is refused, so a watertight mesh stays watertight; open rims hold
+    /// still. A target under 4, or at least the triangle count, returns the mesh unchanged,
+    /// apart from triangles with an index out of range, which are left out as by every tool.
+    pub fn decimated(&self, target: usize) -> Mesh {
+        match self.decimated_until(target, &|| false) {
+            Ok(mesh) => mesh,
+            Err(Cancelled) => unreachable!("never asked to stop"),
+        }
+    }
+
+    /// [`Mesh::decimated`], stopping once `stop` returns true.
+    pub fn decimated_until(&self, target: usize, stop: Stop<'_>) -> Result<Mesh, Cancelled> {
+        Ok(Soup::from_mesh(self).decimated(target, stop)?.to_mesh())
     }
 }
 

@@ -24,6 +24,8 @@ Read first: the repo's `CLAUDE.md`, then {{the sub-plan's checks section, and wh
 Number each in your report.
 1. **{{check}}:** `{{command}}`. Passes when {{…}}. Evidence: {{the output that proves it}}.
 
+**What stops it:** one run of the checklist, then at most 3 re-checks{{, and a budget: <a time limit>}}.
+
 A check you can't run is "not run", with the reason, never a pass. A check that can only happen later (after an install or a merge) is "pending", not failed.
 
 **Evidence** counts only from a run you did yourself, at the SHA you report, in this turn. An earlier run, another session's output or anyone's report is no evidence: run it again, or mark it "not run".
@@ -39,7 +41,8 @@ To your parent with `SendMessage` (`to` = `{{parent id}}`), in under 15 lines th
 - first, a status: `DONE` when every check ran and passed (pending ones aside); `DONE_WITH_CONCERNS` when any failed or was not run, listing each right after; `BLOCKED` or `NEEDS_CONTEXT`;
 - each check by its number: the command, then pass, fail, not run or pending;
 - then the failures, each with its owner by file ownership: {{the owners}};
-- any Ruling line, for a call the checklist left open: `Ruling: what — why — cost if wrong`.
+- any Ruling line, for a call the checklist left open: `Ruling: what — why — cost if wrong`;
+- every issue, PR, release, run and commit as its full GitHub URL, never a bare `#N`.
 
 ---
 This brief is `{{parent folder}}/docs/briefs/{{file}}`, in your parent's own folder. If you edit it, use the Write or Edit tool, never the shell: it sits outside your worktree, where you run no shell commands.

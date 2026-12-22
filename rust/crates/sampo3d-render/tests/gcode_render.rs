@@ -5,6 +5,7 @@
 
 use std::path::PathBuf;
 
+use glam::camera::rh::{proj::directx::perspective, view::look_at_mat4};
 use glam::{Mat4, Vec3};
 use sampo3d_render::layers::GCodeLayer;
 use sampo3d_render::layers::gcode::{GCodeState, Palette, Segment, coloring, kind};
@@ -72,8 +73,8 @@ fn top_down() -> FrameInput {
         20.0 - 60.0 * 0.05f32.sin(),
         0.4 + 60.0 * 0.05f32.cos(),
     );
-    let view = Mat4::look_at_rh(eye, Vec3::new(20.0, 20.0, 0.4), Vec3::Z);
-    let projection = Mat4::perspective_rh(40f32.to_radians(), 1.0, 0.6, 1000.0);
+    let view = look_at_mat4(eye, Vec3::new(20.0, 20.0, 0.4), Vec3::Z);
+    let projection = perspective(40f32.to_radians(), 1.0, 0.6, 1000.0);
     FrameInput {
         view: view.to_cols_array(),
         projection: projection.to_cols_array(),
@@ -102,7 +103,7 @@ fn count(pixels: &[u8]) -> Counts {
         blue: 0,
         background: 0,
     };
-    for p in pixels.chunks_exact(4) {
+    for p in pixels.as_chunks::<4>().0 {
         let [r, g, b] = [i32::from(p[0]), i32::from(p[1]), i32::from(p[2])];
         // A colour counts where it dominates: edges blend with the background under MSAA,
         // and the specular highlight adds a little white.
@@ -350,9 +351,9 @@ fn snapshot(context: &Context, name: &str, pixels: &[u8]) {
 }
 
 fn read_png(path: &std::path::Path) -> Option<Vec<u8>> {
-    let decoder = png::Decoder::new(std::fs::File::open(path).ok()?);
+    let decoder = png::Decoder::new(std::io::BufReader::new(std::fs::File::open(path).ok()?));
     let mut reader = decoder.read_info().ok()?;
-    let mut pixels = vec![0; reader.output_buffer_size()];
+    let mut pixels = vec![0; reader.output_buffer_size()?];
     let info = reader.next_frame(&mut pixels).ok()?;
     pixels.truncate(info.buffer_size());
     Some(pixels)

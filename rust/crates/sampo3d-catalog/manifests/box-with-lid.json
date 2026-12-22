@@ -1,0 +1,107 @@
+{
+  "category": "storage",
+  "core": "1.0",
+  "form": {
+    "groups": [
+      {
+        "id": "inside",
+        "title": "Inside"
+      },
+      {
+        "id": "strength",
+        "title": "Strength"
+      }
+    ]
+  },
+  "format": 2,
+  "id": "box-with-lid",
+  "keywords": [
+    "box",
+    "case",
+    "container",
+    "bin",
+    "tray",
+    "lid",
+    "storage",
+    "organizer"
+  ],
+  "outputs": [
+    {
+      "id": "box",
+      "title": "Box"
+    },
+    {
+      "id": "lid",
+      "title": "Lid"
+    }
+  ],
+  "printing": {
+    "colorChanges": "none",
+    "orientation": "as-built",
+    "supports": "none"
+  },
+  "settings": {
+    "additionalProperties": false,
+    "properties": {
+      "clearance": {
+        "default": 0.3,
+        "description": "Room between the lid's lip and the box's walls, on each side, so the lid fits without force.",
+        "maximum": 2.0,
+        "minimum": 0.0,
+        "title": "Clearance",
+        "type": "number",
+        "x-group": "strength",
+        "x-unit": "mm"
+      },
+      "inner_depth": {
+        "default": 40.0,
+        "description": "The inside's depth, front to back.",
+        "maximum": 300.0,
+        "minimum": 3.0,
+        "title": "Inside Depth",
+        "type": "number",
+        "x-group": "inside",
+        "x-unit": "mm"
+      },
+      "inner_height": {
+        "default": 25.0,
+        "description": "The inside's height, floor to rim.",
+        "maximum": 300.0,
+        "minimum": 2.0,
+        "title": "Inside Height",
+        "type": "number",
+        "x-group": "inside",
+        "x-unit": "mm"
+      },
+      "inner_width": {
+        "default": 60.0,
+        "description": "The inside's width, left to right.",
+        "maximum": 300.0,
+        "minimum": 3.0,
+        "title": "Inside Width",
+        "type": "number",
+        "x-group": "inside",
+        "x-unit": "mm"
+      },
+      "wall": {
+        "default": 2.0,
+        "description": "The thickness of the walls, the floor and the lid's plate.",
+        "maximum": 10.0,
+        "minimum": 0.8,
+        "title": "Wall",
+        "type": "number",
+        "x-group": "strength",
+        "x-unit": "mm"
+      }
+    },
+    "required": [
+      "inner_width",
+      "inner_depth",
+      "inner_height"
+    ],
+    "type": "object"
+  },
+  "summary": "An open box sized by its inside, and a lid with a lip, side by side on the plate.",
+  "title": "Box with Lid",
+  "version": 1
+}

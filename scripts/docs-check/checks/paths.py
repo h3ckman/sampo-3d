@@ -13,8 +13,10 @@ from .config import Context
 from .core import FROZEN, link_targets
 from .rulebooks import generated
 
-SIBLINGS = ("forge-business", "forge-android", "forge-ios", "forge", "SlicerKit", "ViewportKit",
+SIBLINGS = ("forge-business", "forge-android", "forge-ios", "forge", "SlicerKit", "sampo-3d", "ViewportKit",
             "OrcaCore", "OrcaSlicer")
+# One repo under two names: sampo-3d's folder is still ViewportKit until it's moved (forge#269).
+SAME_REPO = ({"sampo-3d", "viewportkit"},)
 DOC_PATH = re.compile(r"(?<![\w./-])docs/[^\s`'\"()]*")
 SIBLING_PATH = re.compile(r"(?<![\w./-])\.\./[\w.-]+/[^\s`'\"()]*")
 PLACEHOLDER = re.compile(r"[<>*{}…$?\[]|YYYY")
@@ -73,7 +75,8 @@ def sibling_names(ctx: Context) -> re.Pattern:
         own = Path(git(ctx.root, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()).parent.name
     except (OSError, subprocess.CalledProcessError):
         own = ctx.root.name
-    names = [re.escape(s) for s in SIBLINGS if s.lower() != own.lower()]
+    mine = next((g for g in SAME_REPO if own.lower() in g), {own.lower()})
+    names = [re.escape(s) for s in SIBLINGS if s.lower() not in mine]
     return re.compile(r"(?<![\w-])(?:" + "|".join(names) + r")(?![\w-])")
 
 

@@ -9,6 +9,26 @@
 //!
 //! The behavior is Sampo3D's spec (`docs/spec.md`, "Formats"); the fixtures and expected
 //! values in `spec/formats` are the conformance suite every implementation passes.
+//!
+//! **3MF build items:** each part read from a 3MF carries its [`BuildItem`] (its place in the
+//! build and its transform), so an item made of several parts can be put back together, and
+//! [`ReadOptions::apply_build_transforms`] can leave the transforms out of the positions to
+//! reopen a plate with each item's placement apart from its mesh.
+//!
+//! **Writers:** [`write_stl`] writes binary STL with the caller's header; [`ThreeMfPackage`]
+//! writes a 3MF of several objects, each placed by its own transform, in millimeters, with the
+//! caller's metadata and an optional thumbnail. Both read back through [`read`].
+//!
+//! ```
+//! use sampo3d_formats::{Format, NoResources, ReadOptions, read, write_stl};
+//!
+//! let positions = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+//! let indices = [0, 2, 1, 0, 1, 3, 1, 2, 3, 0, 3, 2];
+//! let bytes = write_stl(&positions, &indices, "Thingforge part").unwrap();
+//! assert_eq!(bytes.len(), 84 + 4 * 50);
+//! let back = read(&bytes, Format::Stl, &ReadOptions::default(), &NoResources).unwrap();
+//! assert_eq!(back.triangle_count(), 4);
+//! ```
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
@@ -17,6 +37,11 @@ mod obj;
 mod ply;
 mod stl;
 mod threemf;
+mod threemf_write;
+
+pub use threemf_write::{
+    IDENTITY, ThreeMfMetadata, ThreeMfObject, ThreeMfPackage, WELL_KNOWN_METADATA,
+};
 
 use std::fmt;
 
@@ -78,6 +103,19 @@ impl Unit {
             Unit::Feet => 304.8,
         }
     }
+
+    /// Millimeters per unit in `f64`, exactly as written (25.4, not `f32`'s 25.3999996…): for
+    /// numbers read in `f64`, such as a 3MF build item's translation.
+    pub fn millimeters_f64(self) -> f64 {
+        match self {
+            Unit::Micrometers => 0.001,
+            Unit::Millimeters => 1.0,
+            Unit::Centimeters => 10.0,
+            Unit::Meters => 1000.0,
+            Unit::Inches => 25.4,
+            Unit::Feet => 304.8,
+        }
+    }
 }
 
 /// Which axis a file treats as up.
@@ -98,6 +136,13 @@ pub struct ReadOptions {
     pub up_axis: Option<UpAxis>,
     /// The most triangles to read.
     pub maximum_triangles: u64,
+    /// 3MF only: whether each build item's transform is applied to its parts' positions (the
+    /// default) or left beside them in [`Part::build_item`], so the parts stay in their object's
+    /// own coordinates (with any component transforms inside the item applied) and a plate can
+    /// be reopened with each item's placement apart from its mesh. A transform that mirrors is
+    /// reflected in the winding only when applied; left beside the parts, the triangles keep
+    /// the object's winding, and a caller that applies a mirroring transform flips them itself.
+    pub apply_build_transforms: bool,
 }
 
 impl Default for ReadOptions {
@@ -106,11 +151,13 @@ impl Default for ReadOptions {
             unit: None,
             up_axis: None,
             maximum_triangles: 20_000_000,
+            apply_build_transforms: true,
         }
     }
 }
 
-/// One part of a file: an STL, an OBJ group, a 3MF build item's mesh, a glTF primitive.
+/// One part of a file: an STL, an OBJ group, a mesh object of a 3MF build item (an item made of
+/// components gives one part per component's mesh), a glTF primitive.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Part {
     /// The part's name in the file, when it has one.
@@ -125,6 +172,21 @@ pub struct Part {
     pub indices: Vec<u32>,
     /// The part's linear RGBA color from its material.
     pub color: Option<[f32; 4]>,
+    /// 3MF only: the build item the part belongs to. An item made of components (the
+    /// Production extension's `p:path` parts, as slicers write projects) gives several parts with
+    /// the same item; group by [`BuildItem::index`] to get the item back as one object.
+    pub build_item: Option<BuildItem>,
+}
+
+/// A 3MF build item: one object placed on the plate.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BuildItem {
+    /// Its place in the file's `<build>`, from 0.
+    pub index: usize,
+    /// Its transform as 3MF writes it: twelve numbers, a row-major 4×3 matrix that takes points
+    /// as row vectors (`[x y z 1] · M`), the translation (the last three) in millimeters. Applied
+    /// to the part's positions unless [`ReadOptions::apply_build_transforms`] is false.
+    pub transform: [f64; 12],
 }
 
 impl Part {
@@ -192,6 +254,59 @@ pub type Result<T> = std::result::Result<T, FormatError>;
 
 pub(crate) fn malformed<T>(reason: impl Into<String>) -> Result<T> {
     Err(FormatError::Malformed(reason.into()))
+}
+
+/// Why a mesh couldn't be written.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum WriteError {
+    /// The index count isn't a multiple of three, or an index points past the positions.
+    BadIndices(String),
+    /// More triangles than the format holds.
+    TooLarge(u64),
+    /// The input breaks a rule of the format; the reason says which.
+    Invalid(String),
+    /// The zip archive couldn't be written.
+    Archive(String),
+}
+
+impl fmt::Display for WriteError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            WriteError::BadIndices(reason) => write!(f, "bad indices: {reason}"),
+            WriteError::TooLarge(count) => write!(f, "{count} triangles is too many"),
+            WriteError::Invalid(reason) => write!(f, "invalid: {reason}"),
+            WriteError::Archive(reason) => write!(f, "archive: {reason}"),
+        }
+    }
+}
+
+impl std::error::Error for WriteError {}
+
+/// A writer's result.
+pub type WriteResult<T> = std::result::Result<T, WriteError>;
+
+/// Three indices per triangle, each pointing at a position.
+pub(crate) fn check_indices(positions: &[[f32; 3]], indices: &[u32]) -> WriteResult<()> {
+    if !indices.len().is_multiple_of(3) {
+        return Err(WriteError::BadIndices(format!(
+            "{} indices is not a whole number of triangles",
+            indices.len()
+        )));
+    }
+    if let Some(i) = indices.iter().find(|&&i| i as usize >= positions.len()) {
+        return Err(WriteError::BadIndices(format!(
+            "index {i} is past the last of {} positions",
+            positions.len()
+        )));
+    }
+    Ok(())
+}
+
+/// Binary STL of one mesh: millimeters (STL has no units; slicers assume them), facet normals
+/// from the winding, and `header` as the 80-byte header (cut at a character boundary; a header
+/// starting "solid", which some readers take for ASCII, is written after "binary ").
+pub fn write_stl(positions: &[[f32; 3]], indices: &[u32], header: &str) -> WriteResult<Vec<u8>> {
+    stl::write(positions, indices, header)
 }
 
 /// Files a format refers to by name (an OBJ's MTL library, a glTF's `.bin` buffers).
@@ -295,7 +410,7 @@ pub(crate) fn linear_from_srgb(c: f32) -> f32 {
 pub(crate) fn flat_part(name: Option<String>, triangles: &[[f32; 3]]) -> Part {
     let mut positions = Vec::with_capacity(triangles.len());
     let mut normals = Vec::with_capacity(triangles.len());
-    for t in triangles.chunks_exact(3) {
+    for t in triangles.as_chunks::<3>().0 {
         if t.iter().flatten().any(|v| !v.is_finite()) {
             continue;
         }

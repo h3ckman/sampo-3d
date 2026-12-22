@@ -1,0 +1,65 @@
+{
+  "format" : 1,
+  "operations" : [
+    {
+      "op" : "convertUnits",
+      "units" : {
+        "metersPerUnit" : 1,
+        "upAxis" : "Y"
+      }
+    },
+    {
+      "op" : "repair",
+      "options" : {
+        "fillHoles" : true,
+        "minimumComponentShare" : 0.01,
+        "weldTolerance" : 0.001
+      }
+    },
+    {
+      "op" : "planeCut",
+      "plane" : {
+        "normal" : [0, 0, 1],
+        "point" : [0, 0, -14.3]
+      },
+      "suggested" : true
+    },
+    {
+      "op" : "repair",
+      "options" : {
+        "fillHoles" : true,
+        "minimumComponentShare" : 0,
+        "weldTolerance" : 0.001
+      }
+    },
+    {
+      "factor" : 1.027,
+      "op" : "scale",
+      "reference" : {
+        "axis" : "x",
+        "dimension" : "8C0F3E47-0B0D-4C40-9E2C-2E6A6F5D1C11",
+        "source" : "typed",
+        "targetMM" : 42.1
+      }
+    },
+    {
+      "op" : "centerOnBed"
+    }
+  ],
+  "outputs" : [
+    "v1/Knob scan.stl",
+    "v1/Knob scan.3mf"
+  ],
+  "provenance" : {
+    "application" : "Forge",
+    "created" : "2026-12-10T15:48:00Z",
+    "source" : "Object Capture scan, reconstructed on this device (reduced detail)",
+    "title" : "Knob scan"
+  },
+  "source" : {
+    "capture" : "objectCapture",
+    "detail" : "reduced",
+    "file" : "captures/2026-12-10T1532/model.usdz",
+    "reconstructedOn" : "device"
+  }
+}
