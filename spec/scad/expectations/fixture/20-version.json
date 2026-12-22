@@ -1,0 +1,19 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: version = [2026, 11], version_num = 2.02611e+7",
+  "ECHO: at_least_2021 = true"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/20-version",
+ "measure": null,
+ "openscad_geometry": null,
+ "output": "echo",
+ "path": "spec/scad/fixtures/20-version.scad",
+ "phase": "S1",
+ "rendered_as": "echo",
+ "source_sha256": "8cb95dadf25f5c6246e6e08d717789ea1c932c3e2909154a43d28de04d63c225",
+ "timed_out": false,
+ "warnings": []
+}

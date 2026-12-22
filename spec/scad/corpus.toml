@@ -1,0 +1,425 @@
+# SPDX-License-Identifier: MPL-2.0
+#
+# The SCAD corpus manifest (docs/scad/oracle.md): third-party files the SCAD engine is measured
+# against, by the OpenSCAD oracle in CI. None of these files is committed:
+# scripts/scad-oracle-fetch.py fetches each source at its pinned commit into a cache and checks
+# every SHA-256 below. Our own files (spec/scad/fixtures/, spec/scad/probe/) aren't listed here:
+# each says what it exercises in its own header, and the oracle renders every one.
+#
+# Only permissive licences (forge D-23; research §5's list), each read in the source's licence
+# file at the pinned commit on 2026-12-19 and recorded with that file's SHA-256. Never OpenSCAD's
+# tests (GPL), NonCommercial models, or marble-run.scad, which has no licence (spec/scad/fixtures/
+# has a look-alike of our own instead).
+#
+# [[source]]: one repository at one commit.
+#   id, repository, commit         where it comes from
+#   fetch                          "git": the whole tree at the commit (models that include their
+#                                  own libraries); "raw": only the listed files, one URL each
+#   licence, licence_file,         the SPDX id, the file it was read in, and that file's SHA-256
+#   licence_sha256                 (for "raw", each file's own notice; see its entry)
+#   checked                        the date the licence was read
+# [[file]]: one file the oracle renders (render = true) or keeps for a later phase.
+#   id, source, path, sha256       what it is
+#   phase                          the plan's phase that first needs it (forge plans/scad-engine.md §4)
+#   exercises                      what it tests, from the support matrix
+#   render                         whether the oracle renders it now; false for files another tool
+#                                  runs later (BOSL2's .scadtest files at S4)
+#   defines                        -D overrides, "name=value", as OpenSCAD's command line takes them
+#   output                         "geometry" (binary STL, the default), "2d" (SVG, for a 2D top
+#                                  level) or "echo" (for a file that draws nothing)
+#   driver                         our own file (MPL-2.0) rendered in place of the library itself,
+#                                  with the source on OPENSCADPATH; for libraries with no top level
+#   licence_note                   for "raw" sources: where the file states its licence
+
+version = 1
+
+[[source]]
+id = "gridfinity-rebuilt"
+repository = "https://github.com/kennetek/gridfinity-rebuilt-openscad"
+commit = "910e22d8607fd7f5f51ad5e5cbc5287a76810bfd"
+fetch = "git"
+licence = "MIT"
+licence_file = "LICENSE"
+licence_sha256 = "799eab97e99096cf4b731f3f7679c5f95e2fc085bd95d7b8b8949c2d40da5080"
+checked = "2026-12-19"
+note = "Two MIT notices in one file (Kenneth Hodson; Zachary Freedman and Voidstar Lab), hence GitHub's NOASSERTION. src/external/threads-scad is threads-scad (CC0)."
+
+[[source]]
+id = "yapp-box"
+repository = "https://github.com/mrWheel/YAPP_Box"
+commit = "aaf0dc7560969da9c57c34f9490dc04ef3715743"
+fetch = "git"
+licence = "MIT"
+licence_file = "LICENSE"
+licence_sha256 = "1bcde9babf4e7870f0052d0f0af96e55a3fd27b87fc8b7f0a51c5f3047622c0e"
+checked = "2026-12-19"
+note = "YAPPgenerator_v3.scad also carries Round-Anything's MIT notice (Kurt Hutten) for the code it embeds."
+
+[[source]]
+id = "threads-scad"
+repository = "https://github.com/rcolyer/threads-scad"
+commit = "7ff8eb1a1b09b4a602e12ee1e61f4dec6c8b9f13"
+fetch = "git"
+licence = "CC0-1.0"
+licence_file = "LICENSE.txt"
+licence_sha256 = "7179683e8000e6bdc9bbc60d85edf0a4ac8e76f951857f54fcb775d5886f1309"
+checked = "2026-12-19"
+
+[[source]]
+id = "scadqr"
+repository = "https://github.com/xypwn/scadqr"
+commit = "a27e1feeed8b048b730fcd2620c0021b3b52a283"
+fetch = "git"
+licence = "MIT"
+licence_file = "LICENSE"
+licence_sha256 = "3db758b112876226f621c65c21b77521016e14d5ad51e6d51654234d595d9582"
+checked = "2026-12-19"
+
+[[source]]
+id = "round-anything"
+repository = "https://github.com/Irev-Dev/Round-Anything"
+commit = "061fef7c429628808e847696bb345a9b0ec6e279"
+fetch = "git"
+licence = "MIT"
+licence_file = "LICENSE"
+licence_sha256 = "7d6bea8ae04dacfcc587a4a7e873d3270de280af58824e54d5ef20b841658b09"
+checked = "2026-12-19"
+
+[[source]]
+id = "bosl2"
+repository = "https://github.com/BelfrySCAD/BOSL2"
+commit = "e3d33174a6c971cccd78fd3d7913c18387b89a43"
+fetch = "git"
+licence = "BSD-2-Clause"
+licence_file = "LICENSE"
+licence_sha256 = "6f6c2df70f76eb06bd9ce2de160fd03bee5c6d777989120d50e572e7c412052c"
+checked = "2026-12-19"
+
+[[source]]
+id = "openscad-examples"
+repository = "https://github.com/openscad/openscad"
+commit = "2127234b37d77786a7b5b49b4493b37606c96cd5"
+fetch = "raw"
+licence = "CC0-1.0"
+checked = "2026-12-19"
+note = "The openscad-2026.11-RC1 tag. Only files from examples/ are listed, each fetched alone, each with its own CC0 dedication (read at its end); never src/ or tests/. examples/COPYING-CC0.txt has SHA-256 a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499."
+
+# The first slice (forge plans/scad-engine.md §4): five permissive models.
+
+[[file]]
+id = "gridfinity-bin-2x2"
+source = "gridfinity-rebuilt"
+path = "gridfinity-rebuilt-bins.scad"
+sha256 = "582c381faec8ba2ecc1bd58c036ad2e214810f15e8a337099d761108df415590"
+phase = "S1"
+defines = ["gridx=2", "gridy=2"]
+exercises = "First slice: include and use across src/, function literals in lists, assert, each, C-style for, rotate_extrude(angle = 90), multmatrix, mirror, children(); the Customizer's tabs, labeled dropdowns and spin steps"
+render = true
+
+[[file]]
+id = "gridfinity-spiral-vase"
+source = "gridfinity-rebuilt"
+path = "gridfinity-spiral-vase.scad"
+sha256 = "b693a9b3184cf5f0dc6f5b97e942b4efc162f5d49de73659e4bf1d3ff3232cec"
+phase = "S1"
+exercises = "hull, offset, minkowski, polyhedron"
+render = true
+
+[[file]]
+id = "gridfinity-baseplate"
+source = "gridfinity-rebuilt"
+path = "gridfinity-rebuilt-baseplate.scad"
+sha256 = "1733cf3d125b9c0a9ed3ed38afd294f9e0845ccd7938aafb97b2777231e99342"
+phase = "S1"
+exercises = "The same libraries as the bin, a second entry point"
+render = true
+
+[[file]]
+id = "yapp-box-default"
+source = "yapp-box"
+path = "YAPP_Template_v3.scad"
+sha256 = "36543cf5baa6cc003463cc0cada32b6e815853b66ff3bf653238941eb2e2aff6"
+phase = "S1"
+exercises = "First slice: include of a 6,000-line generator, text in Liberation Sans, hull, minkowski, linear_extrude with scale, color with alpha, assert, echo, $preview, an undefined name"
+render = true
+
+[[file]]
+id = "yapp-generator"
+source = "yapp-box"
+path = "YAPPgenerator_v3.scad"
+sha256 = "4f90db97d53845be4c5c83abf65da826e96a2c83c5bd985b55471631d6c21c44"
+phase = "S1"
+exercises = "Included by yapp-box-default; pinned so a change in it is seen"
+render = false
+
+[[file]]
+id = "threads-m8-bolt"
+source = "threads-scad"
+path = "threads.scad"
+sha256 = "567721259950359b537f8cee9adbed9dce8cccf9fa63303f461ad98d20a5e109"
+phase = "S1"
+driver = "spec/scad/drivers/threads-m8-bolt.scad"
+exercises = "First slice: an M8 bolt, a polyhedron built from comprehensions, recursion, hull, children(), $children, assert, lookup"
+render = true
+
+[[file]]
+id = "scadqr-version-2"
+source = "scadqr"
+path = "demo.scad"
+sha256 = "ad6c96da0c72151f4ac4f7829d35fde315189d4128b89d253c82971999afd777"
+phase = "S1"
+# 26 bytes in byte mode at error correction L: more than version 1 holds, so a 25-module code.
+defines = ['text="https://example.org/forge-s0"']
+exercises = "First slice: a 25-module code; deep recursion, comprehensions with for, if and let, assert as statement and expression, ord, str, search, concat, version_num()"
+render = true
+
+[[file]]
+id = "scadqr-library"
+source = "scadqr"
+path = "qr.scad"
+sha256 = "ac705d93097795362f8f8d92ab0c1dce288b68ddf57ad36efd4897e4fd20fb75"
+phase = "S1"
+exercises = "Included by scadqr-version-2; pinned so a change in it is seen"
+render = false
+
+[[file]]
+id = "round-anything-examples"
+source = "round-anything"
+path = "roundAnythingExamples.scad"
+sha256 = "86554f7ad04cf2109c5379f8f64b3541cf8b4136acb1c52f2d3f42ffea627064"
+phase = "S1"
+exercises = "First slice: its demo, a 2D polyRound outline ([x, y, r] polygons) with a % background copy"
+output = "2d"
+render = true
+
+[[file]]
+id = "round-anything-polyround"
+source = "round-anything"
+path = "polyround.scad"
+sha256 = "010c0976bb19aca3cb1a9fa0d66c9dd01c21bc4baaace1cb85c81b430307ee77"
+phase = "S1"
+exercises = "Included by round-anything-examples; pinned so a change in it is seen"
+render = false
+
+[[file]]
+id = "round-anything-minkowski"
+source = "round-anything"
+path = "MinkowskiRound.scad"
+sha256 = "4d41150602655f65815d130c8deef3373aa90f1f2cde3ca65a2003b182efdc86"
+phase = "S1"
+exercises = "minkowski rounding modules; a library with no top-level geometry, kept for a driver at S1"
+render = false
+
+# BOSL2's own tests (S4: "BOSL2 tests ≥99% of blocks"). Each .scadtest file is TOML of [[test]]
+# blocks that include ../std.scad; a block passes when it runs without ECHO or WARNING. S4's
+# runner splits them; S0 only pins them.
+
+[[file]]
+id = "bosl2-std"
+source = "bosl2"
+path = "std.scad"
+sha256 = "bcddc3093863ab322cd8503f4f784a67a6c706423a27669e64ddeb13e4d355a2"
+phase = "S4"
+exercises = "BOSL2's entry point: version_num() >= 20210100, function literals, closures"
+render = false
+
+[[file]]
+id = "bosl2-test-math"
+source = "bosl2"
+path = "tests/test_math.scadtest"
+sha256 = "6cab63caff3e74b199a73078c86a576e0dbd400b89686e3b5f7c33383132118a"
+phase = "S4"
+exercises = "Numbers: rounding, quantizing, exact results at special values"
+render = false
+
+[[file]]
+id = "bosl2-test-trigonometry"
+source = "bosl2"
+path = "tests/test_trigonometry.scadtest"
+sha256 = "a3aa49602ed238bd347eb47d531d55129dd0a9f972c258cf82088a567041a4ca"
+phase = "S4"
+exercises = "Trigonometry, exact at special angles"
+render = false
+
+[[file]]
+id = "bosl2-test-lists"
+source = "bosl2"
+path = "tests/test_lists.scadtest"
+sha256 = "7be8942d095072e7242a760312f6688c9ab76299ab1c22e8e01e697796300125"
+phase = "S4"
+exercises = "Lists, comprehensions, search"
+render = false
+
+[[file]]
+id = "bosl2-test-strings"
+source = "bosl2"
+path = "tests/test_strings.scadtest"
+sha256 = "9fe84fe0e05b59c41824c1e496e978f0f3f31f0b0797ffbe1ebce9493b8c223c"
+phase = "S4"
+exercises = "str, chr, ord and number formatting"
+render = false
+
+[[file]]
+id = "bosl2-test-vectors"
+source = "bosl2"
+path = "tests/test_vectors.scadtest"
+sha256 = "c48c7108d20e7c68d2a74474c6d0a58a5bf676e4aa7ff7de5b3b35adf9a584cb"
+phase = "S4"
+exercises = "Vector arithmetic, norm, cross"
+render = false
+
+[[file]]
+id = "bosl2-test-shapes3d"
+source = "bosl2"
+path = "tests/test_shapes3d.scadtest"
+sha256 = "90fb0f1fc59b8c70b73926ee6561620b9c9a9d6eea8401df270de4ecaf757734"
+phase = "S4"
+exercises = "3D shapes through attachments"
+render = false
+
+# OpenSCAD's own CC0 examples (S4: "OpenSCAD's CC0 examples ≥95%"). Rendered now: they're cheap,
+# and their expectations are ready before S4.
+
+[[file]]
+id = "example-csg"
+source = "openscad-examples"
+path = "examples/Basics/CSG.scad"
+sha256 = "d532bb4ba8c8c926ca4a34b75d404ec0c1676e5ea16d271223edf68c4f15891b"
+phase = "S4"
+licence_note = "CC0 dedication at its end (Marius Kintel)"
+exercises = "union, difference, intersection, cube, sphere"
+render = true
+
+[[file]]
+id = "example-csg-modules"
+source = "openscad-examples"
+path = "examples/Basics/CSG-modules.scad"
+sha256 = "4356b7495104ddde40203f5dd5c92465fb50e0228b49bbf9f77ac04ba3c8e0b0"
+phase = "S4"
+licence_note = "CC0 dedication at its end"
+exercises = "Modules, if, color, $fs and $fa"
+render = true
+
+[[file]]
+id = "example-hull"
+source = "openscad-examples"
+path = "examples/Basics/hull.scad"
+sha256 = "91929b8ca37e200344bf28d66918dad23f73dc2b38a16f488b1efa926601e0c8"
+phase = "S4"
+licence_note = "CC0 dedication at its end"
+exercises = "hull of spheres and cubes, $fs"
+render = true
+
+[[file]]
+id = "example-logo"
+source = "openscad-examples"
+path = "examples/Basics/logo.scad"
+sha256 = "707de795bec4510c2e0a755795d2ea40079d964d550743492fcce610edcde6da"
+phase = "S4"
+licence_note = "CC0 dedication at its end"
+exercises = "A module, a top-level variable, $fn passed down"
+render = true
+
+[[file]]
+id = "example-rotate-extrude"
+source = "openscad-examples"
+path = "examples/Basics/rotate_extrude.scad"
+sha256 = "18a6f1ad8ddde04859f14ef33f3ee8a809cc042e62bccd32ba0be450cc0bbd63"
+phase = "S4"
+licence_note = "CC0 dedication at its end"
+exercises = "rotate_extrude, color, echo(version())"
+render = true
+
+[[file]]
+id = "example-linear-extrude"
+source = "openscad-examples"
+path = "examples/Basics/linear_extrude.scad"
+sha256 = "d4a982ad33d960c30b26d69a569ae4c5068221be42cb069cafb5d767796a7b64"
+phase = "S4"
+licence_note = "CC0 dedication at its end"
+exercises = "linear_extrude with twist and scale"
+render = true
+
+[[file]]
+id = "example-echo"
+source = "openscad-examples"
+path = "examples/Functions/echo.scad"
+sha256 = "1b603698f6c243adfc3ffc2de8645f0ec256a92e8ee883388451956a89177414"
+phase = "S4"
+licence_note = "CC0 dedication at its end"
+exercises = "echo in expressions, recursion"
+output = "echo"
+render = true
+
+[[file]]
+id = "example-recursion"
+source = "openscad-examples"
+path = "examples/Functions/recursion.scad"
+sha256 = "65c579c9057d31d4f12ca09a8353ab3c8aaeb9f781519b1a40b6bed9ba94b8b2"
+phase = "S4"
+licence_note = "CC0 dedication at its end"
+exercises = "Recursive functions with ?:"
+output = "2d"
+render = true
+
+[[file]]
+id = "example-list-comprehensions"
+source = "openscad-examples"
+path = "examples/Functions/list_comprehensions.scad"
+sha256 = "8bdbc590f1e81c8de28c98bb0ba3f3bce777d1934f0086809ce329b4984dbbb1"
+phase = "S4"
+licence_note = "CC0 dedication at its end"
+exercises = "List comprehensions, polygon"
+output = "2d"
+render = true
+
+[[file]]
+id = "example-functions"
+source = "openscad-examples"
+path = "examples/Functions/functions.scad"
+sha256 = "eeb513b72a01e4ea8ef4fe0a5e803ecdad5b4b904040d38ca18f27c06e5e3799"
+phase = "S4"
+licence_note = "CC0 dedication at its end"
+exercises = "User functions"
+render = true
+
+[[file]]
+id = "example-children"
+source = "openscad-examples"
+path = "examples/Advanced/children.scad"
+sha256 = "5494e8af0eb3a87579194733b09c655b2f1f68ed98645987b652b0726928f209"
+phase = "S4"
+licence_note = "CC0 dedication at its end"
+exercises = "children()"
+render = true
+
+[[file]]
+id = "example-offset"
+source = "openscad-examples"
+path = "examples/Advanced/offset.scad"
+sha256 = "c34c5205c748154d7355d5afe4b2677f4bc2a122c00c44f6d8629988e806c384"
+phase = "S4"
+licence_note = "CC0 dedication at its end (Torsten Paul)"
+exercises = "offset with r and delta"
+render = true
+
+[[file]]
+id = "example-module-recursion"
+source = "openscad-examples"
+path = "examples/Advanced/module_recursion.scad"
+sha256 = "d30dd36c65bb2efa2761664813066979779e4cb14ac1172af908eff2529bbba3"
+phase = "S4"
+licence_note = "CC0 dedication at its end"
+exercises = "Recursive modules, rands with a seed"
+output = "2d"
+render = true
+
+[[file]]
+id = "example-candle-stand"
+source = "openscad-examples"
+path = "examples/Parametric/candleStand.scad"
+sha256 = "a4234a820e7ce34c6f1e4d6f33e77d8951a2da96fcbf87a5d191f3c592277622"
+phase = "S4"
+licence_note = "CC0 dedication at its end (Amarjeet Singh Kapoor)"
+exercises = "The Customizer: tabs, labeled dropdowns"
+render = true

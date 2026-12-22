@@ -1,0 +1,61 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: version = [2026, 11]"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "corpus/example-rotate-extrude",
+ "measure": {
+  "bounds": {
+   "max": [
+    57.5,
+    57.404133,
+    20.0
+   ],
+   "min": [
+    -15.0,
+    -14.917829,
+    -0.1356
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 4,
+  "surface": 7199.75804131895,
+  "triangles": 14540,
+  "vertices": 7272,
+  "volume": 7903.1721969746595,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    57.5,
+    57.40413316894478,
+    20.0
+   ],
+   "min": [
+    -15.0,
+    -14.9178284305241,
+    -0.1356000006198883
+   ],
+   "size": [
+    72.5,
+    72.32196159946888,
+    20.13560000061989
+   ]
+  },
+  "dimensions": 3,
+  "facets": 14540,
+  "simple": true,
+  "vertices": 7272
+ },
+ "output": "geometry",
+ "path": "openscad-examples/examples/Basics/rotate_extrude.scad",
+ "phase": "S4",
+ "rendered_as": "geometry",
+ "source_sha256": "18a6f1ad8ddde04859f14ef33f3ee8a809cc042e62bccd32ba0be450cc0bbd63",
+ "timed_out": false,
+ "warnings": []
+}

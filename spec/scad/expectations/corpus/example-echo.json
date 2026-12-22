@@ -1,0 +1,31 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: \"f1: \", 3, 5",
+  "ECHO: \"f2: \", 64",
+  "ECHO: \"f3: \", 20",
+  "ECHO: \"f4: \", x = 5",
+  "ECHO: \"f4: \", x = 4",
+  "ECHO: \"f4: \", x = 3",
+  "ECHO: \"f4: \", x = 2",
+  "ECHO: \"f4: \", x = 1",
+  "ECHO: \"f4: \", y = 1",
+  "ECHO: \"f4: \", y = 2",
+  "ECHO: \"f4: \", y = 6",
+  "ECHO: \"f4: \", y = 24",
+  "ECHO: \"f4: \", y = 120",
+  "ECHO: version = [2026, 11]"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "corpus/example-echo",
+ "measure": null,
+ "openscad_geometry": null,
+ "output": "echo",
+ "path": "openscad-examples/examples/Functions/echo.scad",
+ "phase": "S4",
+ "rendered_as": "echo",
+ "source_sha256": "1b603698f6c243adfc3ffc2de8645f0ec256a92e8ee883388451956a89177414",
+ "timed_out": false,
+ "warnings": []
+}

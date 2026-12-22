@@ -1,0 +1,34 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: positional = 6, default_global = 8, named = 10",
+  "ECHO: missing = undef, extra = 2, unknown_name = 8",
+  "ECHO: a = 1, b = undef, fn = 0",
+  "ECHO: a = 5, b = undef, fn = 0",
+  "ECHO: a = 1, b = 7, fn = 0",
+  "ECHO: a = 1, b = undef, fn = 12",
+  "ECHO: count5 = 5"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/04-functions-modules-arguments",
+ "measure": null,
+ "openscad_geometry": null,
+ "output": "echo",
+ "path": "spec/scad/fixtures/04-functions-modules-arguments.scad",
+ "phase": "S1",
+ "rendered_as": "echo",
+ "source_sha256": "e551cd4f5ab0982599358c15e779e466399e0246dabd08f6229e310301869a95",
+ "timed_out": false,
+ "warnings": [
+  "WARNING: undefined operation (undefined * number) in file 04-functions-modules-arguments.scad, line 8",
+  "WARNING: Too many unnamed arguments supplied in file 04-functions-modules-arguments.scad, line 10",
+  "WARNING: variable \"q\" not specified as parameter in file 04-functions-modules-arguments.scad, line 10",
+  "WARNING: Ignoring unknown variable \"a\" in file 04-functions-modules-arguments.scad, line 11",
+  "WARNING: undefined operation (undefined + number) in file 04-functions-modules-arguments.scad, line 11",
+  "WARNING: Ignoring unknown variable \"a\" in file 04-functions-modules-arguments.scad, line 11",
+  "WARNING: undefined operation (undefined + number) in file 04-functions-modules-arguments.scad, line 11",
+  "WARNING: Ignoring unknown variable \"a\" in file 04-functions-modules-arguments.scad, line 11",
+  "WARNING: undefined operation (undefined + number) in file 04-functions-modules-arguments.scad, line 11"
+ ]
+}

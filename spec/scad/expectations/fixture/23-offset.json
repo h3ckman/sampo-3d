@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/23-offset",
+ "measure": {
+  "bounds": {
+   "max": [
+    111.5,
+    12.0,
+    1.0
+   ],
+   "min": [
+    -2.0,
+    -2.0,
+    0.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 6,
+  "surface": 1585.2141039119,
+  "triangles": 228,
+  "vertices": 126,
+  "volume": 656.6966784602408,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    111.5,
+    12.0,
+    1.0
+   ],
+   "min": [
+    -2.0,
+    -2.0,
+    0.0
+   ],
+   "size": [
+    113.5,
+    14.0,
+    1.0
+   ]
+  },
+  "convex": false,
+  "dimensions": 3,
+  "facets": 228,
+  "triangular": true
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/23-offset.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "2b6e9f772159e02ecaea10bee1e334d8249db16bd957d98998f043a89ab387d3",
+ "timed_out": false,
+ "warnings": []
+}

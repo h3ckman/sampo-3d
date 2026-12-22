@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MPL-2.0
+#
+# The SCAD oracle's measuring tool (docs/scad/oracle.md): reads the STL or 3MF OpenSCAD wrote,
+# welds it, and prints its volume, surface, bounds and pieces as JSON. A CI tool, never shipped.
+[package]
+name = "sampo3d-scad-oracle"
+description = "Measures a mesh file for the SCAD oracle: volume, surface area, bounds and pieces, as JSON"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "scad-measure"
+path = "src/main.rs"
+
+[dependencies]
+sampo3d-formats.workspace = true
+sampo3d-mesh.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+# Meshes of known volume for the tests, written as STL.
+sampo3d-geometry.workspace = true
+# The committed expectations' check hashes the files they're for.
+sha2.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,10 @@
+{
+ "about": "What OpenSCAD did with each SCAD probe, fixture and corpus file, from one oracle run (docs/scad/oracle.md). Volume in mm³ and surface in mm², from scad-measure on the binary STL after welding; bounds in mm; console lines in OpenSCAD's order.",
+ "openscad": {
+  "backend": "Manifold",
+  "binary": "OpenSCAD-2026.11-RC1-x86_64.AppImage",
+  "sha256": "da0af79fc39b76f6e754c91b9a361d2b91658ea5af4d938e23e060368ec929e3",
+  "version": "OpenSCAD version 2026.11-RC1"
+ },
+ "runner_libc": "glibc 2.43"
+}

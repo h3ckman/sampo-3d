@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/09-for-several-variables",
+ "measure": {
+  "bounds": {
+   "max": [
+    65.773506,
+    25.0,
+    6.0
+   ],
+   "min": [
+    0.0,
+    -5.0,
+    -5.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 7,
+  "surface": 1299.6153743359991,
+  "triangles": 92,
+  "vertices": 60,
+  "volume": 1466.0257339477537,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    65.77350269189625,
+    25.0,
+    6.0
+   ],
+   "min": [
+    0.0,
+    -5.0,
+    -5.0
+   ],
+   "size": [
+    65.77350269189625,
+    30.0,
+    11.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 92,
+  "simple": true,
+  "vertices": 60
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/09-for-several-variables.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "4408d067bbd3f99e3fff3f8b88e843e5dc726268f59468a04071b177df7446d3",
+ "timed_out": false,
+ "warnings": []
+}

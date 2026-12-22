@@ -1,0 +1,62 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: children = 5",
+  "ECHO: \"an echo is a child\""
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/11-children",
+ "measure": {
+  "bounds": {
+   "max": [
+    51.0,
+    74.0,
+    7.0
+   ],
+   "min": [
+    -1.6647733,
+    -2.8531694,
+    -2.8531694
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 8,
+  "surface": 750.342331059972,
+  "triangles": 262,
+  "vertices": 147,
+  "volume": 534.3402531166751,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    51.0,
+    74.0,
+    7.0
+   ],
+   "min": [
+    -1.6647733929698203,
+    -2.8531695488854605,
+    -2.8531695488854605
+   ],
+   "size": [
+    52.66477339296982,
+    76.85316954888546,
+    9.853169548885461
+   ]
+  },
+  "dimensions": 3,
+  "facets": 262,
+  "simple": true,
+  "vertices": 147
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/11-children.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "52e49c3dea1833a25aaa693dcf075e08c76022d28c3d05425adadd53faef63a5",
+ "timed_out": false,
+ "warnings": []
+}

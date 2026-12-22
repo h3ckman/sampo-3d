@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/26-sphere",
+ "measure": {
+  "bounds": {
+   "max": [
+    235.0,
+    49.890438,
+    19.890438
+   ],
+   "min": [
+    -3.535534,
+    -9.945219,
+    -19.890438
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 13,
+  "surface": 15343.168021649833,
+  "triangles": 2382,
+  "vertices": 1217,
+  "volume": 61532.21880620424,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    235.0,
+    49.89043790736547,
+    19.890437907365467
+   ],
+   "min": [
+    -3.5355339059327378,
+    -9.945218953682733,
+    -19.890437907365467
+   ],
+   "size": [
+    238.53553390593274,
+    59.8356568610482,
+    39.78087581473093
+   ]
+  },
+  "dimensions": 3,
+  "facets": 2382,
+  "simple": true,
+  "vertices": 1217
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/26-sphere.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "2c45fac517b9ace98fb8d37bc5db4715a05ba5bc24c66c7b4547d3157bf532e0",
+ "timed_out": false,
+ "warnings": []
+}

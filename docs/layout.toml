@@ -4,9 +4,10 @@ version = 1
 # A small repo: its kept-current docs sit directly in docs/. decisions.md stays one file (forge#207,
 # Ruling 5); spec.md is the contract other implementations follow.
 loose = ["README.md", "roadmap.md", "decisions.md", "spec.md"]
-# plans/ holds plans; conventions/ holds the rulebooks (forge DOC-13).
+# plans/ holds plans; conventions/ holds the rulebooks (forge DOC-13); scad/ holds the SCAD engine's
+# clean room, its log, the oracle and the geometry it needs (forge D-69).
 areas = []
-folders = ["plans", "conventions"]
+folders = ["plans", "conventions", "scad"]
 
 # Checks named here fail; the rest warn.
 fail = ["loose", "folder", "area", "depth", "name", "dated", "stutter", "docpath", "sibling", "rule",

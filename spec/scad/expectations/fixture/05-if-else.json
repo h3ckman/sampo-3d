@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/05-if-else",
+ "measure": {
+  "bounds": {
+   "max": [
+    11.0,
+    11.0,
+    2.0
+   ],
+   "min": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 3,
+  "surface": 36.0,
+  "triangles": 36,
+  "vertices": 24,
+  "volume": 10.0,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    11.0,
+    11.0,
+    2.0
+   ],
+   "min": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    11.0,
+    11.0,
+    2.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 36,
+  "simple": true,
+  "vertices": 24
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/05-if-else.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "8792e727f82a56a7355d0a32ec461a2325baa2ee0b796f9d2e5972c537a4af7f",
+ "timed_out": false,
+ "warnings": []
+}

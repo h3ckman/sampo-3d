@@ -19,3 +19,4 @@ A map of Sampo3D's docs. The plan for every Forge repo and the decisions (D-nn) 
 | Folder | Holds |
 |---|---|
 | `plans/` | Plans in progress; finished ones move to `plans/done/` |
+| `scad/` | The SCAD engine's [clean room](scad/clean-room.md) and its [log](scad/clean-room-log.md), the [oracle, corpus and numbers probe](scad/oracle.md), and the [geometry it needs](scad/geometry-additions.md) (forge D-69) |

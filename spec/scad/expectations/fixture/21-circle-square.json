@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/21-circle-square",
+ "measure": {
+  "bounds": {
+   "max": [
+    30.5,
+    19.0,
+    1.0
+   ],
+   "min": [
+    -5.0,
+    -5.0,
+    0.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 5,
+  "surface": 450.31938817317257,
+  "triangles": 120,
+  "vertices": 70,
+  "volume": 176.0830047825893,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    30.5,
+    19.0,
+    1.0
+   ],
+   "min": [
+    -5.0,
+    -5.0,
+    0.0
+   ],
+   "size": [
+    35.5,
+    24.0,
+    1.0
+   ]
+  },
+  "convex": false,
+  "dimensions": 3,
+  "facets": 120,
+  "triangular": true
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/21-circle-square.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "08e92ca7f2132f7820becb52149fba516494f6b5d9e28ba4bb9376b85bcadcb1",
+ "timed_out": false,
+ "warnings": []
+}

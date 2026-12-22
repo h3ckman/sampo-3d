@@ -1,0 +1,61 @@
+{
+ "defines": [
+  "text=\"https://example.org/forge-s0\""
+ ],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "corpus/scadqr-version-2",
+ "measure": {
+  "bounds": {
+   "max": [
+    100.0004,
+    100.0004,
+    5.0
+   ],
+   "min": [
+    -0.00040000677,
+    -0.00040000677,
+    0.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 15,
+  "surface": 22665.283108473566,
+  "triangles": 1392,
+  "vertices": 696,
+  "volume": 25763.29875171364,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    100.00040000677109,
+    100.00040000677109,
+    5.0
+   ],
+   "min": [
+    -0.0004000067710876465,
+    -0.0004000067710876465,
+    0.0
+   ],
+   "size": [
+    100.00080001354218,
+    100.00080001354218,
+    5.0
+   ]
+  },
+  "convex": false,
+  "dimensions": 3,
+  "facets": 1392,
+  "triangular": true
+ },
+ "output": "geometry",
+ "path": "scadqr/demo.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "ad6c96da0c72151f4ac4f7829d35fde315189d4128b89d253c82971999afd777",
+ "timed_out": false,
+ "warnings": []
+}

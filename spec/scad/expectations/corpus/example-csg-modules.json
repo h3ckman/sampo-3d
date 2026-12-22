@@ -1,0 +1,61 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: version = [2026, 11]"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "corpus/example-csg-modules",
+ "measure": {
+  "bounds": {
+   "max": [
+    32.5,
+    7.5,
+    7.5
+   ],
+   "min": [
+    -27.495241,
+    -7.5,
+    -42.5
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 15,
+  "surface": 3254.1884914344446,
+  "triangles": 14236,
+  "vertices": 7138,
+  "volume": 3346.9045834889985,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    32.5,
+    7.5,
+    7.5
+   ],
+   "min": [
+    -27.495241107909287,
+    -7.5,
+    -42.5
+   ],
+   "size": [
+    59.99524110790929,
+    15.0,
+    50.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 14236,
+  "simple": true,
+  "vertices": 7138
+ },
+ "output": "geometry",
+ "path": "openscad-examples/examples/Basics/CSG-modules.scad",
+ "phase": "S4",
+ "rendered_as": "geometry",
+ "source_sha256": "4356b7495104ddde40203f5dd5c92465fb50e0228b49bbf9f77ac04ba3c8e0b0",
+ "timed_out": false,
+ "warnings": []
+}

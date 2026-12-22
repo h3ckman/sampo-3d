@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/29-linear-extrude",
+ "measure": {
+  "bounds": {
+   "max": [
+    62.0,
+    5.8064957,
+    20.0
+   ],
+   "min": [
+    0.0,
+    -4.0,
+    -5.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 7,
+  "surface": 1768.7031379579462,
+  "triangles": 706,
+  "vertices": 367,
+  "volume": 1668.4723583206678,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    62.0,
+    5.80649555686477,
+    20.0
+   ],
+   "min": [
+    0.0,
+    -4.0,
+    -5.0
+   ],
+   "size": [
+    62.0,
+    9.806495556864771,
+    25.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 706,
+  "simple": true,
+  "vertices": 367
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/29-linear-extrude.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "3314ec65ed9646b211fba1daf31055e6d57189f422b4feb98db42ed4b3219c11",
+ "timed_out": false,
+ "warnings": []
+}

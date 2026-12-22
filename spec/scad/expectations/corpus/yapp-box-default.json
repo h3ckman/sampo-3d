@@ -1,0 +1,120 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: \"YAPP==========================================\"",
+  "ECHO: \"YAPP:PCB(s):\"",
+  "ECHO: \"YAPP:   pcbLength(\"Main\") = 150\"",
+  "ECHO: \"YAPP:   pcbWidth(\"Main\") = 100\"",
+  "ECHO: \"YAPP:   pcbThickness(\"Main\") = 1.6\"",
+  "ECHO: \"YAPP:   standoffHeight(\"Main\") = 1\"",
+  "ECHO: \"YAPP:   standoffPinDiameter(\"Main\") = 2.4\"",
+  "ECHO: \"YAPP:   standoffDiameter(\"Main\") = 7\"",
+  "ECHO: \"YAPP:   standoffHoleSlack(\"Main\") = 0.4\"",
+  "ECHO: \"YAPP------------------------------------------\"",
+  "ECHO: \"YAPP==========================================\"",
+  "ECHO: \"YAPP:\", paddingFront = 2",
+  "ECHO: \"YAPP:\", paddingBack = 2",
+  "ECHO: \"YAPP:\", paddingRight = 2",
+  "ECHO: \"YAPP:\", paddingLeft = 2",
+  "ECHO: \"YAPP==========================================\"",
+  "ECHO: \"YAPP:\", buttonWall = 2",
+  "ECHO: \"YAPP:\", buttonPlateThickness = 2.5",
+  "ECHO: \"YAPP:\", buttonSlack = 0.25",
+  "ECHO: \"YAPP==========================================\"",
+  "ECHO: \"YAPP:\", baseWallHeight = 25",
+  "ECHO: \"YAPP:\", lidWallHeight = 23",
+  "ECHO: \"YAPP:\", wallThickness = 2",
+  "ECHO: \"YAPP:\", basePlaneThickness = 1.5",
+  "ECHO: \"YAPP:\", lidPlaneThickness = 1.5",
+  "ECHO: \"YAPP:\", ridgeHeight = 5",
+  "ECHO: \"YAPP:\", ridgeSlack = 0.3",
+  "ECHO: \"YAPP:\", ridgeGap = 0.5",
+  "ECHO: \"YAPP:\", roundRadius = 3",
+  "ECHO: \"YAPP:\", boxType = 0",
+  "ECHO: \"YAPP==========================================\"",
+  "ECHO: \"YAPP:\", shellLength = 158",
+  "ECHO: \"YAPP:\", shellInsideLength = 154",
+  "ECHO: \"YAPP:\", shellWidth = 108",
+  "ECHO: \"YAPP:\", shellInsideWidth = 104",
+  "ECHO: \"YAPP:\", shellHeight = 51",
+  "ECHO: \"YAPP:\", shellInsideHeight = 48",
+  "ECHO: \"YAPP==========================================\"",
+  "ECHO: \"YAPP:\", shiftLid = 10",
+  "ECHO: \"YAPP:\", onLidGap = 0",
+  "ECHO: \"YAPP==========================================\"",
+  "ECHO: \"YAPP: Version:v3.3.8 (2025-10-24)\"",
+  "ECHO: \"YAPP:   copyright by Willem Aandewiel\"",
+  "ECHO: \"YAPP==========================================\"",
+  "ECHO: \"YAPP:  Predefined Shapes:\"",
+  "ECHO: \"YAPP:    shapeIsoTriangle\"",
+  "ECHO: \"YAPP:    shapeIsoTriangle2\"",
+  "ECHO: \"YAPP:    shapeHexagon\"",
+  "ECHO: \"YAPP:    shape6ptStar\"",
+  "ECHO: \"YAPP:    shapeTriangle\"",
+  "ECHO: \"YAPP:    shapeTriangle2\"",
+  "ECHO: \"YAPP:    shapeArrow\"",
+  "ECHO: \"YAPP:  Predefined Masks:\"",
+  "ECHO: \"YAPP:    maskHoneycomb\"",
+  "ECHO: \"YAPP:    maskHexCircles\"",
+  "ECHO: \"YAPP:    maskCircles\"",
+  "ECHO: \"YAPP:    maskSquares\"",
+  "ECHO: \"YAPP:    maskBars\"",
+  "ECHO: \"YAPP:    maskOffsetBars\"",
+  "ECHO: \"YAPP==========================================\""
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "corpus/yapp-box-default",
+ "measure": {
+  "bounds": {
+   "max": [
+    157.98555,
+    235.98555,
+    29.0
+   ],
+   "min": [
+    0.01444582,
+    0.01444582,
+    0.01444582
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 2,
+  "surface": 122625.05683780092,
+  "triangles": 2872,
+  "vertices": 1440,
+  "volume": 97765.33243861409,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    157.9855541800166,
+    235.9855541800166,
+    29.0
+   ],
+   "min": [
+    0.01444581998340766,
+    0.01444581998340766,
+    0.01444581998340766
+   ],
+   "size": [
+    157.9711083600332,
+    235.9711083600332,
+    28.985554180016592
+   ]
+  },
+  "dimensions": 3,
+  "facets": 2872,
+  "simple": true,
+  "vertices": 1440
+ },
+ "output": "geometry",
+ "path": "yapp-box/YAPP_Template_v3.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "36543cf5baa6cc003463cc0cada32b6e815853b66ff3bf653238941eb2e2aff6",
+ "timed_out": false,
+ "warnings": []
+}

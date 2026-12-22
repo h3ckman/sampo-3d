@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/31-hull",
+ "measure": {
+  "bounds": {
+   "max": [
+    74.0,
+    9.92388,
+    8.92388
+   ],
+   "min": [
+    -1.0,
+    -3.0,
+    -1.9318516
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 3,
+  "surface": 731.4419322351825,
+  "triangles": 250,
+  "vertices": 131,
+  "volume": 635.8153927943434,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    74.0,
+    9.923879532511286,
+    8.923879532511286
+   ],
+   "min": [
+    -1.0,
+    -3.0,
+    -1.9318516525781366
+   ],
+   "size": [
+    75.0,
+    12.923879532511286,
+    10.855731185089423
+   ]
+  },
+  "dimensions": 3,
+  "facets": 250,
+  "simple": true,
+  "vertices": 131
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/31-hull.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "6d832167095582a7a2263d7d24a341ae941353a8fcb8e6af1469a901d2a000c7",
+ "timed_out": false,
+ "warnings": []
+}

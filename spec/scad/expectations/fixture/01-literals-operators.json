@@ -1,0 +1,27 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: int = 42, neg = -7, frac = 0.5, exp_lit = 1000, small_lit = 0.0025",
+  "ECHO: str_lit = \"a \"quoted\" word\tand a tab\", bool_t = true, bool_f = false, nothing = undef",
+  "ECHO: add = 3, sub = -3, mul = 42, div = 3.5, mod = 1, neg_mod = -1",
+  "ECHO: pow_op = 1024, pow_frac = 3, right_assoc = 512, neg_pow = -4",
+  "ECHO: precedence = 5, parens = 9",
+  "ECHO: lt = true, le = true, gt = false, ge = false, eq = true, ne = true",
+  "ECHO: and_op = false, or_op = true, not_op = false, short = false",
+  "ECHO: ternary = \"yes\", nested = \"b\"",
+  "ECHO: div_zero = inf, neg_div_zero = -inf, zero_zero = nan",
+  "ECHO: str_cmp = true, vec_eq = true, mixed_eq = false"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/01-literals-operators",
+ "measure": null,
+ "openscad_geometry": null,
+ "output": "echo",
+ "path": "spec/scad/fixtures/01-literals-operators.scad",
+ "phase": "S1",
+ "rendered_as": "echo",
+ "source_sha256": "4ba96d2fbd6f5f5c7a3347857e54ff2009c04fc9d95ea5c7bfaee43f82ed6f5e",
+ "timed_out": false,
+ "warnings": []
+}

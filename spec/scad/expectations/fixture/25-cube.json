@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/25-cube",
+ "measure": {
+  "bounds": {
+   "max": [
+    22.0,
+    5.0,
+    5.0
+   ],
+   "min": [
+    0.0,
+    -2.0,
+    -2.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 3,
+  "surface": 298.0,
+  "triangles": 36,
+  "vertices": 24,
+  "volume": 212.99999999999997,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    22.0,
+    5.0,
+    5.0
+   ],
+   "min": [
+    0.0,
+    -2.0,
+    -2.0
+   ],
+   "size": [
+    22.0,
+    7.0,
+    7.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 36,
+  "simple": true,
+  "vertices": 24
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/25-cube.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "a60f4976b8586e2c89be000a6aeba9d6164aa282c1b68aa300902e1190be4e67",
+ "timed_out": false,
+ "warnings": []
+}

@@ -1,0 +1,61 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: preview = false"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/44-preview",
+ "measure": {
+  "bounds": {
+   "max": [
+    5.0,
+    5.0,
+    5.0
+   ],
+   "min": [
+    -5.0,
+    -5.0,
+    0.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 1,
+  "surface": 313.3526570949536,
+  "triangles": 156,
+  "vertices": 80,
+  "volume": 391.08616359792666,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    5.0,
+    5.0,
+    5.0
+   ],
+   "min": [
+    -5.0,
+    -5.0,
+    0.0
+   ],
+   "size": [
+    10.0,
+    10.0,
+    5.0
+   ]
+  },
+  "convex": true,
+  "dimensions": 3,
+  "facets": 42,
+  "triangular": false
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/44-preview.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "462417834a35d0858538039586fa85ada59c45ff17c5a852f4e862e665f1eafa",
+ "timed_out": false,
+ "warnings": []
+}

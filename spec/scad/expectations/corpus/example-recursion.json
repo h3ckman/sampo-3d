@@ -1,0 +1,36 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: version = [2026, 11]"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "corpus/example-recursion",
+ "measure": null,
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    24.749250002205372,
+    9.697200000286102
+   ],
+   "min": [
+    -24.58694999665022,
+    -0.1356000006198883
+   ],
+   "size": [
+    49.33619999885559,
+    9.83280000090599
+   ]
+  },
+  "contours": 10,
+  "convex": false,
+  "dimensions": 2
+ },
+ "output": "2d",
+ "path": "openscad-examples/examples/Functions/recursion.scad",
+ "phase": "S4",
+ "rendered_as": "2d",
+ "source_sha256": "65c579c9057d31d4f12ca09a8353ab3c8aaeb9f781519b1a40b6bed9ba94b8b2",
+ "timed_out": false,
+ "warnings": []
+}

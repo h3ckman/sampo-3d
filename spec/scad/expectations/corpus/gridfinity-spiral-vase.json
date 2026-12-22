@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "corpus/gridfinity-spiral-vase",
+ "measure": {
+  "bounds": {
+   "max": [
+    20.75,
+    20.75,
+    5.8
+   ],
+   "min": [
+    -20.75,
+    -20.75,
+    0.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 1,
+  "surface": 5216.837392379617,
+  "triangles": 3582,
+  "vertices": 1779,
+  "volume": 2596.7478137503035,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    20.75,
+    20.75,
+    5.8
+   ],
+   "min": [
+    -20.75,
+    -20.75,
+    0.0
+   ],
+   "size": [
+    41.5,
+    41.5,
+    5.8
+   ]
+  },
+  "dimensions": 3,
+  "facets": 3582,
+  "simple": true,
+  "vertices": 1779
+ },
+ "output": "geometry",
+ "path": "gridfinity-rebuilt/gridfinity-spiral-vase.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "b693a9b3184cf5f0dc6f5b97e942b4efc162f5d49de73659e4bf1d3ff3232cec",
+ "timed_out": false,
+ "warnings": []
+}

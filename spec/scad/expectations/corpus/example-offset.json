@@ -1,0 +1,61 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: version = [2026, 11]"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "corpus/example-offset",
+ "measure": {
+  "bounds": {
+   "max": [
+    35.0,
+    35.0,
+    40.0
+   ],
+   "min": [
+    -35.0,
+    -35.0,
+    0.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 1,
+  "surface": 15131.298542218512,
+  "triangles": 652,
+  "vertices": 328,
+  "volume": 59915.786754272696,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    35.0,
+    35.0,
+    40.0
+   ],
+   "min": [
+    -35.0,
+    -35.0,
+    0.0
+   ],
+   "size": [
+    70.0,
+    70.0,
+    40.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 652,
+  "simple": true,
+  "vertices": 328
+ },
+ "output": "geometry",
+ "path": "openscad-examples/examples/Advanced/offset.scad",
+ "phase": "S4",
+ "rendered_as": "geometry",
+ "source_sha256": "c34c5205c748154d7355d5afe4b2677f4bc2a122c00c44f6d8629988e806c384",
+ "timed_out": false,
+ "warnings": []
+}

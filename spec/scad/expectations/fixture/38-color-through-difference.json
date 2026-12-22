@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/38-color-through-difference",
+ "measure": {
+  "bounds": {
+   "max": [
+    55.0,
+    30.0,
+    10.0
+   ],
+   "min": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 7,
+  "surface": 1450.0,
+  "triangles": 92,
+  "vertices": 60,
+  "volume": 1500.0000000000007,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    55.0,
+    30.0,
+    10.0
+   ],
+   "min": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    55.0,
+    30.0,
+    10.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 92,
+  "simple": true,
+  "vertices": 60
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/38-color-through-difference.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "bed0237458adc4fe880ca0faaf91a9dca8675780d31015d8d8a16bd6ba099baf",
+ "timed_out": false,
+ "warnings": []
+}

@@ -1,0 +1,26 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: start_above_end = [], start_above_end_step = []",
+  "ECHO: wrong_way = [], one = [2]",
+  "ECHO: zero_step = []",
+  "ECHO: nan_step = []"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "probe/ranges-degenerate",
+ "measure": null,
+ "openscad_geometry": null,
+ "output": "echo",
+ "path": "spec/scad/probe/ranges-degenerate.scad",
+ "phase": "S0",
+ "rendered_as": "echo",
+ "source_sha256": "0ee81394bd393b7b6c82d6c7ab3a32a20769f4e9dae5ffea6dcadd55f46ff20e",
+ "timed_out": false,
+ "warnings": [
+  "WARNING: begin is greater than the end, but step is positive in file ranges-degenerate.scad, line 6",
+  "WARNING: begin is greater than the end, but step is positive in file ranges-degenerate.scad, line 6",
+  "WARNING: begin is smaller than the end, but step is negative in file ranges-degenerate.scad, line 7",
+  "WARNING: Bad range parameter in for statement: too many elements (4294967295) in file ranges-degenerate.scad, line 8"
+ ]
+}

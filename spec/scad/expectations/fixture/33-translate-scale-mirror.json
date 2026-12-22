@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/33-translate-scale-mirror",
+ "measure": {
+  "bounds": {
+   "max": [
+    30.0,
+    20.0,
+    5.0
+   ],
+   "min": [
+    -7.0,
+    -1.7320508,
+    0.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 6,
+  "surface": 128.2668123217635,
+  "triangles": 70,
+  "vertices": 47,
+  "volume": 35.928203105926514,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    30.0,
+    20.0,
+    5.0
+   ],
+   "min": [
+    -7.0,
+    -1.7320508075688772,
+    0.0
+   ],
+   "size": [
+    37.0,
+    21.73205080756888,
+    5.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 70,
+  "simple": true,
+  "vertices": 47
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/33-translate-scale-mirror.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "159547fbaf70ea6557487c808e3aec3b0ea6d22cea010dd3a6ea46a03926bf75",
+ "timed_out": false,
+ "warnings": []
+}

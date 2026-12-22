@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/24-text-liberation-sans",
+ "measure": {
+  "bounds": {
+   "max": [
+    54.8904,
+    9.6972,
+    1.0
+   ],
+   "min": [
+    -23.94216,
+    -80.1356,
+    0.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 25,
+  "surface": 1819.1796930114274,
+  "triangles": 4972,
+  "vertices": 2506,
+  "volume": 466.39606916823203,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    54.89039999991655,
+    9.697200000286102,
+    1.0
+   ],
+   "min": [
+    -23.94216000288725,
+    -80.13560000061989,
+    0.0
+   ],
+   "size": [
+    78.8325600028038,
+    89.83280000090599,
+    1.0
+   ]
+  },
+  "convex": false,
+  "dimensions": 3,
+  "facets": 4972,
+  "triangular": true
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/24-text-liberation-sans.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "63edaab7e004de85a62e3a6b58f5299ea1c6f5fb1618d8b9e0b5b35a69ba97e4",
+ "timed_out": false,
+ "warnings": []
+}

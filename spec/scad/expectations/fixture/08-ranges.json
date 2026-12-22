@@ -1,0 +1,27 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: range = [0 : 2 : 10], listed = [0, 2, 4, 6, 8, 10], len_of_range = undef",
+  "ECHO: down = [5, 4, 3, 2, 1, 0], down_wrong_way = []",
+  "ECHO: swapped = [], swapped_step = []",
+  "ECHO: fractional = [0, 0.25, 0.5, 0.75, 1], single = [3]",
+  "ECHO: index_range = 2"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/08-ranges",
+ "measure": null,
+ "openscad_geometry": null,
+ "output": "echo",
+ "path": "spec/scad/fixtures/08-ranges.scad",
+ "phase": "S1",
+ "rendered_as": "echo",
+ "source_sha256": "220d0f60c14e2581f882c8e47ffade28112e6564212650cb448618d2124c74a3",
+ "timed_out": false,
+ "warnings": [
+  "WARNING: len() parameter could not be converted: argument 0: expected string, found range ([0 : 2 : 10]) in file 08-ranges.scad, line 8",
+  "WARNING: begin is smaller than the end, but step is negative in file 08-ranges.scad, line 9",
+  "WARNING: begin is greater than the end, but step is positive in file 08-ranges.scad, line 10",
+  "WARNING: begin is greater than the end, but step is positive in file 08-ranges.scad, line 10"
+ ]
+}

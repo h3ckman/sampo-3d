@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/37-booleans",
+ "measure": {
+  "bounds": {
+   "max": [
+    110.0,
+    35.0,
+    15.0
+   ],
+   "min": [
+    0.0,
+    -5.0,
+    -5.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 6,
+  "surface": 2820.6381166626265,
+  "triangles": 496,
+  "vertices": 258,
+  "volume": 3958.0427723399603,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    110.0,
+    35.0,
+    15.0
+   ],
+   "min": [
+    0.0,
+    -5.0,
+    -5.0
+   ],
+   "size": [
+    110.0,
+    40.0,
+    20.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 496,
+  "simple": true,
+  "vertices": 258
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/37-booleans.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "478a323c0c8ccea8a865d758806bdf5649f188c5b71ed25aedbfcc2779000fd4",
+ "timed_out": false,
+ "warnings": []
+}

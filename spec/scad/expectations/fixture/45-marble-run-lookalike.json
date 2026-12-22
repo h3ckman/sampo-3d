@@ -1,0 +1,63 @@
+{
+ "defines": [],
+ "echo": [
+  "ECHO: block = 60, channel_drop = 0.3, stack_height = 108",
+  "ECHO: run_length = 163.155, points = 6, tan_slope = 0.3",
+  "ECHO: widest = 60, narrowest = 8, level = 1"
+ ],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/45-marble-run-lookalike",
+ "measure": {
+  "bounds": {
+   "max": [
+    31.5,
+    30.0,
+    118.0
+   ],
+   "min": [
+    -30.0,
+    -30.0,
+    -8.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 15,
+  "surface": 50326.70124083979,
+  "triangles": 6858,
+  "vertices": 3459,
+  "volume": 374424.9694287056,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    31.5,
+    30.0,
+    118.0
+   ],
+   "min": [
+    -30.0,
+    -30.0,
+    -8.0
+   ],
+   "size": [
+    61.5,
+    60.0,
+    126.0
+   ]
+  },
+  "dimensions": 3,
+  "facets": 6858,
+  "simple": true,
+  "vertices": 3459
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/45-marble-run-lookalike.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "a3961ab4951bf91fc539c8058a2b845b46c7953bf4901542751b7ae9943dc480",
+ "timed_out": false,
+ "warnings": []
+}

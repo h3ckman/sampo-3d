@@ -1,0 +1,59 @@
+{
+ "defines": [],
+ "echo": [],
+ "errors": [],
+ "exit_code": 0,
+ "id": "fixture/40b-modifier-root",
+ "measure": {
+  "bounds": {
+   "max": [
+    3.0,
+    3.0,
+    3.0
+   ],
+   "min": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "format": "stl",
+  "parts": 1,
+  "pieces": 1,
+  "surface": 54.0,
+  "triangles": 12,
+  "vertices": 8,
+  "volume": 27.0,
+  "watertight": true
+ },
+ "openscad_geometry": {
+  "bounding_box": {
+   "max": [
+    3.0,
+    3.0,
+    3.0
+   ],
+   "min": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    3.0,
+    3.0,
+    3.0
+   ]
+  },
+  "convex": true,
+  "dimensions": 3,
+  "facets": 6,
+  "triangular": false
+ },
+ "output": "geometry",
+ "path": "spec/scad/fixtures/40b-modifier-root.scad",
+ "phase": "S1",
+ "rendered_as": "geometry",
+ "source_sha256": "42483db1bff62bc07b63585705a2ce85110dc18173709557ca3116004ce74bb8",
+ "timed_out": false,
+ "warnings": []
+}
