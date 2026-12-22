@@ -1,6 +1,6 @@
 # Suggestions beside the SCAD S1 plan ([h3ckman/sampo-3d#44](https://github.com/h3ckman/sampo-3d/issues/44); effort [#38](https://github.com/h3ckman/sampo-3d/issues/38))
 
-**Status:** decided (2026-12-19) · **Updated:** 2026-12-19
+**Status:** decided (2026-12-19) · **Updated:** 2026-12-21
 
 Proposals from the architect who wrote [`scad-s1.md`](scad-s1.md). Each item's first line gives its outcome:
 - **Alex** decided scope, direction, license matters, the umbrella plan and the rulebook (2026-12-19);
@@ -99,7 +99,7 @@ Accepted rule texts go into [`../conventions/rust.md`](../conventions/rust.md) a
 ### 2.1 `cargo-deny` for licenses and duplicates
 **Accepted (Alex, 2026-12-19).** In P0.2:
 - a `rust/deny.toml`, whose allow-list comes from reading forge D-23 itself;
-- `cargo deny check licenses bans` in `rust.yml`.
+- `cargo deny check licenses bans` in `ci.yml`'s `rust` job.
 
 cargo-deny is MIT or Apache-2.0.
 

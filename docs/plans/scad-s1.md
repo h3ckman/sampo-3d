@@ -1,6 +1,6 @@
 # Plan: SCAD S1, our own OpenSCAD-language engine ([h3ckman/sampo-3d#44](https://github.com/h3ckman/sampo-3d/issues/44); effort [#38](https://github.com/h3ckman/sampo-3d/issues/38))
 
-**Status:** approved (Alex, 2026-12-19); revised for landing on `main` (Manager · AI models, 2026-12-21) · **Updated:** 2026-12-21
+**Status:** approved (Alex, 2026-12-19) · **Updated:** 2026-12-21
 
 **Goal:** S1 of forge `docs/plans/scad-engine.md` (forge D-69): three crates, `sampo3d-scad-syntax`, `sampo3d-csg` and `sampo3d-scad`, plus the geometry additions and a test CLI. They read any `.scad` file, evaluate it, and build it on the geometry core within §4's tolerances of OpenSCAD 2026.11. They're built on the spike's design, reworked to the Rust rulebook, and checked against it the whole way (Alex, 2026-12-19: "Plan A, our own, building on the spike but constantly checking conventions, improving rust rules").
 
@@ -17,9 +17,10 @@
 - **The rulebook:** Step 0 adopts the accepted rule texts of [`scad-s1-suggestions.md`](scad-s1-suggestions.md) §1 in [`../conventions/rust.md`](../conventions/rust.md).
 
 **Where it lands:**
-- S0 (PR #41) merges into `main` first; it carries `main` as of 2026-12-21. This plan merges into `main` through its own PR (#43).
-- **Each Step 0 piece and each S1 piece is its own PR into `main`,** cut from `main` (Manager · AI models, 2026-12-21). There's no `feat/scad-s1` integration branch.
-- Each PR merges into `main` on Alex's yes, after the manager's review.
+- S0 (PR #41) merges into `main` first; it carries `main` as of 2026-12-21.
+- `feat/scad-s1` is then cut from `main`, with this plan committed there.
+- Step 0's pieces and every S1 piece target `feat/scad-s1`.
+- S1 reaches `main` through one PR, which Alex reviews.
 
 ## 1. The question and its constraints
 **The question:** how to turn the spike (about 5,300 lines, our own clean-room code) into S1's crates, so that they are born under the rulebook and stay under it, and in what order, in pieces one engineer each can build.
@@ -82,7 +83,7 @@
 - spans on arguments and list elements.
 
 ## 3. Step 0: conventions first
-Nothing in S1's crates lands until Step 0 has merged into `main`. The crates are then born under the gates.
+Nothing in S1's crates lands until Step 0 has merged into `feat/scad-s1`. The crates are then born under the gates.
 
 Step 0 doesn't wait on the family's toolchain bump: it landed as Rust 1.100.1 in #50 (2026-12-20), so P0.2's lints are written once, against Clippy 1.100.
 
@@ -90,7 +91,7 @@ Step 0 doesn't wait on the family's toolchain bump: it landed as Rust 1.100.1 in
 |---|---|---|---|
 | P0.0 | **S0, brought up to `main` (merged, not rebased) with the rename, merged through #41.** `viewportkit-scad-oracle` becomes `sampo3d-scad-oracle`, and the oracle becomes the `scad-oracle` job in `ci.yml`. Adds the spike author's attestation and source rows to the clean-room log, copied from `spike/scad-own` (`2764b72`) | S0's files, `docs/scad/clean-room-log.md`, `.github/workflows/ci.yml` | #41 merged; the expectations check passes; the spike's rows logged, or the spike's code isn't reused |
 | P0.1 | **The rulebook update:** the accepted texts of the suggestions file's §1 (RUST-3 to `#[expect]`, the references reordered, RUST-4, 5, 6, 8 and 9 reworded, new rules 12–17, `unreachable_pub`) | `docs/conventions/rust.md`, `../CONVENTIONS.md`'s table if a prefix changes | The docs check passes |
-| P0.2 | **The machine checks, and converting what they ban:** the workspace lints, `rust/clippy.toml`, `rust/deny.toml`, every existing banned use converted, the `#![expect]` ratchet for #40, and the CI steps below | `rust/Cargo.toml`, `rust/clippy.toml`, `rust/deny.toml`, the converted files, crate roots, `.github/workflows/ci.yml` (its `rust` job) | Clippy, `cargo doc`, `cargo deny` and the greps pass on the PR's branch. The PR body shows each new gate failing on a local scratch change (no push to test CI), and lists every snapshot or vector that moved, with its reason |
+| P0.2 | **The machine checks, and converting what they ban:** the workspace lints, `rust/clippy.toml`, `rust/deny.toml`, every existing banned use converted, the `#![expect]` ratchet for #40, and the CI steps below | `rust/Cargo.toml`, `rust/clippy.toml`, `rust/deny.toml`, the converted files, crate roots, `.github/workflows/ci.yml` (its `rust` job) | Clippy, `cargo doc`, `cargo deny` and the greps pass on `feat/scad-s1`. The PR body shows each new gate failing on a local scratch change (no push to test CI), and lists every snapshot or vector that moved, with its reason |
 | P0.3 | **manifold-rust at `6cf9935`** (from `8eb0202`): exact `sind`/`cosd` for huge angles, and `CancelToken::from_flag`, so a cancel reaches inside one boolean. The pin moved in #50; what's left is `sampo3d-geometry` cancelling through `CancelToken::from_flag` | `sampo3d-geometry` where it cancels | Geometry and generator tests pass; the catalog's vectors pass natively and on WASI; the license is unchanged (Apache-2.0) |
 | P0.4 | **Geometry stops depending on generators, and #40's `error.rs` move:**<br>- `CancelFlag` moves into `sampo3d-geometry`, and `sampo3d-generators` re-exports it, so the generators' public API, the FFI and Swift don't change;<br>- the generators implement the conversion from `GeometryError`;<br>- `GeometryError` moves to `thiserror` | `sampo3d-geometry/{Cargo.toml,src/lib.rs,src/error.rs}`, `sampo3d-generators/src/{lib,context}.rs` | `cargo tree -p sampo3d-geometry` has no `sampo3d-generators`; every test and vector passes; the committed Swift bindings are unchanged |
 
@@ -336,7 +337,7 @@ The S1 surface; names may change in review, the shapes shouldn't.
 - **The CLI** (`sampo3d-scad-oracle`): `scad-run <file>`, and `scad-conformance`.
 
 ## 7. Work breakdown
-Each piece is one engineer and one PR into `main`, cut from `main` after #41 merges (see "Where it lands"). Pieces stay under about 600 changed lines and split before review if they grow. "Lane" marks what can run at once (two sessions build at a time). Every acceptance list includes §4's gates and checklist.
+Each piece is one engineer and one PR into `feat/scad-s1`, cut from `main` after #41 (see "Where it lands"). Pieces stay under about 600 changed lines and split before review if they grow. "Lane" marks what can run at once (two sessions build at a time). Every acceptance list includes §4's gates and checklist.
 
 ### W0: Step 0 (§3)
 P0.0 first. Then P0.1 and P0.2 together (docs, then config and conversions). Then P0.3 and P0.4, which share `sampo3d-geometry` and so run one after the other.
@@ -366,9 +367,9 @@ P0.0 first. Then P0.1 and P0.2 together (docs, then config and conversions). The
 ### W3: CI, fuzzing, exit
 | # | Piece | Files | Acceptance | Lane, after |
 |---|---|---|---|---|
-| S1.13 | **CI:**<br>- the conformance jobs (§8);<br>- the new crates in `WASM_CRATES`;<br>- `cargo hack check --each-feature`;<br>- the corpus fetch, cached | `.github/workflows/ci.yml`, and `apple.yml` for macOS | Green on its PR; the cross-platform transcript diff runs | A, after S1.11 |
+| S1.13 | **CI:**<br>- the conformance jobs (§8);<br>- the new crates in `WASM_CRATES`;<br>- `cargo hack check --each-feature`;<br>- the corpus fetch, cached | `.github/workflows/ci.yml`, and `apple.yml` for macOS | Green on `feat/scad-s1`; the cross-platform transcript diff runs | A, after S1.11 |
 | S1.14 | **Fuzzing the evaluator:**<br>- `scad_eval` under small limits (10^6 steps, depth 200, lists of 10^5);<br>- committed reproducers in `rust/fuzz/regressions/scad_*/`, replayed as tests;<br>- the parser for two minutes on every PR, and each target for ten weekly | `rust/fuzz/**`, the fuzz jobs in `ci.yml` (every PR) and `weekly.yml` | 10 minutes with no crash or hang; every crash found becomes a reproducer plus a fix | B, after S1.6c |
-| S1.15 | **Exit and docs pass:**<br>- §8's exit checks;<br>- a timing table against the oracle;<br>- the generated support matrix;<br>- `docs/scad/*` updated;<br>- a draft VK decision for the SCAD crates | `docs/scad/*`, `docs/decisions.md`, `docs/README.md` | §8's exit list, checked by the verifier on `main` | after everything |
+| S1.15 | **Exit and docs pass:**<br>- §8's exit checks;<br>- a timing table against the oracle;<br>- the generated support matrix;<br>- `docs/scad/*` updated;<br>- a draft VK decision for the SCAD crates | `docs/scad/*`, `docs/decisions.md`, `docs/README.md` | §8's exit list, checked by the verifier on the combined branch | after everything |
 | S1.16 | **Optional: the fork as a black-box second oracle,** for triage only | `.github/workflows/ci.yml` (beside the `scad-oracle` job) | Outputs as an artifact; nobody reads its code; not on the exit path | spare slot; else S2 |
 
 **Waves and order:**
