@@ -1,0 +1,55 @@
+{
+  "device" : {
+    "model" : "iPhone19,2",
+    "os" : "iOS",
+    "osBuild" : "24B156",
+    "osVersion" : "27.2.1",
+    "physicalMemoryBytes" : 12188975104,
+    "runtime" : "device"
+  },
+  "format" : "sampo3d-device-profile",
+  "gpu" : {
+    "metal" : {
+      "families" : [
+        "apple1",
+        "apple2",
+        "apple3",
+        "apple4",
+        "apple5",
+        "apple6",
+        "apple7",
+        "apple8",
+        "apple9",
+        "apple10"
+      ],
+      "hasUnifiedMemory" : true,
+      "maxBufferLength" : 6442450944,
+      "recommendedMaxWorkingSetSize" : 8589950976
+    },
+    "name" : "Apple A20 Pro GPU",
+    "wgpu" : {
+      "adapter" : "Apple A20 Pro GPU",
+      "backend" : "metal",
+      "maxBufferSize" : 4294967295,
+      "maxStorageBufferBindingSize" : 4294967292,
+      "supportsShaderF16" : true
+    }
+  },
+  "increasedMemoryLimit" : true,
+  "launch" : {
+    "availableBytes" : 6439188928,
+    "footprintBytes" : 3262016
+  },
+  "limit" : {
+    "ended" : "killed",
+    "firstWarningFootprintBytes" : 5155820936,
+    "lastFootprintBytes" : 6402726144,
+    "launchEstimateBytes" : 6442450944,
+    "launchEstimateError" : 0.0061999999999999998,
+    "stepBytes" : 67108864,
+    "steps" : 96
+  },
+  "measuredAt" : "2026-12-23T07:21:40Z",
+  "probeVersion" : 1,
+  "version" : 1
+}
