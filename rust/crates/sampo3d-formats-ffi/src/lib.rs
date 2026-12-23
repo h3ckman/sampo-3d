@@ -136,16 +136,20 @@ impl FfiReadMesh {
 
     /// The last `count` normals left, x, y, z each.
     pub fn take_normals(&self, part: u64, count: u64) -> Vec<f32> {
-        self.take(part, |p| p.normals.as_mut().map(|n| tail(n, count).into_flattened()))
-            .flatten()
-            .unwrap_or_default()
+        self.take(part, |p| {
+            p.normals.as_mut().map(|n| tail(n, count).into_flattened())
+        })
+        .flatten()
+        .unwrap_or_default()
     }
 
     /// The last `count` colours left, r, g, b, a each.
     pub fn take_colors(&self, part: u64, count: u64) -> Vec<f32> {
-        self.take(part, |p| p.colors.as_mut().map(|c| tail(c, count).into_flattened()))
-            .flatten()
-            .unwrap_or_default()
+        self.take(part, |p| {
+            p.colors.as_mut().map(|c| tail(c, count).into_flattened())
+        })
+        .flatten()
+        .unwrap_or_default()
     }
 
     /// The last `count` indices left.
