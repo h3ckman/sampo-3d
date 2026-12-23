@@ -153,21 +153,22 @@ fn guarded<T>(body: impl FnOnce() -> Result<T, FieldMeshError>) -> Result<T, Fie
 }
 
 /// The GPU decoders opened so far, one per precision, kept for the next call (opening one
-/// takes tens of milliseconds). An entry holds the error when that GPU couldn't be opened.
+/// takes tens of milliseconds). A failure isn't kept: the next call tries again, since a GPU
+/// can be unavailable for a while (an iOS app in the background has no Metal).
 fn gpu(precision: Precision) -> Result<&'static GpuDecoder, FieldError> {
-    type Opened = Mutex<Vec<(Precision, Result<&'static GpuDecoder, FieldError>)>>;
+    type Opened = Mutex<Vec<(Precision, &'static GpuDecoder)>>;
     static OPENED: OnceLock<Opened> = OnceLock::new();
     let mut opened = OPENED
         .get_or_init(|| Mutex::new(Vec::new()))
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     if let Some((_, gpu)) = opened.iter().find(|(p, _)| *p == precision) {
-        return gpu.clone();
+        return Ok(gpu);
     }
     // Leaked on purpose: one per precision for the life of the app.
-    let gpu = GpuDecoder::new(precision).map(|g| &*Box::leak(Box::new(g)));
-    opened.push((precision, gpu.clone()));
-    gpu
+    let gpu: &'static GpuDecoder = Box::leak(Box::new(GpuDecoder::new(precision)?));
+    opened.push((precision, gpu));
+    Ok(gpu)
 }
 
 fn triplane_in(triplane: FieldTriplane) -> Result<Triplane, FieldError> {
