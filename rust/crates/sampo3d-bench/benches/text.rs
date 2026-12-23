@@ -18,9 +18,9 @@
 //! reported beside the real build, and a replica that drifts from the generator shows.
 //!
 //! And the editor's keystroke since h3ckman/sampo-3d#84: one `preview` call through the registry,
-//! which checks once and draws the pieces without the 3D union, against the pass mark of 100 ms
-//! at the 95th percentile for 20 characters in the default font. Today's keystroke was the check
-//! plus the build, whose own check makes two.
+//! which checks once and draws the pieces without the 3D union, against the pass mark: 150 ms at
+//! the 95th percentile for 20 characters, in Fredoka and Pacifico alike. Today's keystroke was
+//! the check plus the build, whose own check makes two.
 //!
 //! Measured only: no fixes.
 
@@ -37,9 +37,10 @@ use serde_json::{Value, json};
 /// replica places the letters as the generators do (Name Plate's were left uncentered in version
 /// 1), and the plate step is now its outline and that placement.
 const VERSION: u32 = 3;
-/// The pass mark: a keystroke's preview within 100 ms at the 95th percentile, for 20 characters
-/// in the default font (forge's 3D memory plan, question 8).
-const PASS_MARK_SECONDS: f64 = 0.100;
+/// The pass mark (Alex, 2026-12-23; forge's 3D memory plan, question 8): the preview updates
+/// within 300 ms of the last keystroke at the 95th percentile, for 20 characters, in Fredoka and
+/// Pacifico alike. With the app's 150 ms wait, that leaves 150 ms for the check and the preview.
+const PASS_MARK_SECONDS: f64 = 0.150;
 /// The committed input: its first 5, 20 and 40 characters are the strings typed.
 const TEXT: &str = "Ilmarinen forged the Sampo for the north";
 /// The generators' default font (Latin), and a connected script whose letters overlap, the
