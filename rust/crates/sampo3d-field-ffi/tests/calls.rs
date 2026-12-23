@@ -386,7 +386,7 @@ mod c {
 
     #[test]
     fn bad_calls_say_why_and_make_nothing() {
-        let floats = vec![0.0f32; 8];
+        let floats = [0.0f32; 8];
         let mut out = std::ptr::null_mut();
         let grid = VkfGrid {
             samples: VkfSamples {

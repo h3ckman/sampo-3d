@@ -13,9 +13,7 @@
 use std::cell::RefCell;
 use std::ffi::{CString, c_char, c_void};
 
-use sampo3d_field::{
-    Decoder, ElementCount, FieldGridView, Inside, PlaneAxes, SampleType, Samples, TriplaneView,
-};
+use sampo3d_field::{Decoder, FieldGridView, Inside, PlaneAxes, SampleType, Samples, TriplaneView};
 use sampo3d_render::Context;
 
 use crate::{FieldDecoderChoice, FieldMeshError, FieldMeshOptions, FieldMeshResult, Gpu};
@@ -254,7 +252,7 @@ unsafe fn metal<'a>(
             buffer,
             sampo3d_field::ByteOffset(samples.metal_offset),
             kind,
-            ElementCount(samples.count),
+            sampo3d_field::ElementCount(samples.count),
         )
     }?)
 }
