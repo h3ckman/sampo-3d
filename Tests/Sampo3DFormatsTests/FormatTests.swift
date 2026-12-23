@@ -126,6 +126,15 @@ struct FormatTests {
         #expect(close(mesh.bounds!.max - mesh.bounds!.min, SIMD3(100, 100, 100), 0.1))
     }
 
+    @Test("USD honors readsNormals, and refuses a triangle target it can't meet", .enabled(if: canReadUSD))
+    func usdOptions() throws {
+        let plain = try ViewportMesh(contentsOf: fixture("cube.usda"), options: ViewportReadOptions(readsNormals: false))
+        #expect(plain.parts.allSatisfy { $0.normals == nil })
+        #expect(throws: ViewportFormatError.unavailableOnThisPlatform) {
+            try ViewportMesh(contentsOf: fixture("cube.usda"), options: ViewportReadOptions(targetTriangleCount: 6))
+        }
+    }
+
     /// Both 3MF readers (the shared Rust one when linked, and the Swift fallback run directly)
     /// give each part its build item and the item's transform, apply it or leave it beside the
     /// parts as asked, and put an item made of components back together.

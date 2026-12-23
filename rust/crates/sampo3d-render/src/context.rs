@@ -16,6 +16,8 @@ pub enum Error {
     SurfaceLost(String),
     /// Anything else the GPU reported.
     Gpu(String),
+    /// Bigger than the device or the format holds: the message names the size and the limit.
+    TooLarge(String),
 }
 
 impl fmt::Display for Error {
@@ -26,6 +28,7 @@ impl fmt::Display for Error {
             Error::OutOfMemory(m) => write!(f, "out of GPU memory: {m}"),
             Error::SurfaceLost(m) => write!(f, "surface lost: {m}"),
             Error::Gpu(m) => write!(f, "GPU error: {m}"),
+            Error::TooLarge(m) => write!(f, "too large: {m}"),
         }
     }
 }
@@ -67,6 +70,13 @@ impl Context {
     }
 
     pub async fn new() -> Result<Context, Error> {
+        Context::with_limits(|_| {}).await
+    }
+
+    /// A context whose device takes the limits below, adjusted by `adjust` (tests lower them).
+    pub(crate) async fn with_limits(
+        adjust: impl FnOnce(&mut wgpu::Limits),
+    ) -> Result<Context, Error> {
         let instance =
             wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
         let adapter = instance
@@ -81,11 +91,12 @@ impl Context {
         let supported = adapter.limits();
         // Modest defaults every target meets, with the adapter's own texture and buffer sizes
         // (big iPad drawables, plates of millions of triangles or moves).
-        let limits = wgpu::Limits {
+        let mut limits = wgpu::Limits {
             max_storage_buffer_binding_size: supported.max_storage_buffer_binding_size,
             max_buffer_size: supported.max_buffer_size,
             ..wgpu::Limits::downlevel_defaults().using_resolution(supported.clone())
         };
+        adjust(&mut limits);
         let (device, queue) = adapter
             .request_device(&wgpu::DeviceDescriptor {
                 label: Some("Sampo3D"),

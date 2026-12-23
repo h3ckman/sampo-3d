@@ -15,6 +15,7 @@ use std::ffi::c_void;
 use std::ffi::{CString, c_char};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
+use crate::layers::PreparedMesh;
 use crate::{BedStyle, Context, Error, FrameInput, HandleShape, Pick, Scene, Target};
 
 pub mod gcode;
@@ -27,6 +28,9 @@ pub const VKR_ERR_OUT_OF_MEMORY: i32 = 3;
 pub const VKR_ERR_SURFACE_LOST: i32 = 4;
 pub const VKR_ERR_GPU: i32 = 5;
 pub const VKR_ERR_INTERNAL: i32 = 6;
+/// Bigger than the GPU or the format holds, such as a mesh over the device's largest buffer;
+/// the message names the size and the limit.
+pub const VKR_ERR_TOO_LARGE: i32 = 7;
 
 /// Mesh object flags.
 pub const VKR_FLAG_SELECTED: u32 = 1;
@@ -62,6 +66,7 @@ fn code(error: Error) -> i32 {
         Error::OutOfMemory(_) => VKR_ERR_OUT_OF_MEMORY,
         Error::SurfaceLost(_) => VKR_ERR_SURFACE_LOST,
         Error::Gpu(_) => VKR_ERR_GPU,
+        Error::TooLarge(_) => VKR_ERR_TOO_LARGE,
     };
     fail(code, error.to_string())
 }
@@ -168,12 +173,11 @@ pub unsafe extern "C" fn vkr_scene_remove_layer(scene: *mut Scene, layer: u32) {
     }
 }
 
-/// Adds a mesh to the scene's mesh layer and returns its object id. `positions` (and
-/// `normals`, or null for flat shading) hold `vertex_count` vertices every `stride` floats
-/// (3, or 4 for `SIMD3<Float>`), copied once into GPU memory.
+/// Adds a mesh to the scene's mesh layer and returns its object id: `vkr_mesh_prepare` and
+/// `vkr_scene_add_prepared_mesh` in one call, on the scene's thread.
 ///
 /// # Safety
-/// The arrays hold what the counts say; `out_id` is valid.
+/// As `vkr_mesh_prepare`; `scene` and `out_id` are valid.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn vkr_scene_add_mesh(
     context: *const Context,
@@ -190,19 +194,131 @@ pub unsafe extern "C" fn vkr_scene_add_mesh(
         let context = unsafe { context.as_ref() }.ok_or_else(|| invalid("no context"))?;
         let scene = unsafe { scene.as_mut() }.ok_or_else(|| invalid("no scene"))?;
         let out_id = unsafe { out_id.as_mut() }.ok_or_else(|| invalid("no out pointer"))?;
-        if positions.is_null() || indices.is_null() || vertex_count == 0 || index_count == 0 {
-            return Err(invalid("a mesh needs positions and indices"));
-        }
-        let floats = vertex_count
-            .checked_mul(stride)
-            .ok_or_else(|| invalid("too many vertices"))?;
-        let positions = unsafe { std::slice::from_raw_parts(positions, floats) };
-        let normals =
-            (!normals.is_null()).then(|| unsafe { std::slice::from_raw_parts(normals, floats) });
-        let indices = unsafe { std::slice::from_raw_parts(indices, index_count) };
-        *out_id = scene
-            .meshes()
-            .add(context, positions, normals, stride, indices)?;
+        // SAFETY: the caller's arrays, as `vkr_mesh_prepare` requires.
+        let mesh = unsafe {
+            prepare(
+                context,
+                positions,
+                normals,
+                vertex_count,
+                stride,
+                indices,
+                index_count,
+            )
+        }?;
+        *out_id = scene.meshes().add_prepared(&mesh);
+        Ok(())
+    })
+}
+
+/// A prepared mesh from the caller's arrays.
+///
+/// # Safety
+/// The arrays hold what the counts say, or are null.
+unsafe fn prepare(
+    context: &Context,
+    positions: *const f32,
+    normals: *const f32,
+    vertex_count: usize,
+    stride: usize,
+    indices: *const u32,
+    index_count: usize,
+) -> Result<PreparedMesh, Error> {
+    if positions.is_null() || indices.is_null() || vertex_count == 0 || index_count == 0 {
+        return Err(invalid("a mesh needs positions and indices"));
+    }
+    let floats = vertex_count
+        .checked_mul(stride)
+        .ok_or_else(|| invalid("too many vertices"))?;
+    // SAFETY: the caller promises `floats` floats at `positions` (and `normals` when not null)
+    // and `index_count` indices at `indices`.
+    let (positions, normals, indices) = unsafe {
+        (
+            std::slice::from_raw_parts(positions, floats),
+            (!normals.is_null()).then(|| std::slice::from_raw_parts(normals, floats)),
+            std::slice::from_raw_parts(indices, index_count),
+        )
+    };
+    PreparedMesh::new(context, positions, normals, stride, indices)
+}
+
+/// Copies a mesh to the GPU without a scene, on any thread: the slow part of adding a mesh
+/// (checking the arrays, packing them, the GPU's copy), so a caller can keep it off the
+/// thread that draws. `positions` (and `normals`, or null for flat shading) hold `vertex_count`
+/// vertices every `stride` floats (3, or 4 for `SIMD3<Float>`), packed straight into GPU
+/// memory. A mesh over the device's largest buffer, or of more indices than 32 bits count,
+/// fails with `VKR_ERR_TOO_LARGE`. Free it with `vkr_mesh_destroy`; objects made from it keep
+/// its buffers.
+///
+/// # Safety
+/// The arrays hold what the counts say; `out` is valid.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn vkr_mesh_prepare(
+    context: *const Context,
+    positions: *const f32,
+    normals: *const f32,
+    vertex_count: usize,
+    stride: usize,
+    indices: *const u32,
+    index_count: usize,
+    out: *mut *mut PreparedMesh,
+) -> i32 {
+    guarded(|| {
+        let context = unsafe { context.as_ref() }.ok_or_else(|| invalid("no context"))?;
+        let out = unsafe { out.as_mut() }.ok_or_else(|| invalid("no out pointer"))?;
+        // SAFETY: the caller's arrays, as this function's contract says.
+        let mesh = unsafe {
+            prepare(
+                context,
+                positions,
+                normals,
+                vertex_count,
+                stride,
+                indices,
+                index_count,
+            )
+        }?;
+        *out = Box::into_raw(Box::new(mesh));
+        Ok(())
+    })
+}
+
+/// Bytes a prepared mesh holds on the GPU.
+///
+/// # Safety
+/// `mesh` came from `vkr_mesh_prepare`, or is null.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn vkr_mesh_gpu_bytes(mesh: *const PreparedMesh) -> u64 {
+    unsafe { mesh.as_ref() }.map_or(0, PreparedMesh::gpu_bytes)
+}
+
+/// Frees a prepared mesh; objects added from it keep its buffers.
+///
+/// # Safety
+/// `mesh` came from `vkr_mesh_prepare` and isn't used again, or is null.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn vkr_mesh_destroy(mesh: *mut PreparedMesh) {
+    if !mesh.is_null() {
+        drop(unsafe { Box::from_raw(mesh) });
+    }
+}
+
+/// Adds a prepared mesh to the scene's mesh layer and returns its object id. Cheap: the
+/// object shares the mesh's GPU buffers, and nothing is copied. The mesh stays the caller's.
+///
+/// # Safety
+/// `scene`, `mesh` and `out_id` are valid.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn vkr_scene_add_prepared_mesh(
+    scene: *mut Scene,
+    mesh: *const PreparedMesh,
+    out_id: *mut u32,
+) -> i32 {
+    guarded(|| {
+        let scene = unsafe { scene.as_mut() }.ok_or_else(|| invalid("no scene"))?;
+        let mesh = unsafe { mesh.as_ref() }.ok_or_else(|| invalid("no mesh"))?;
+        let out_id = unsafe { out_id.as_mut() }.ok_or_else(|| invalid("no out pointer"))?;
+        *out_id = scene.meshes().add_prepared(mesh);
         Ok(())
     })
 }
@@ -574,5 +690,102 @@ pub unsafe extern "C" fn vkr_target_destroy(target: *mut Target) {
 pub unsafe extern "C" fn vkr_frame_init(frame: *mut FrameInput) {
     if let Some(frame) = unsafe { frame.as_mut() } {
         *frame = FrameInput::default();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::ffi::CStr;
+
+    use super::*;
+
+    fn last_error() -> String {
+        // SAFETY: `vkr_last_error` returns this thread's message, alive until the next call.
+        unsafe { CStr::from_ptr(vkr_last_error()) }
+            .to_string_lossy()
+            .into_owned()
+    }
+
+    #[test]
+    fn a_mesh_over_the_largest_buffer_fails_with_too_large_not_a_panic() {
+        let Ok(context) = pollster::block_on(Context::with_limits(|l| l.max_buffer_size = 4096))
+        else {
+            return;
+        };
+        // 402 vertices of four floats (SIMD3<Float>), 4824 bytes once packed.
+        let positions: Vec<f32> = (0..402).flat_map(|i| [i as f32, 0.0, 0.0, 0.0]).collect();
+        let indices: Vec<u32> = (0..400).flat_map(|i| [i, i + 1, i + 2]).collect();
+        let mut mesh = std::ptr::null_mut();
+        // SAFETY: the arrays hold 402 vertices of stride 4 and 1200 indices.
+        let code = unsafe {
+            vkr_mesh_prepare(
+                &context,
+                positions.as_ptr(),
+                std::ptr::null(),
+                402,
+                4,
+                indices.as_ptr(),
+                indices.len(),
+                &mut mesh,
+            )
+        };
+        assert_eq!(code, VKR_ERR_TOO_LARGE, "{}", last_error());
+        assert!(mesh.is_null());
+        assert!(last_error().contains("4824 bytes"), "{}", last_error());
+
+        let scene = vkr_scene_create();
+        let mut id = 0;
+        // SAFETY: as above, with a scene from `vkr_scene_create`.
+        let code = unsafe {
+            vkr_scene_add_mesh(
+                &context,
+                scene,
+                positions.as_ptr(),
+                std::ptr::null(),
+                402,
+                4,
+                indices.as_ptr(),
+                indices.len(),
+                &mut id,
+            )
+        };
+        assert_eq!(code, VKR_ERR_TOO_LARGE, "{}", last_error());
+        // SAFETY: the scene came from `vkr_scene_create`.
+        unsafe { vkr_scene_destroy(scene) };
+    }
+
+    #[test]
+    fn a_prepared_mesh_is_added_cheaply_and_outlives_its_handle() {
+        let Ok(context) = Context::new_blocking() else {
+            return;
+        };
+        let positions = [0.0f32, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0];
+        let indices = [0u32, 1, 2];
+        let mut mesh = std::ptr::null_mut();
+        // SAFETY: three vertices of stride 3 and three indices.
+        let code = unsafe {
+            vkr_mesh_prepare(
+                &context,
+                positions.as_ptr(),
+                std::ptr::null(),
+                3,
+                3,
+                indices.as_ptr(),
+                3,
+                &mut mesh,
+            )
+        };
+        assert_eq!(code, VKR_OK, "{}", last_error());
+        let scene = vkr_scene_create();
+        let mut id = 0;
+        // SAFETY: a scene and a mesh made above.
+        unsafe {
+            assert_eq!(vkr_scene_add_prepared_mesh(scene, mesh, &mut id), VKR_OK);
+            assert_eq!(id, 1);
+            assert_eq!(vkr_mesh_gpu_bytes(mesh), 3 * 12 + 3 * 4);
+            vkr_mesh_destroy(mesh);
+            assert_eq!(vkr_scene_gpu_bytes(scene), 3 * 12 + 3 * 4);
+            vkr_scene_destroy(scene);
+        }
     }
 }
