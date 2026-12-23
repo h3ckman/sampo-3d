@@ -1,0 +1,15 @@
+name: Idea
+description: Something for later; goes to the backlog
+type: Idea
+projects: ["h3ckman/1"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it might be worth it

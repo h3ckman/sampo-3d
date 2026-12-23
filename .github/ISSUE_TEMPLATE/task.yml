@@ -1,0 +1,32 @@
+name: Task
+description: A chunk of work with a clear outcome
+type: Task
+projects: ["h3ckman/1"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What and why
+      description: The work, and why it matters now. Link docs instead of copying them.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: How we'll know it's finished (a checklist is fine).
+  - type: textarea
+    id: links
+    attributes:
+      label: Links
+      description: Decisions (D-xx, SK-xx), roadmap line, related issues in any repo (h3ckman/<repo>#N).
+  - type: dropdown
+    id: size
+    attributes:
+      label: Rough size
+      description: Becomes the Project's Size (S=1, M=3, L=8) for the effort charts.
+      options:
+        - "S: a session or less"
+        - "M: a few sessions"
+        - "L: multi-week"
+        - "Not sure yet"

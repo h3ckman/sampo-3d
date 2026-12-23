@@ -1,0 +1,25 @@
+name: Bug
+description: Something doesn't work as it should
+type: Bug
+projects: ["h3ckman/1"]
+body:
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have happened
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce
+      description: Steps, files, commands, and the relevant output or logs.
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: Device or machine, OS, versions (app, Klipper, Moonraker, SlicerKit, Orca).
