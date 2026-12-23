@@ -145,6 +145,10 @@ Sampo3D's one native library (`sampo3d-ffi`, shipped as `Sampo3DFFI.xcframework`
 
 The G-code layer (`sampo3d-render`'s `layers::gcode`) adds no crates. It came from SlicerKit's `gpu/sk-gcode-render` (MPL-2.0, written from scratch). Its shaders port GCodeKitUI's own Metal shaders to WGSL. It contains no code from OrcaSlicer, PrusaSlicer, Bambu Studio or any other slicer. Tests only: `serde_json` (MIT OR Apache-2.0) reads the spec's vectors. Fuzzing only: `libfuzzer-sys` (MIT OR Apache-2.0, with LLVM's libFuzzer under Apache-2.0 WITH LLVM-exception).
 
+## Photo to 3D
+
+`sampo3d-field` and `sampo3d-field-ffi` (a triplane or grid to a printable mesh) add no crates: their dependencies (`serde`, `serde_json`, `wgpu`, `pollster`, `bytemuck`, `uniffi`) are listed above and below. Check with `cargo tree -p sampo3d-field-ffi -e normal,build --prefix none --format '{p} {l}' --target aarch64-apple-ios`. Tests only: `jsonschema` (MIT) checks `spec/formats`' examples against their schemas, and `naga` validates the decoder's shader. The decoder follows TripoSR's code (MIT, Stability AI and Tripo AI): its arithmetic is reimplemented, not copied. The marching-cubes case table is built from our own rule, not copied from any table.
+
 ## The geometry core
 
 `sampo3d-mesh` and `sampo3d-generators` (the mesh type and the generator framework) link these crates, all permissive (checked against forge D-23; Unicode-3.0 and the proc-macro crates only at build time, through `sampo3d-generators-derive` and `serde_derive`). They add no crate the readers don't already list. Regenerate with `cargo tree -p sampo3d-generators -e normal,build --prefix none --format '{p} {l}'`.

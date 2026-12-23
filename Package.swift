@@ -114,6 +114,38 @@ func geometry(_ ffi: Target?) -> (products: [Product], targets: [Target]) {
 
 let geometryKit = geometry(rustFFI)
 
+// Sampo3DField is photo to 3D's shared half (a triplane or grid to a closed, printable mesh),
+// over its UniFFI bindings in Sampo3DFieldRust, whose C module (sampo3d_field_ffiFFI) only a
+// library built with the field feature has. Until a release carries it, that's a local build
+// (scripts/build-ffi.sh): the release that does adds its own check here (h3ckman/sampo-3d#72).
+func hasFieldModule() -> Bool {
+    #if canImport(Darwin)
+    // The slices scripts/build-ffi.sh makes (SwiftPM's manifest sandbox allows fileExists, not
+    // listing a folder).
+    let framework = Context.packageDirectory + "/rust/build/\(rustFFIName).xcframework"
+    return ["macos-arm64", "ios-arm64-simulator", "ios-arm64"].contains {
+        FileManager.default.fileExists(atPath: "\(framework)/\($0)/Headers/sampo3d_field_ffiFFI")
+    }
+    #else
+    return false
+    #endif
+}
+
+func field(_ ffi: Target?) -> (products: [Product], targets: [Target]) {
+    #if canImport(Darwin)
+    guard let binary = ffi?.name, hasFieldModule() else { return ([], []) }
+    return ([.library(name: "Sampo3DField", targets: ["Sampo3DField"])],
+            [.target(name: "Sampo3DFieldRust", dependencies: [.target(name: binary)],
+                     linkerSettings: rustLinker()),
+             .target(name: "Sampo3DField", dependencies: ["Sampo3DFormats", "Sampo3DFieldRust"]),
+             .testTarget(name: "Sampo3DFieldTests", dependencies: ["Sampo3DField", "Sampo3DFormats"])])
+    #else
+    return ([], [])
+    #endif
+}
+
+let fieldKit = field(rustFFI)
+
 let package = Package(
     name: "Sampo3D",
     defaultLocalization: "en",
@@ -121,7 +153,7 @@ let package = Package(
     products: [
         .library(name: "Sampo3D", targets: ["Sampo3D"]),
         .library(name: "Sampo3DFormats", targets: ["Sampo3DFormats"]),
-    ] + realityKitProducts + wgpu.products + geometryKit.products,
+    ] + realityKitProducts + wgpu.products + geometryKit.products + fieldKit.products,
     targets: [
         .target(name: "Sampo3D", exclude: appleExcludes, resources: appleResources),
         .testTarget(name: "Sampo3DTests", dependencies: ["Sampo3D"]),
@@ -130,4 +162,5 @@ let package = Package(
         .target(name: "Sampo3DFormats", dependencies: ["Sampo3D"] + rust.dependencies),
         .testTarget(name: "Sampo3DFormatsTests", dependencies: ["Sampo3DFormats"]),
     ] + [rustFFI].compactMap { $0 } + rust.targets + realityKitTargets + wgpu.targets + geometryKit.targets
+        + fieldKit.targets
 )

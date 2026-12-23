@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: MPL-2.0
+[package]
+name = "sampo3d-field"
+description = "Photo to 3D's shared half: a triplane decoded to a density grid (on the CPU or a wgpu compute shader), or a ready grid, made into a closed, printable mesh"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+default = ["gpu"]
+# The decoder as a wgpu compute shader; without it, only the CPU reference.
+gpu = ["dep:wgpu", "dep:pollster", "dep:bytemuck"]
+
+[dependencies]
+sampo3d-mesh.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+pollster = { workspace = true, optional = true }
+bytemuck = { workspace = true, optional = true }
+
+[target.'cfg(target_vendor = "apple")'.dependencies]
+wgpu = { workspace = true, features = ["metal"], optional = true }
+
+[target.'cfg(not(target_vendor = "apple"))'.dependencies]
+wgpu = { workspace = true, features = ["vulkan"], optional = true }
+
+[dev-dependencies]
+# Checks spec/formats' examples against their schemas (tests only; MIT).
+jsonschema = { version = "0.67", default-features = false }
+naga.workspace = true
+# Reads the golden reference meshes (PLY) in tests/golden.rs.
+sampo3d-formats.workspace = true
+
+# Times the GPU decoder too, so it needs it.
+[[example]]
+name = "timings"
+required-features = ["gpu"]
+
+[lints]
+workspace = true

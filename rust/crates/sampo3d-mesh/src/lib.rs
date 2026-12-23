@@ -18,6 +18,9 @@
 //! compute in `f64`: each call rounds its result to `f32` once, and a recipe rounds once at its
 //! end. A triangle with an index out of range is left out.
 //!
+//! **Surface extraction:** [`Mesh::isosurface`] turns a grid of samples (a density, a signed
+//! distance) into a closed surface, by marching cubes over the grid padded with empty space.
+//!
 //! ```
 //! use sampo3d_mesh::{Mesh, Plane, RepairOptions};
 //!
@@ -34,6 +37,7 @@
 
 mod cut;
 mod decimate;
+mod isosurface;
 mod recipe;
 mod repair;
 mod soup;
@@ -44,6 +48,7 @@ mod triangulate;
 use std::collections::HashMap;
 
 pub use cut::{CutReport, Plane};
+pub use isosurface::{Inside, IsoGrid, IsoGridError, VERTICES_PER_POINT};
 pub use recipe::{Operation, RECIPE_FORMAT, Recipe, RecipeError, ScaleReference};
 pub use repair::{RepairOptions, RepairReport};
 pub use topology::Health;

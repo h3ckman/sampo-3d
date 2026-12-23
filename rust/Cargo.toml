@@ -17,6 +17,8 @@ members = [
     "crates/sampo3d-text",
     "crates/sampo3d-catalog",
     "crates/sampo3d-scad-oracle",
+    "crates/sampo3d-field",
+    "crates/sampo3d-field-ffi",
 ]
 
 [workspace.package]

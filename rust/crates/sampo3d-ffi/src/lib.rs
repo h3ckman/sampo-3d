@@ -8,6 +8,8 @@
 //! cbindgen header. The `pub use` lines keep each crate, and its `#[no_mangle]` exports, in the
 //! library. A crate that adds exports adds a feature and a line here.
 
+#[cfg(feature = "field")]
+pub use sampo3d_field_ffi;
 #[cfg(feature = "formats")]
 pub use sampo3d_formats_ffi;
 #[cfg(feature = "generators")]

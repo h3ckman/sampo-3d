@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/h3ckman/sampo-3d/spec/formats/triplane-decoder.schema.json",
+  "title": "Sampo3D triplane decoder (<name>.decoder.json), format sampo3d-triplane-decoder version 1",
+  "description": "A small network that reads a triplane at a point and answers how solid the object is there, and its color: TripoSR's NeRFMLP with its renderer's settings (tsr/models/network_utils.py, tsr/models/nerf_renderer.py). For each point: scale it from −radius..radius to −1..1, sample each plane (see the triplane's sampling), combine the three samples (featureReduction), run the layers in order, then density = densityActivation(output[density] + densityBias) and color = colorActivation(output[color]). Everything decoding needs is here, so a different decoder of the same shape loads too. The weights live in a safetensors sidecar under the names given. A reader accepts this version and older; changes are additive. Licensed MPL-2.0 like the rest of spec/.",
+  "type": "object",
+  "required": ["format", "version", "featureReduction", "layers", "outputs", "densityBias", "densityActivation", "colorActivation", "radius", "data"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "sampo3d-triplane-decoder" },
+    "version": { "const": 1 },
+    "featureReduction": {
+      "enum": ["concat", "mean"],
+      "description": "How the three planes' samples become the first layer's input: concat puts plane 0's channels first, then 1's, then 2's (3 × channels inputs; TripoSR); mean averages them channel by channel (channels inputs)."
+    },
+    "layers": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Fully connected layers in order: output = activation(weight · input + bias), weight shaped [outputs, inputs] as PyTorch's nn.Linear stores it. TripoSR: 120→64 then eight 64→64, all SiLU, then 64→4 with none.",
+      "items": {
+        "type": "object",
+        "required": ["weight", "inputs", "outputs", "activation"],
+        "additionalProperties": false,
+        "properties": {
+          "weight": { "type": "string", "minLength": 1, "description": "The weight tensor's name in the sidecar, e.g. layers.0.weight." },
+          "bias": { "type": "string", "minLength": 1, "description": "The bias tensor's name; absent for a layer without one." },
+          "inputs": { "type": "integer", "minimum": 1 },
+          "outputs": { "type": "integer", "minimum": 1 },
+          "activation": { "enum": ["silu", "relu", "none"] }
+        }
+      }
+    },
+    "outputs": {
+      "type": "object",
+      "description": "Which of the last layer's outputs are what. TripoSR: density 0, color 1–3.",
+      "required": ["density", "color"],
+      "additionalProperties": false,
+      "properties": {
+        "density": { "type": "integer", "minimum": 0 },
+        "color": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0 },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "Red, green and blue."
+        }
+      }
+    },
+    "densityBias": { "type": "number", "description": "Added to the density output before its activation. TripoSR: −1." },
+    "densityActivation": {
+      "enum": ["exp", "truncExp", "softplus", "relu", "none"],
+      "description": "TripoSR's shipped config.yaml says exp (the code's default, trunc_exp, is the same function going forward; only its gradient differs)."
+    },
+    "colorActivation": { "enum": ["sigmoid", "none"] },
+    "radius": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "The half-size of the space the decoder was trained in (TripoSR: 0.87). It must equal the triplane's radius."
+    },
+    "meshing": {
+      "type": "object",
+      "description": "The model's own defaults for meshing, which a caller may override.",
+      "additionalProperties": false,
+      "properties": {
+        "isoLevel": { "type": "number", "description": "The density where the surface is; denser is inside. TripoSR's extract_mesh: 25." },
+        "resolution": { "type": "integer", "minimum": 2, "description": "Grid points per side over −radius..radius. TripoSR: 256." }
+      }
+    },
+    "data": {
+      "type": "object",
+      "description": "The safetensors sidecar (https://github.com/huggingface/safetensors) that holds every tensor the layers name, F32 or F16, little-endian.",
+      "required": ["file"],
+      "additionalProperties": false,
+      "properties": {
+        "file": { "type": "string", "minLength": 1, "description": "Relative to this file." }
+      }
+    },
+    "source": {
+      "type": "object",
+      "description": "Where this came from, for people; decoding ignores it.",
+      "additionalProperties": { "type": "string" }
+    }
+  }
+}

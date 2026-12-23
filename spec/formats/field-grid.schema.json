@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/h3ckman/sampo-3d/spec/formats/field-grid.schema.json",
+  "title": "Sampo3D field grid (<name>.grid.json), format sampo3d-field-grid version 1",
+  "description": "A ready density or signed-distance grid, for a backend whose decoder runs elsewhere (TripoSG's decoder is a 0.97 GB VAE) or for a grid saved to re-mesh. Sampo3D pads it with an empty border, extracts the surface where the values cross isoLevel, and makes it printable, the same as a decoded triplane (h3ckman/sampo-3d#72). The numbers live in a safetensors sidecar. A reader accepts this version and older; changes are additive. Licensed MPL-2.0 like the rest of spec/.",
+  "type": "object",
+  "required": ["format", "version", "quantity", "shape", "dtype", "bounds", "isoLevel", "inside", "upAxis", "data"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "sampo3d-field-grid" },
+    "version": { "const": 1 },
+    "quantity": {
+      "enum": ["density", "signedDistance"],
+      "description": "What the numbers are, for people and checks: a density (TripoSR's density_act; inside is greater) or a signed distance (negative inside; inside is less)."
+    },
+    "shape": {
+      "type": "array",
+      "description": "[nx, ny, nz] samples, row-major with z fastest: the value at (i, j, k) is number (i · ny + j) · nz + k.",
+      "items": { "type": "integer", "minimum": 2 },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "dtype": { "enum": ["F32", "F16"], "description": "Little-endian, named as safetensors names it; it must match the sidecar's tensor." },
+    "bounds": {
+      "type": "object",
+      "description": "Sample (0, 0, 0) is at min and sample (nx − 1, ny − 1, nz − 1) at max; samples are evenly spaced between. Model units, which the printable chain scales to the height asked for.",
+      "required": ["min", "max"],
+      "additionalProperties": false,
+      "properties": {
+        "min": { "$ref": "#/$defs/point" },
+        "max": { "$ref": "#/$defs/point" }
+      }
+    },
+    "isoLevel": { "type": "number", "description": "The value where the surface is (TripoSR: 25; a signed distance: 0)." },
+    "inside": {
+      "enum": ["greater", "less"],
+      "description": "Which side of isoLevel is inside the object: greater for a density, less for a signed distance."
+    },
+    "upAxis": { "const": "z", "description": "Z up, as Sampo3D (forge D-15)." },
+    "data": {
+      "type": "object",
+      "description": "One tensor in a safetensors file (https://github.com/huggingface/safetensors), shaped [nx, ny, nz].",
+      "required": ["file", "tensor"],
+      "additionalProperties": false,
+      "properties": {
+        "file": { "type": "string", "minLength": 1, "description": "Relative to this file." },
+        "tensor": { "type": "string", "minLength": 1 }
+      }
+    },
+    "source": {
+      "type": "object",
+      "description": "Where this came from, for people; meshing ignores it.",
+      "additionalProperties": { "type": "string" }
+    }
+  },
+  "$defs": {
+    "point": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3
+    }
+  }
+}

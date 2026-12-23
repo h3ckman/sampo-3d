@@ -1,0 +1,34 @@
+{
+  "format": "sampo3d-field-grid",
+  "version": 1,
+  "quantity": "density",
+  "shape": [
+    256,
+    256,
+    256
+  ],
+  "dtype": "F32",
+  "bounds": {
+    "min": [
+      -0.87,
+      -0.87,
+      -0.87
+    ],
+    "max": [
+      0.87,
+      0.87,
+      0.87
+    ]
+  },
+  "isoLevel": 25.0,
+  "inside": "greater",
+  "upAxis": "z",
+  "data": {
+    "file": "chair.grid.safetensors",
+    "tensor": "density"
+  },
+  "source": {
+    "model": "stabilityai/TripoSR",
+    "revision": "h3ckman/TripoSR 00d77d8"
+  }
+}

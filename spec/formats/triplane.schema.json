@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/h3ckman/sampo-3d/spec/formats/triplane.schema.json",
+  "title": "Sampo3D triplane (<name>.triplane.json), format sampo3d-triplane version 1",
+  "description": "A triplane: three feature planes standing at right angles that describe one object's 3D shape, as a photo-to-3D model's stages 1–2 produce it (TripoSR: after TriplaneUpsampleNetwork, 3 planes × 40 channels × 64 × 64). Sampo3D decodes it with a sampo3d-triplane-decoder into a density grid and meshes that (h3ckman/sampo-3d#72). The numbers live in a safetensors sidecar; this file says what they mean. A reader accepts this version and older; changes are additive, and a breaking change gets a new version. Licensed MPL-2.0 like the rest of spec/.",
+  "type": "object",
+  "required": ["format", "version", "shape", "dtype", "planes", "radius", "sampling", "upAxis", "data"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "sampo3d-triplane" },
+    "version": { "const": 1, "description": "This file's version. Version 1 is the first." },
+    "shape": {
+      "type": "array",
+      "description": "[planes, channels, rows, columns], row-major, columns fastest: PyTorch's (Np, Cp, Hp, Wp). Planes is always 3.",
+      "prefixItems": [
+        { "const": 3 },
+        { "type": "integer", "minimum": 1 },
+        { "type": "integer", "minimum": 1 },
+        { "type": "integer", "minimum": 1 }
+      ],
+      "items": false,
+      "minItems": 4
+    },
+    "dtype": { "enum": ["F32", "F16"], "description": "The numbers' type, little-endian, named as safetensors names it. It must match the sidecar's tensor." },
+    "planes": {
+      "type": "array",
+      "description": "Each plane's two axes, in plane order: which model axis runs along its columns (grid_sample's first coordinate, u) and which along its rows (its second, v). TripoSR: [x, y], [x, z], [y, z]. Column 0 and row 0 sit at −radius.",
+      "items": {
+        "type": "object",
+        "required": ["columns", "rows"],
+        "additionalProperties": false,
+        "properties": {
+          "columns": { "$ref": "#/$defs/axis" },
+          "rows": { "$ref": "#/$defs/axis" }
+        }
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "radius": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "The planes span −radius to +radius on each model axis (TripoSR: 0.87, a little more than half the diagonal of a unit cube). A point is scaled from that range to grid_sample's −1 to 1."
+    },
+    "sampling": {
+      "type": "object",
+      "description": "How a point reads a plane: PyTorch's grid_sample with these settings. Version 1 knows only these values.",
+      "required": ["mode", "alignCorners", "padding"],
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "const": "bilinear" },
+        "alignCorners": { "const": false, "description": "−1 and 1 are the outer edges of the edge texels, not their centers." },
+        "padding": { "const": "zeros", "description": "Texels outside the plane read as 0." }
+      }
+    },
+    "upAxis": { "const": "z", "description": "The model axis that points up. TripoSR's frame is Z up, as Sampo3D's (forge D-15)." },
+    "data": { "$ref": "#/$defs/data" },
+    "source": { "$ref": "#/$defs/source" }
+  },
+  "$defs": {
+    "axis": { "enum": ["x", "y", "z"] },
+    "data": {
+      "type": "object",
+      "description": "Where the numbers are: one tensor in a safetensors file (https://github.com/huggingface/safetensors), its shape and dtype as stated above.",
+      "required": ["file", "tensor"],
+      "additionalProperties": false,
+      "properties": {
+        "file": { "type": "string", "minLength": 1, "description": "The sidecar, relative to this file." },
+        "tensor": { "type": "string", "minLength": 1, "description": "The tensor's name in the sidecar." }
+      }
+    },
+    "source": {
+      "type": "object",
+      "description": "Where this came from, for people; decoding ignores it.",
+      "additionalProperties": { "type": "string" },
+      "properties": {
+        "model": { "type": "string", "description": "The model, e.g. stabilityai/TripoSR." },
+        "revision": { "type": "string", "description": "The model's commit or version." }
+      }
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "format": "sampo3d-triplane-decoder",
+  "version": 1,
+  "featureReduction": "concat",
+  "layers": [
+    {
+      "weight": "layers.0.weight",
+      "bias": "layers.0.bias",
+      "inputs": 120,
+      "outputs": 64,
+      "activation": "silu"
+    },
+    {
+      "weight": "layers.2.weight",
+      "bias": "layers.2.bias",
+      "inputs": 64,
+      "outputs": 64,
+      "activation": "silu"
+    },
+    {
+      "weight": "layers.4.weight",
+      "bias": "layers.4.bias",
+      "inputs": 64,
+      "outputs": 64,
+      "activation": "silu"
+    },
+    {
+      "weight": "layers.6.weight",
+      "bias": "layers.6.bias",
+      "inputs": 64,
+      "outputs": 64,
+      "activation": "silu"
+    },
+    {
+      "weight": "layers.8.weight",
+      "bias": "layers.8.bias",
+      "inputs": 64,
+      "outputs": 64,
+      "activation": "silu"
+    },
+    {
+      "weight": "layers.10.weight",
+      "bias": "layers.10.bias",
+      "inputs": 64,
+      "outputs": 64,
+      "activation": "silu"
+    },
+    {
+      "weight": "layers.12.weight",
+      "bias": "layers.12.bias",
+      "inputs": 64,
+      "outputs": 64,
+      "activation": "silu"
+    },
+    {
+      "weight": "layers.14.weight",
+      "bias": "layers.14.bias",
+      "inputs": 64,
+      "outputs": 64,
+      "activation": "silu"
+    },
+    {
+      "weight": "layers.16.weight",
+      "bias": "layers.16.bias",
+      "inputs": 64,
+      "outputs": 64,
+      "activation": "silu"
+    },
+    {
+      "weight": "layers.18.weight",
+      "bias": "layers.18.bias",
+      "inputs": 64,
+      "outputs": 4,
+      "activation": "none"
+    }
+  ],
+  "outputs": {
+    "density": 0,
+    "color": [
+      1,
+      2,
+      3
+    ]
+  },
+  "densityBias": -1.0,
+  "densityActivation": "exp",
+  "colorActivation": "sigmoid",
+  "radius": 0.87,
+  "meshing": {
+    "isoLevel": 25.0,
+    "resolution": 256
+  },
+  "data": {
+    "file": "triposr.decoder.safetensors"
+  },
+  "source": {
+    "model": "stabilityai/TripoSR",
+    "revision": "h3ckman/TripoSR 00d77d8"
+  }
+}
