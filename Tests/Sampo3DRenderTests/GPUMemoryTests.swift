@@ -35,22 +35,24 @@ struct GPUMemoryTests {
         }
     }
 
-    /// With wgpu's counters built in, a mesh's buffers show; without them, the call throws
-    /// rather than reporting 0.
+    /// The library `scripts/build-ffi.sh` builds has wgpu's counters, so a mesh's buffers show.
     @Test func theCountersFollowAMesh() throws {
         guard let context = RenderContext.shared else { return }
-        let before: GPUMemory
-        do {
-            before = try context.gpuMemory()
-        } catch let error as RenderError {
-            #expect(error.code == VKR_ERR_UNAVAILABLE)
-            return
-        }
+        let before = try context.gpuMemory()
         let positions = (0..<30_000).map { i in SIMD3<Float>(Float(i), 0, Float(i % 7)) }
         let mesh = try RenderMesh(context: context, positions: positions, indices: (0..<30_000).map(UInt32.init))
         let after = try context.gpuMemory()
         #expect(after.bufferBytes >= before.bufferBytes + UInt64(positions.count * 12))
         withExtendedLifetime(mesh) {}
+    }
+
+    /// Once a scene adds a mesh, the device holds buffer bytes, and the counters say so.
+    @Test @MainActor func aScenesMeshShowsInTheCounters() throws {
+        guard let context = RenderContext.shared, let scene = RenderScene(context: context) else { return }
+        let corners: [SIMD3<Float>] = [[0, 0, 0], [30, 0, 0], [0, 30, 0], [30, 30, 0]]
+        _ = try scene.addMesh(positions: corners, indices: [0, 2, 1, 1, 2, 3])
+        let memory = try context.gpuMemory()
+        #expect(memory.bufferBytes > 0)
     }
     #endif
 }
