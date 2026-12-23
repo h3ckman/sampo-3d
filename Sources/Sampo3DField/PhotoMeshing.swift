@@ -39,14 +39,21 @@ public struct PhotoMeshOptions: Sendable, Hashable {
     public var flatBase: Bool
     /// Which decoder runs. Ignored for a grid.
     public var decoder: PhotoDecoderChoice
+    /// The most memory the decode may take, in bytes, checked before anything is allocated; nil
+    /// for no limit. Set it from what the device can spare (`os_proc_available_memory`, less a
+    /// margin): Sampo3D knows no device's numbers.
+    public var memoryBudget: Int?
 
+    /// Options with the decoder's own resolution and iso level unless given; resolutions run
+    /// from 2 to 512.
     public init(heightMM: Double, resolution: Int? = nil, isoLevel: Float? = nil, flatBase: Bool = true,
-                decoder: PhotoDecoderChoice = .automatic) {
+                decoder: PhotoDecoderChoice = .automatic, memoryBudget: Int? = nil) {
         self.heightMM = heightMM
         self.resolution = resolution
         self.isoLevel = isoLevel
         self.flatBase = flatBase
         self.decoder = decoder
+        self.memoryBudget = memoryBudget
     }
 }
 
@@ -64,8 +71,8 @@ public struct PhotoMeshReport: Sendable, Hashable {
     public var extractedTriangles: Int
     /// Holes the repair closed: 0 for a surface that came out closed.
     public var filledHoles: Int
-    /// What decoded the grid: the GPU's name with "16-bit" or "32-bit", "CPU", or "grid" when one
-    /// was handed over.
+    /// What decoded the grid: the GPU's name with "16-bit" or "32-bit" (with "(values too large
+    /// for 16-bit)" when a 16-bit GPU fell back), "CPU", or "grid" when one was handed over.
     public var decoder: String
     /// Grid points per side.
     public var resolution: Int
@@ -85,8 +92,12 @@ public enum PhotoMeshError: Error, Hashable, Sendable {
     case badOption(String)
     /// The field never crosses its iso level, so there's no surface.
     case noSurface
-    /// The GPU was asked for and couldn't be used, or failed.
+    /// The GPU was asked for and couldn't be used, or failed, or 16-bit was asked for and the
+    /// weights don't fit it.
     case gpu(String)
+    /// The decode would take `needed` bytes at its peak, over the `budget` given; nothing was
+    /// allocated.
+    case overMemoryBudget(needed: Int, budget: Int)
     /// The core panicked: a bug in the core, never in the input.
     case panicked(String)
 }
@@ -131,27 +142,11 @@ public enum PhotoMeshing {
         return output(result)
     }
 
-    /// A manifest's text and the bytes of the sidecar its `data.file` names, relative to it.
+    /// A manifest's text and the bytes of the sidecar its `data.file` names, read by the core,
+    /// which refuses a name that leads outside the manifest's folder.
     static func read(manifest: URL) throws -> (String, Data) {
-        let text: String
-        do {
-            text = try String(contentsOf: manifest, encoding: .utf8)
-        } catch {
-            throw PhotoMeshError.badInput("\(manifest.lastPathComponent): \(error.localizedDescription)")
-        }
-        struct Header: Decodable {
-            struct DataRef: Decodable { var file: String }
-            var data: DataRef
-        }
-        guard let header = try? JSONDecoder().decode(Header.self, from: Data(text.utf8)) else {
-            throw PhotoMeshError.badInput("\(manifest.lastPathComponent) names no data.file")
-        }
-        let sidecar = manifest.deletingLastPathComponent().appending(path: header.data.file)
-        do {
-            return (text, try Data(contentsOf: sidecar))
-        } catch {
-            throw PhotoMeshError.badInput("\(header.data.file): \(error.localizedDescription)")
-        }
+        let file = try mapped { try fieldReadManifest(path: manifest.path(percentEncoded: false)) }
+        return (file.json, file.sidecar)
     }
 
     static func count(_ n: Int) throws -> UInt32 {
@@ -164,18 +159,25 @@ public enum PhotoMeshing {
     /// Runs a core call off the caller's actor, its errors as ``PhotoMeshError``.
     static func detached<T: Sendable>(_ body: @escaping @Sendable () throws -> T) async throws -> T {
         try await Task.detached(priority: .userInitiated) {
-            do {
-                return try body()
-            } catch let error as FieldMeshError {
-                switch error {
-                case .BadInput(let reason): throw PhotoMeshError.badInput(reason)
-                case .BadOption(let reason): throw PhotoMeshError.badOption(reason)
-                case .NoSurface: throw PhotoMeshError.noSurface
-                case .Gpu(let reason): throw PhotoMeshError.gpu(reason)
-                case .Panicked(let reason): throw PhotoMeshError.panicked(reason)
-                }
-            }
+            try mapped(body)
         }.value
+    }
+
+    /// Runs a core call, its errors as ``PhotoMeshError``.
+    static func mapped<T>(_ body: () throws -> T) throws -> T {
+        do {
+            return try body()
+        } catch let error as FieldMeshError {
+            switch error {
+            case .BadInput(let reason): throw PhotoMeshError.badInput(reason)
+            case .BadOption(let reason): throw PhotoMeshError.badOption(reason)
+            case .NoSurface: throw PhotoMeshError.noSurface
+            case .Gpu(let reason): throw PhotoMeshError.gpu(reason)
+            case let .OverMemoryBudget(needed, budget):
+                throw PhotoMeshError.overMemoryBudget(needed: Int(clamping: needed), budget: Int(clamping: budget))
+            case .Panicked(let reason): throw PhotoMeshError.panicked(reason)
+            }
+        }
     }
 
     static func output(_ result: FieldMeshResult) -> (mesh: ViewportMesh, report: PhotoMeshReport) {
@@ -210,7 +212,14 @@ extension PhotoMeshOptions {
         case .gpuHalf: .gpuHalf
         case .cpu: .cpu
         }
+        let budget: UInt64?
+        if let b = memoryBudget {
+            guard let value = UInt64(exactly: b) else { throw PhotoMeshError.badOption("memory budget \(b)") }
+            budget = value
+        } else {
+            budget = nil
+        }
         return FieldMeshOptions(resolution: resolution, isoLevel: isoLevel, heightMm: heightMM,
-                                flatBase: flatBase, decoder: choice)
+                                flatBase: flatBase, decoder: choice, memoryBudget: budget)
     }
 }

@@ -155,4 +155,31 @@ struct Fixtures {
                                         options: PhotoMeshOptions(heightMM: 20))
         }
     }
+
+    @Test func aBudgetRefusesBeforeDecoding() async throws {
+        let fixtures = try Fixtures()
+        await #expect {
+            try await PhotoMeshing.mesh(triplane: .file(fixtures.triplane), decoder: fixtures.decoder,
+                                        options: PhotoMeshOptions(heightMM: 20, resolution: 256, decoder: .cpu,
+                                                                  memoryBudget: 1 << 20))
+        } throws: { error in
+            guard case PhotoMeshError.overMemoryBudget(let needed, let budget) = error else { return false }
+            return needed > 256 * 256 * 256 * 4 && budget == 1 << 20
+        }
+    }
+
+    @Test func aSidecarOutsideTheManifestFolderIsRefused() async throws {
+        let fixtures = try Fixtures()
+        let text = try String(contentsOf: fixtures.decoder, encoding: .utf8)
+            .replacingOccurrences(of: "\"sphere.decoder.safetensors\"", with: "\"../outside.safetensors\"")
+        let escaping = fixtures.folder.appending(path: "escaping.decoder.json")
+        try Data(text.utf8).write(to: escaping)
+        await #expect {
+            try await PhotoMeshing.mesh(triplane: .file(fixtures.triplane), decoder: escaping,
+                                        options: PhotoMeshOptions(heightMM: 20, decoder: .cpu))
+        } throws: { error in
+            guard case PhotoMeshError.badInput(let reason) = error else { return false }
+            return reason.contains("inside the manifest's folder")
+        }
+    }
 }

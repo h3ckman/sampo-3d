@@ -219,5 +219,65 @@ mod tests {
         let mut file = 100u64.to_le_bytes().to_vec();
         file.extend_from_slice(b"{}");
         assert!(SafeTensors::parse(&file).is_err());
+        // A header length that overflows when the 8 bytes are added.
+        let file = u64::MAX.to_le_bytes();
+        assert!(SafeTensors::parse(&file).is_err());
+    }
+
+    /// A file with one tensor entry `entry` and 16 bytes of data.
+    fn file(entry: &str) -> Vec<u8> {
+        let header = format!("{{\"t\":{entry}}}");
+        let mut file = (header.len() as u64).to_le_bytes().to_vec();
+        file.extend_from_slice(header.as_bytes());
+        file.extend_from_slice(&[0u8; 16]);
+        file
+    }
+
+    fn read(entry: &str) -> Result<Tensor, FieldError> {
+        SafeTensors::parse(&file(entry))?.tensor("t")
+    }
+
+    #[test]
+    fn malformed_tensors_are_refused() {
+        // In range: four F32s.
+        assert_eq!(
+            read(r#"{"dtype":"F32","shape":[4],"data_offsets":[0,16]}"#)
+                .unwrap()
+                .values,
+            [0.0; 4]
+        );
+        // Past the end of the data.
+        assert!(matches!(
+            read(r#"{"dtype":"F32","shape":[8],"data_offsets":[0,32]}"#),
+            Err(FieldError::Sidecar(_))
+        ));
+        // Reversed.
+        assert!(matches!(
+            read(r#"{"dtype":"F32","shape":[0],"data_offsets":[16,0]}"#),
+            Err(FieldError::Sidecar(_))
+        ));
+        // The range doesn't match the shape.
+        assert!(matches!(
+            read(r#"{"dtype":"F32","shape":[3],"data_offsets":[0,16]}"#),
+            Err(FieldError::Sidecar(_))
+        ));
+        // A shape whose product overflows.
+        let huge = format!(
+            r#"{{"dtype":"F32","shape":[{},{}],"data_offsets":[0,16]}}"#,
+            u64::MAX,
+            u64::MAX
+        );
+        assert!(matches!(read(&huge), Err(FieldError::Sidecar(_))));
+        // A product that fits, but not once multiplied by the element size.
+        let wide = format!(
+            r#"{{"dtype":"F32","shape":[{}],"data_offsets":[0,16]}}"#,
+            u64::MAX / 2
+        );
+        assert!(matches!(read(&wide), Err(FieldError::Sidecar(_))));
+        // A dtype the reader doesn't take.
+        assert!(matches!(
+            read(r#"{"dtype":"I64","shape":[2],"data_offsets":[0,16]}"#),
+            Err(FieldError::Sidecar(_))
+        ));
     }
 }

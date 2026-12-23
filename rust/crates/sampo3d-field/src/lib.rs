@@ -46,9 +46,12 @@ mod safetensors;
 mod triplane;
 
 pub use decoder::{
-    Activation, Decoder, DensityActivation, FeatureReduction, Layer, Meshing, Sample, decode,
+    Activation, DecodeOptions, Decoder, DensityActivation, FeatureReduction, Layer, MAX_RESOLUTION,
+    Meshing, Sample, cpu_decode_peak_bytes, decode,
 };
-pub use format::{FIELD_GRID_FORMAT, FORMAT_VERSION, TRIPLANE_DECODER_FORMAT, TRIPLANE_FORMAT};
+pub use format::{
+    FIELD_GRID_FORMAT, FORMAT_VERSION, TRIPLANE_DECODER_FORMAT, TRIPLANE_FORMAT, read_manifest,
+};
 #[cfg(feature = "gpu")]
 pub use gpu::{GpuDecoder, Precision};
 pub use grid::{FieldGrid, Quantity};
@@ -74,6 +77,13 @@ pub enum FieldError {
     NoSurface,
     /// The GPU couldn't be used, or failed.
     Gpu(String),
+    /// The work would take more memory than the caller's budget allows; nothing was allocated.
+    OverMemoryBudget {
+        /// Bytes the work would take at its peak.
+        needed: u64,
+        /// Bytes the caller allowed.
+        budget: u64,
+    },
 }
 
 impl std::fmt::Display for FieldError {
@@ -86,6 +96,10 @@ impl std::fmt::Display for FieldError {
             FieldError::BadOption(r) => write!(f, "bad option: {r}"),
             FieldError::NoSurface => write!(f, "the grid never crosses its iso level"),
             FieldError::Gpu(r) => write!(f, "GPU: {r}"),
+            FieldError::OverMemoryBudget { needed, budget } => write!(
+                f,
+                "needs {needed} bytes of memory at its peak, over the budget of {budget}"
+            ),
         }
     }
 }

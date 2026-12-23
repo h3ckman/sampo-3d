@@ -34,11 +34,16 @@ pub struct PrintOptions {
 }
 
 impl PrintOptions {
-    /// `height_mm` tall, with the default repair and a suggested base.
+    /// `height_mm` tall, with a suggested base and the repair meant for an extracted surface:
+    /// no welding (its vertices are shared already, and at a fine grid the scan default of
+    /// 0.001 mm could merge crossing points the extraction keeps apart), the rest as for a scan.
     pub fn height(height_mm: f64) -> PrintOptions {
         PrintOptions {
             height_mm,
-            repair: RepairOptions::default(),
+            repair: RepairOptions {
+                weld_tolerance: 0.0,
+                ..RepairOptions::default()
+            },
             base: BaseCut::Suggested {
                 clearance_mm: 0.2,
                 fallback_share: 0.01,

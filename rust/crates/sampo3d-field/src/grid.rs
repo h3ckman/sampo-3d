@@ -103,7 +103,7 @@ impl FieldGrid {
 
     /// A grid from its manifest file, with the sidecar it names beside it.
     pub fn load(manifest: &Path) -> Result<FieldGrid, FieldError> {
-        let (json, sidecar) = format::read_with_sidecar(manifest)?;
+        let (json, sidecar) = format::read_manifest(manifest)?;
         FieldGrid::from_manifest(&json, &sidecar)
     }
 

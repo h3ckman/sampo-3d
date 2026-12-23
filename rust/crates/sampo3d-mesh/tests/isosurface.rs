@@ -180,6 +180,17 @@ fn bad_grids_are_refused() {
         Mesh::isosurface(&grid([1, 2, 4], [0.0; 3], [1.0; 3], 0.0)),
         Err(IsoGridError::BadShape([1, 2, 4]))
     );
+    // Too many vertices for u32 indices once padded, though the values would fit.
+    let huge = [2, 2, 160_000_000];
+    assert_eq!(
+        Mesh::isosurface(&grid(huge, [0.0; 3], [1.0; 3], 0.0)),
+        Err(IsoGridError::BadShape(huge))
+    );
+    // A shape whose product overflows.
+    assert_eq!(
+        Mesh::isosurface(&grid([usize::MAX, 2, 2], [0.0; 3], [1.0; 3], 0.0)),
+        Err(IsoGridError::BadShape([usize::MAX, 2, 2]))
+    );
     assert_eq!(
         Mesh::isosurface(&grid([2, 2, 3], [0.0; 3], [1.0; 3], 0.0)),
         Err(IsoGridError::WrongLength {

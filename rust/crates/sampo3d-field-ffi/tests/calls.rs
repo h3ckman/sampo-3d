@@ -74,6 +74,7 @@ fn options(decoder: FieldDecoderChoice) -> FieldMeshOptions {
         height_mm: 50.0,
         flat_base: true,
         decoder,
+        memory_budget: None,
     }
 }
 

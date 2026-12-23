@@ -204,3 +204,47 @@ fn files_load_from_disk_beside_their_manifest() {
     ));
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// The sidecar a manifest names must stay inside the manifest's folder.
+#[test]
+fn a_sidecar_outside_the_manifest_folder_is_refused() {
+    let root = std::env::temp_dir().join(format!("sampo3d-field-paths-{}", std::process::id()));
+    let folder = root.join("pack");
+    std::fs::create_dir_all(folder.join("sub")).unwrap();
+    let (json, sidecar) = example_triplane_files(vec![1.0; 96], false);
+    // A secret beside the folder, and copies of the sidecar inside it.
+    std::fs::write(root.join("secret.safetensors"), &sidecar).unwrap();
+    std::fs::write(folder.join("sub/planes.safetensors"), &sidecar).unwrap();
+    std::os::unix::fs::symlink(
+        root.join("secret.safetensors"),
+        folder.join("link.safetensors"),
+    )
+    .unwrap();
+    let manifest = |file: &str| {
+        let path = folder.join("chair.triplane.json");
+        let mut value: serde_json::Value = serde_json::from_str(&json).unwrap();
+        value["data"]["file"] = file.into();
+        std::fs::write(&path, value.to_string()).unwrap();
+        path
+    };
+    // Inside, in a subfolder: allowed.
+    assert!(Triplane::load(&manifest("sub/planes.safetensors")).is_ok());
+    assert!(Triplane::load(&manifest("./sub/planes.safetensors")).is_ok());
+    // Out of the folder by "..", by an absolute path, or through a link: refused, and said why.
+    let absolute = root.join("secret.safetensors");
+    for file in [
+        "../secret.safetensors",
+        "sub/../../secret.safetensors",
+        absolute.to_str().unwrap(),
+        "link.safetensors",
+        "",
+    ] {
+        match Triplane::load(&manifest(file)) {
+            Err(FieldError::Manifest(m)) => {
+                assert!(m.contains("inside the manifest's folder"), "{m}")
+            }
+            other => panic!("{file:?}: {other:?}"),
+        }
+    }
+    std::fs::remove_dir_all(&root).unwrap();
+}

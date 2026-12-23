@@ -4,7 +4,7 @@
 //! a newer one or a field it doesn't know.
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -46,17 +46,49 @@ pub(crate) fn parse<T: DeserializeOwned>(json: &str, format: &str) -> Result<T, 
     serde_json::from_value(value).map_err(|e| bad(format!("{format}: {e}")))
 }
 
-/// A manifest file's text, and the bytes of the sidecar its `data.file` names, relative to it.
-pub(crate) fn read_with_sidecar(manifest: &Path) -> Result<(String, Vec<u8>), FieldError> {
+/// A manifest file's text, and the bytes of the sidecar its `data.file` names. The name must be
+/// a relative path that stays inside the manifest's folder: no root, no `..`, and no link that
+/// leads out of it, since a manifest can come from anywhere.
+pub fn read_manifest(manifest: &Path) -> Result<(String, Vec<u8>), FieldError> {
     let read = |path: &Path| {
         std::fs::read(path).map_err(|e| FieldError::Io(format!("{}: {e}", path.display())))
     };
     let json = String::from_utf8(read(manifest)?)
         .map_err(|_| bad(format!("{} isn't UTF-8", manifest.display())))?;
     let file = data_file(&json)?;
-    let path: PathBuf = manifest.parent().unwrap_or(Path::new("")).join(file);
+    let path = sidecar_path(manifest, &file)?;
     let bytes = read(&path)?;
     Ok((json, bytes))
+}
+
+/// `file` beside `manifest`, refused unless it stays inside the manifest's folder.
+fn sidecar_path(manifest: &Path, file: &str) -> Result<PathBuf, FieldError> {
+    let outside = || {
+        FieldError::Manifest(format!(
+            "data.file {file:?} must be a relative path inside the manifest's folder"
+        ))
+    };
+    let relative = Path::new(file);
+    let plain = relative
+        .components()
+        .all(|c| matches!(c, Component::Normal(_) | Component::CurDir));
+    if file.is_empty() || !plain || relative.components().next().is_none() {
+        return Err(outside());
+    }
+    // A bare file name's folder is the current one.
+    let folder = match manifest.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p,
+        _ => Path::new("."),
+    };
+    let path = folder.join(relative);
+    // A link inside the folder may still lead out of it.
+    let io = |p: &Path, e: std::io::Error| FieldError::Io(format!("{}: {e}", p.display()));
+    let real_folder = folder.canonicalize().map_err(|e| io(folder, e))?;
+    let real_path = path.canonicalize().map_err(|e| io(&path, e))?;
+    if !real_path.starts_with(&real_folder) {
+        return Err(outside());
+    }
+    Ok(real_path)
 }
 
 /// A manifest's `data.file`.

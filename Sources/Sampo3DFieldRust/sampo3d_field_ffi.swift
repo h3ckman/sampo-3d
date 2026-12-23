@@ -640,6 +640,75 @@ fileprivate struct FfiConverterData: FfiConverterRustBuffer {
 
 
 /**
+ * A manifest file and the sidecar its `data.file` names.
+ */
+public struct FieldFile: Equatable, Hashable {
+    /**
+     * The manifest's JSON.
+     */
+    public var json: String
+    /**
+     * The sidecar's bytes.
+     */
+    public var sidecar: Data
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * The manifest's JSON.
+         */json: String, 
+        /**
+         * The sidecar's bytes.
+         */sidecar: Data) {
+        self.json = json
+        self.sidecar = sidecar
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension FieldFile: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFieldFile: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FieldFile {
+        return
+            try FieldFile(
+                json: FfiConverterString.read(from: &buf), 
+                sidecar: FfiConverterData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FieldFile, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.json, into: &buf)
+        FfiConverterData.write(value.sidecar, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFieldFile_lift(_ buf: RustBuffer) throws -> FieldFile {
+    return try FfiConverterTypeFieldFile.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeFieldFile_lower(_ value: FieldFile) -> RustBuffer {
+    return FfiConverterTypeFieldFile.lower(value)
+}
+
+
+/**
  * How to mesh and make printable.
  */
 public struct FieldMeshOptions: Equatable, Hashable {
@@ -663,6 +732,11 @@ public struct FieldMeshOptions: Equatable, Hashable {
      * Which decoder runs. Ignored for a grid.
      */
     public var decoder: FieldDecoderChoice
+    /**
+     * The most memory the decode may take, in bytes, checked before anything is allocated;
+     * `None` for no limit. The host sets it from what the device can spare.
+     */
+    public var memoryBudget: UInt64?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -681,12 +755,17 @@ public struct FieldMeshOptions: Equatable, Hashable {
          */flatBase: Bool, 
         /**
          * Which decoder runs. Ignored for a grid.
-         */decoder: FieldDecoderChoice) {
+         */decoder: FieldDecoderChoice, 
+        /**
+         * The most memory the decode may take, in bytes, checked before anything is allocated;
+         * `None` for no limit. The host sets it from what the device can spare.
+         */memoryBudget: UInt64?) {
         self.resolution = resolution
         self.isoLevel = isoLevel
         self.heightMm = heightMm
         self.flatBase = flatBase
         self.decoder = decoder
+        self.memoryBudget = memoryBudget
     }
 
     
@@ -709,7 +788,8 @@ public struct FfiConverterTypeFieldMeshOptions: FfiConverterRustBuffer {
                 isoLevel: FfiConverterOptionFloat.read(from: &buf), 
                 heightMm: FfiConverterDouble.read(from: &buf), 
                 flatBase: FfiConverterBool.read(from: &buf), 
-                decoder: FfiConverterTypeFieldDecoderChoice.read(from: &buf)
+                decoder: FfiConverterTypeFieldDecoderChoice.read(from: &buf), 
+                memoryBudget: FfiConverterOptionUInt64.read(from: &buf)
         )
     }
 
@@ -719,6 +799,7 @@ public struct FfiConverterTypeFieldMeshOptions: FfiConverterRustBuffer {
         FfiConverterDouble.write(value.heightMm, into: &buf)
         FfiConverterBool.write(value.flatBase, into: &buf)
         FfiConverterTypeFieldDecoderChoice.write(value.decoder, into: &buf)
+        FfiConverterOptionUInt64.write(value.memoryBudget, into: &buf)
     }
 }
 
@@ -1035,6 +1116,11 @@ enum FieldMeshError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError
     case Gpu(reason: String
     )
     /**
+     * The decode would take more memory than `memory_budget` allows; nothing was allocated.
+     */
+    case OverMemoryBudget(needed: UInt64, budget: UInt64
+    )
+    /**
      * The core panicked; a bug in the core, never in the input.
      */
     case Panicked(reason: String
@@ -1078,7 +1164,11 @@ public struct FfiConverterTypeFieldMeshError: FfiConverterRustBuffer {
         case 4: return .Gpu(
             reason: try FfiConverterString.read(from: &buf)
             )
-        case 5: return .Panicked(
+        case 5: return .OverMemoryBudget(
+            needed: try FfiConverterUInt64.read(from: &buf), 
+            budget: try FfiConverterUInt64.read(from: &buf)
+            )
+        case 6: return .Panicked(
             reason: try FfiConverterString.read(from: &buf)
             )
 
@@ -1112,8 +1202,14 @@ public struct FfiConverterTypeFieldMeshError: FfiConverterRustBuffer {
             FfiConverterString.write(reason, into: &buf)
             
         
-        case let .Panicked(reason):
+        case let .OverMemoryBudget(needed,budget):
             writeInt(&buf, Int32(5))
+            FfiConverterUInt64.write(needed, into: &buf)
+            FfiConverterUInt64.write(budget, into: &buf)
+            
+        
+        case let .Panicked(reason):
+            writeInt(&buf, Int32(6))
             FfiConverterString.write(reason, into: &buf)
             
         }
@@ -1249,6 +1345,30 @@ fileprivate struct FfiConverterOptionUInt32: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionUInt64: FfiConverterRustBuffer {
+    typealias SwiftType = UInt64?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterUInt64.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterUInt64.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionFloat: FfiConverterRustBuffer {
     typealias SwiftType = Float?
 
@@ -1348,6 +1468,18 @@ public func fieldMeshFromTriplane(triplane: FieldTriplane, decoderJson: String, 
     )
 })
 }
+/**
+ * Reads the manifest at `path` and its sidecar, which must be a relative path inside the
+ * manifest's folder: the one place a platform resolves a manifest's file name.
+ */
+public func fieldReadManifest(path: String)throws  -> FieldFile  {
+    return try  FfiConverterTypeFieldFile_lift(try rustCallWithError(FfiConverterTypeFieldMeshError_lift) {
+        uniffiCallStatus in
+    uniffi_sampo3d_field_ffi_fn_func_field_read_manifest(
+        FfiConverterString.lower(path),uniffiCallStatus
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -1368,6 +1500,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sampo3d_field_ffi_checksum_func_field_mesh_from_triplane() != 25389) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sampo3d_field_ffi_checksum_func_field_read_manifest() != 25003) {
         return InitializationResult.apiChecksumMismatch
     }
 

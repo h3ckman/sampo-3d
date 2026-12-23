@@ -82,7 +82,8 @@ impl std::error::Error for IsoGridError {}
 
 impl IsoGrid<'_> {
     /// Checks the grid can be meshed: at least 2 samples a side, as many values as the shape
-    /// needs, finite bounds with min < max, and a finite level.
+    /// needs, finite bounds with min < max, and a finite level. The padded grid's vertices must
+    /// fit `u32` indices: at most [`VERTICES_PER_POINT`] per padded sample.
     pub fn check(&self) -> Result<(), IsoGridError> {
         let [nx, ny, nz] = self.shape;
         if nx < 2 || ny < 2 || nz < 2 {
@@ -91,8 +92,13 @@ impl IsoGrid<'_> {
         let count = nx
             .checked_mul(ny)
             .and_then(|n| n.checked_mul(nz))
-            .filter(|&n| u32::try_from(n * 3).is_ok())
             .ok_or(IsoGridError::BadShape(self.shape))?;
+        let padded = self.shape.iter().try_fold(VERTICES_PER_POINT, |n, &side| {
+            side.checked_add(2).and_then(|side| n.checked_mul(side))
+        });
+        if padded.is_none_or(|v| u32::try_from(v).is_err()) {
+            return Err(IsoGridError::BadShape(self.shape));
+        }
         if self.values.len() != count {
             return Err(IsoGridError::WrongLength {
                 expected: count,
@@ -111,6 +117,10 @@ impl IsoGrid<'_> {
         Ok(())
     }
 }
+
+/// The most vertices extraction makes per padded sample: one on each of the three edges leaving
+/// it, and the middles of at most four loops in the cell it's the low corner of.
+pub const VERTICES_PER_POINT: usize = 7;
 
 /// A cell corner: bit 0 is +x, bit 1 +y, bit 2 +z.
 fn corner_offset(c: usize) -> [usize; 3] {
@@ -341,6 +351,11 @@ impl EdgeLayer {
     }
 }
 
+/// The next vertex's number; [`IsoGrid::check`] bounds the count to fit.
+fn vertex_id(positions: &[[f32; 3]]) -> u32 {
+    u32::try_from(positions.len()).expect("IsoGrid::check bounds the vertices to u32")
+}
+
 fn extract(field: &Padded<'_>, stop: Stop<'_>) -> Result<Mesh, Cancelled> {
     let table = case_table();
     // Padded sizes: n + 2 points, n + 1 cells a side.
@@ -386,7 +401,7 @@ fn extract(field: &Padded<'_>, stop: Stop<'_>) -> Result<Mesh, Cancelled> {
                     let slot = layer.slot(j + dy, k + dz, axis);
                     if *slot == u32::MAX {
                         let at = field.crossing([i + dx, j + dy, k + dz], axis);
-                        *slot = positions.len() as u32;
+                        *slot = vertex_id(positions);
                         positions.push(at.map(|v| v as f32));
                     }
                     *slot
@@ -404,7 +419,7 @@ fn extract(field: &Padded<'_>, stop: Stop<'_>) -> Result<Mesh, Cancelled> {
                             sum[a] += f64::from(positions[id as usize][a]);
                         }
                     }
-                    let center = positions.len() as u32;
+                    let center = vertex_id(&positions);
                     positions.push(sum.map(|v| (v / ids.len() as f64) as f32));
                     for w in 0..ids.len() {
                         triangles.push([center, ids[w], ids[(w + 1) % ids.len()]]);

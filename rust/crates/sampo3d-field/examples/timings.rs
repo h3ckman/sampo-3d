@@ -11,8 +11,8 @@
 use std::time::Instant;
 
 use sampo3d_field::{
-    Activation, Decoder, DensityActivation, FeatureReduction, FieldGrid, GpuDecoder, Inside, Layer,
-    Meshing, PlaneAxes, Precision, PrintOptions, Triplane, decode, printable,
+    Activation, DecodeOptions, Decoder, DensityActivation, FeatureReduction, FieldGrid, GpuDecoder,
+    Inside, Layer, Meshing, PlaneAxes, Precision, PrintOptions, Triplane, decode, printable,
 };
 
 fn noise(seed: &mut u64) -> f32 {
@@ -92,7 +92,7 @@ fn main() {
     let (label, grid) = match which {
         "cpu" => (
             "CPU reference",
-            decode(&triplane, &decoder, n, None).unwrap(),
+            decode(&triplane, &decoder, &DecodeOptions::resolution(n)).unwrap(),
         ),
         "gpu" | "gpu16" => {
             let precision = if which == "gpu" {
@@ -103,11 +103,17 @@ fn main() {
             let gpu = GpuDecoder::new(precision).unwrap();
             let opened = start.elapsed();
             let begin = Instant::now();
-            let grid = gpu.decode(&triplane, &decoder, n, None).unwrap();
+            let grid = gpu
+                .decode(&triplane, &decoder, &DecodeOptions::resolution(n))
+                .unwrap();
             println!(
                 "GPU {} ({}): opened in {:.0} ms",
                 gpu.adapter(),
-                if gpu.is_half() { "16-bit" } else { "32-bit" },
+                if gpu.supports_half() {
+                    "16-bit"
+                } else {
+                    "32-bit"
+                },
                 opened.as_secs_f64() * 1e3
             );
             println!("decode {n}³: {:.0} ms", begin.elapsed().as_secs_f64() * 1e3);

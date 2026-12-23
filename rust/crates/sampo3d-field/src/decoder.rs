@@ -231,7 +231,7 @@ impl Decoder {
 
     /// A decoder from its manifest file, with the sidecar it names beside it.
     pub fn load(manifest: &Path) -> Result<Decoder, FieldError> {
-        let (json, sidecar) = format::read_with_sidecar(manifest)?;
+        let (json, sidecar) = format::read_manifest(manifest)?;
         Decoder::from_manifest(&json, &sidecar)
     }
 
@@ -412,19 +412,68 @@ pub(crate) fn grid_point(i: usize, n: usize, radius: f32) -> f32 {
     normalized([p; 3], radius)[0]
 }
 
-/// The CPU reference: `decoder`'s density at every point of a `resolution`³ grid over
-/// −radius..radius (TripoSR's `extract_mesh`), on every core. The grid's surface is at
-/// `iso_level`, or the decoder's own [`Meshing::iso_level`]; denser is inside.
+/// The largest grid decoded: 512³ is 512 MiB of densities, already more than a phone app can
+/// spare beside the model.
+pub const MAX_RESOLUTION: usize = 512;
+
+/// How to decode a triplane into a grid.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DecodeOptions {
+    /// Grid points per side, 2 to [`MAX_RESOLUTION`] (TripoSR: 256).
+    pub resolution: usize,
+    /// The density at the surface; `None` for the decoder's own [`Meshing::iso_level`].
+    pub iso_level: Option<f32>,
+    /// The most memory the decode may take, in bytes, checked before anything is allocated;
+    /// `None` for no limit. The host sets it from what the device can spare: Sampo3D knows no
+    /// device's numbers.
+    pub memory_budget: Option<u64>,
+}
+
+impl DecodeOptions {
+    /// A `resolution`³ grid at the decoder's iso level, with no memory limit.
+    pub fn resolution(resolution: usize) -> DecodeOptions {
+        DecodeOptions {
+            resolution,
+            iso_level: None,
+            memory_budget: None,
+        }
+    }
+}
+
+/// [`FieldError::OverMemoryBudget`] when `needed` is over `budget`.
+pub(crate) fn check_budget(needed: u64, budget: Option<u64>) -> Result<(), FieldError> {
+    match budget {
+        Some(budget) if needed > budget => Err(FieldError::OverMemoryBudget { needed, budget }),
+        _ => Ok(()),
+    }
+}
+
+/// The CPU reference's peak memory for a `resolution`³ grid: the densities, plus each thread's
+/// buffers.
+pub fn cpu_decode_peak_bytes(triplane: &Triplane, decoder: &Decoder, resolution: usize) -> u64 {
+    let n = resolution as u64;
+    let threads = std::thread::available_parallelism().map_or(1, |t| t.get()) as u64;
+    let scratch =
+        (2 * decoder.width().max(3 * triplane.channels()) + 3 * triplane.channels()) as u64 * 4;
+    n * n * n * 4 + n * 4 + threads * scratch
+}
+
+/// The CPU reference: `decoder`'s density at every point of a grid over −radius..radius
+/// (TripoSR's `extract_mesh`), on every core. Denser is inside. Refused before allocating when
+/// [`cpu_decode_peak_bytes`] is over the budget.
 pub fn decode(
     triplane: &Triplane,
     decoder: &Decoder,
-    resolution: usize,
-    iso_level: Option<f32>,
+    options: &DecodeOptions,
 ) -> Result<FieldGrid, FieldError> {
     decoder.check_triplane(triplane)?;
-    let level = resolve_level(decoder, iso_level)?;
-    check_resolution(resolution)?;
-    let n = resolution;
+    let level = resolve_level(decoder, options.iso_level)?;
+    check_resolution(options.resolution)?;
+    let n = options.resolution;
+    check_budget(
+        cpu_decode_peak_bytes(triplane, decoder, n),
+        options.memory_budget,
+    )?;
     let coordinates: Vec<f32> = (0..n).map(|i| grid_point(i, n, decoder.radius)).collect();
     let mut values = vec![0.0f32; n * n * n];
     let threads = std::thread::available_parallelism()
@@ -467,11 +516,11 @@ pub(crate) fn resolve_level(decoder: &Decoder, iso_level: Option<f32>) -> Result
 }
 
 pub(crate) fn check_resolution(resolution: usize) -> Result<(), FieldError> {
-    if (2..=1024).contains(&resolution) {
+    if (2..=MAX_RESOLUTION).contains(&resolution) {
         Ok(())
     } else {
         Err(FieldError::BadOption(format!(
-            "resolution {resolution}; 2 to 1024"
+            "resolution {resolution}; 2 to {MAX_RESOLUTION}"
         )))
     }
 }

@@ -163,7 +163,7 @@ impl Triplane {
 
     /// A triplane from its manifest file, with the sidecar it names beside it.
     pub fn load(manifest: &Path) -> Result<Triplane, FieldError> {
-        let (json, sidecar) = format::read_with_sidecar(manifest)?;
+        let (json, sidecar) = format::read_manifest(manifest)?;
         Triplane::from_manifest(&json, &sidecar)
     }
 

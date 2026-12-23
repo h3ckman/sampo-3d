@@ -48,7 +48,7 @@ mod triangulate;
 use std::collections::HashMap;
 
 pub use cut::{CutReport, Plane};
-pub use isosurface::{Inside, IsoGrid, IsoGridError};
+pub use isosurface::{Inside, IsoGrid, IsoGridError, VERTICES_PER_POINT};
 pub use recipe::{Operation, RECIPE_FORMAT, Recipe, RecipeError, ScaleReference};
 pub use repair::{RepairOptions, RepairReport};
 pub use topology::Health;

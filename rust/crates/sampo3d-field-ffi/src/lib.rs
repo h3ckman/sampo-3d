@@ -14,10 +14,9 @@ use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
 
 use sampo3d_field::{
-    BaseCut, Decoder, FieldError, FieldGrid, GpuDecoder, PlaneAxes, Precision, PrintOptions,
-    Triplane, decode, printable,
+    BaseCut, DecodeOptions, Decoder, FieldError, FieldGrid, GpuDecoder, PlaneAxes, Precision,
+    PrintOptions, Triplane, decode, printable,
 };
-use sampo3d_mesh::RepairOptions;
 
 uniffi::setup_scaffolding!();
 
@@ -64,6 +63,9 @@ pub struct FieldMeshOptions {
     pub flat_base: bool,
     /// Which decoder runs. Ignored for a grid.
     pub decoder: FieldDecoderChoice,
+    /// The most memory the decode may take, in bytes, checked before anything is allocated;
+    /// `None` for no limit. The host sets it from what the device can spare.
+    pub memory_budget: Option<u64>,
 }
 
 /// The printable mesh and what made it.
@@ -109,6 +111,8 @@ pub enum FieldMeshError {
     NoSurface,
     /// The GPU was asked for and couldn't be used, or failed.
     Gpu { reason: String },
+    /// The decode would take more memory than `memory_budget` allows; nothing was allocated.
+    OverMemoryBudget { needed: u64, budget: u64 },
     /// The core panicked; a bug in the core, never in the input.
     Panicked { reason: String },
 }
@@ -120,6 +124,10 @@ impl std::fmt::Display for FieldMeshError {
             FieldMeshError::BadOption { reason } => write!(f, "bad option: {reason}"),
             FieldMeshError::NoSurface => write!(f, "the field never crosses its iso level"),
             FieldMeshError::Gpu { reason } => write!(f, "GPU: {reason}"),
+            FieldMeshError::OverMemoryBudget { needed, budget } => write!(
+                f,
+                "needs {needed} bytes of memory at its peak, over the budget of {budget}"
+            ),
             FieldMeshError::Panicked { reason } => write!(f, "the core panicked: {reason}"),
         }
     }
@@ -137,6 +145,9 @@ impl From<FieldError> for FieldMeshError {
             FieldError::BadOption(r) => FieldMeshError::BadOption { reason: r },
             FieldError::NoSurface => FieldMeshError::NoSurface,
             FieldError::Gpu(r) => FieldMeshError::Gpu { reason: r },
+            FieldError::OverMemoryBudget { needed, budget } => {
+                FieldMeshError::OverMemoryBudget { needed, budget }
+            }
         }
     }
 }
@@ -207,13 +218,12 @@ fn finish(
     let extract_ms = milliseconds(start);
     let start = Instant::now();
     let print = PrintOptions {
-        height_mm: options.height_mm,
-        repair: RepairOptions::default(),
         base: if options.flat_base {
             PrintOptions::height(options.height_mm).base
         } else {
             BaseCut::None
         },
+        ..PrintOptions::height(options.height_mm)
     };
     let (printed, report) = printable(&mesh, &print)?;
     let printable_ms = milliseconds(start);
@@ -238,6 +248,25 @@ fn finish(
     })
 }
 
+/// A manifest file and the sidecar its `data.file` names.
+#[derive(uniffi::Record, Clone, Debug, PartialEq)]
+pub struct FieldFile {
+    /// The manifest's JSON.
+    pub json: String,
+    /// The sidecar's bytes.
+    pub sidecar: Vec<u8>,
+}
+
+/// Reads the manifest at `path` and its sidecar, which must be a relative path inside the
+/// manifest's folder: the one place a platform resolves a manifest's file name.
+#[uniffi::export]
+pub fn field_read_manifest(path: String) -> Result<FieldFile, FieldMeshError> {
+    guarded(|| {
+        let (json, sidecar) = sampo3d_field::read_manifest(std::path::Path::new(&path))?;
+        Ok(FieldFile { json, sidecar })
+    })
+}
+
 /// A triplane decoded by `decoder` (a `sampo3d-triplane-decoder` manifest's JSON and its
 /// sidecar's bytes), meshed closed and made printable.
 #[uniffi::export]
@@ -259,18 +288,25 @@ pub fn field_mesh_from_triplane(
                     reason: "no resolution: the decoder's manifest has none, so pass one".into(),
                 })?,
         };
+        let decode_options = DecodeOptions {
+            resolution,
+            iso_level: options.iso_level,
+            memory_budget: options.memory_budget,
+        };
         let start = Instant::now();
         let on_gpu = |precision| -> Result<(FieldGrid, String), FieldError> {
             let gpu = gpu(precision)?;
-            let grid = gpu.decode(&triplane, &decoder, resolution, options.iso_level)?;
-            let bits = if gpu.is_half() { "16-bit" } else { "32-bit" };
+            let half = gpu.uses_half(&triplane, &decoder)?;
+            let grid = gpu.decode(&triplane, &decoder, &decode_options)?;
+            let bits = match (half, gpu.supports_half()) {
+                (true, _) => "16-bit",
+                (false, true) => "32-bit (values too large for 16-bit)",
+                (false, false) => "32-bit",
+            };
             Ok((grid, format!("{} {bits}", gpu.adapter())))
         };
         let on_cpu = || -> Result<(FieldGrid, String), FieldError> {
-            Ok((
-                decode(&triplane, &decoder, resolution, options.iso_level)?,
-                "CPU".into(),
-            ))
+            Ok((decode(&triplane, &decoder, &decode_options)?, "CPU".into()))
         };
         let (grid, used) = match options.decoder {
             FieldDecoderChoice::Gpu => on_gpu(Precision::F32)?,

@@ -12,9 +12,9 @@ use std::sync::Mutex;
 use bytemuck::{Pod, Zeroable};
 use wgpu::util::DeviceExt;
 
-use crate::decoder::{FeatureReduction, check_resolution, resolve_level};
+use crate::decoder::{FeatureReduction, check_budget, check_resolution, resolve_level};
 use crate::safetensors::f32_to_f16;
-use crate::{Decoder, FieldError, FieldGrid, Inside, Triplane};
+use crate::{DecodeOptions, Decoder, FieldError, FieldGrid, Inside, Triplane};
 
 const SHADER: &str = include_str!("decode.wgsl");
 
@@ -56,6 +56,8 @@ pub struct GpuDecoder {
     device: wgpu::Device,
     queue: wgpu::Queue,
     adapter: String,
+    precision: Precision,
+    /// Whether 16-bit storage is on the table: asked for (or automatic) and the device has it.
     half: bool,
     layout: wgpu::BindGroupLayout,
     pipeline_layout: wgpu::PipelineLayout,
@@ -180,6 +182,7 @@ impl GpuDecoder {
             device,
             queue,
             adapter,
+            precision,
             half,
             layout,
             pipeline_layout,
@@ -192,9 +195,74 @@ impl GpuDecoder {
         &self.adapter
     }
 
-    /// Whether weights and hidden values are stored in 16 bits.
-    pub fn is_half(&self) -> bool {
+    /// Whether this decoder may store weights and hidden values in 16 bits: 16-bit or
+    /// automatic precision on a device with `SHADER_F16`. [`GpuDecoder::uses_half`] says whether
+    /// a given decode does.
+    pub fn supports_half(&self) -> bool {
         self.half
+    }
+
+    /// Whether decoding `triplane` with `decoder` stores 16-bit values: only where this decoder
+    /// supports it and every weight, bias and triplane value fits in 16 bits (at most 65504 in
+    /// size, where larger values would become infinity). Automatic precision falls back to
+    /// 32-bit when they don't fit; 16-bit precision fails with [`FieldError::Gpu`].
+    pub fn uses_half(&self, triplane: &Triplane, decoder: &Decoder) -> Result<bool, FieldError> {
+        if !self.half {
+            return Ok(false);
+        }
+        let fits = |v: &f32| v.is_finite() && v.abs() <= 65504.0;
+        let weights_fit = decoder.layers.iter().all(|l| {
+            l.weight.iter().all(fits) && l.bias.as_ref().is_none_or(|b| b.iter().all(fits))
+        });
+        let fit = weights_fit && triplane.values().iter().all(fits);
+        match (fit, self.precision) {
+            (true, _) => Ok(true),
+            (false, Precision::F16) => Err(FieldError::Gpu(
+                "a weight or triplane value is larger than 16 bits hold (65504), so 16-bit \
+                 precision would turn it into infinity; use 32-bit or automatic precision"
+                    .into(),
+            )),
+            (false, _) => Ok(false),
+        }
+    }
+
+    /// Slabs of x-layers that fit the device's buffer limits, and their size in bytes.
+    fn slabs(&self, resolution: usize) -> Result<(u64, u64), FieldError> {
+        let n = resolution as u64;
+        let limits = self.device.limits();
+        let largest = limits
+            .max_storage_buffer_binding_size
+            .min(limits.max_buffer_size);
+        let layer_bytes = n * n * 4;
+        let layers = (largest / layer_bytes)
+            .min((MAX_POINTS_PER_SLAB / (n * n)).max(1))
+            .min(n);
+        if layers == 0 {
+            return Err(FieldError::Gpu(format!(
+                "one {n}² layer of the grid ({layer_bytes} bytes) is more than this GPU's buffers \
+                 hold ({largest} bytes)"
+            )));
+        }
+        Ok((layers, layers * layer_bytes))
+    }
+
+    /// The decode's peak memory for a `resolution`³ grid: the densities read back, the slab's
+    /// buffer and its readback copy, the triplane and the weights (on Apple GPUs, all of it is
+    /// the app's memory).
+    pub fn decode_peak_bytes(
+        &self,
+        triplane: &Triplane,
+        decoder: &Decoder,
+        resolution: usize,
+    ) -> Result<u64, FieldError> {
+        let n = resolution as u64;
+        let (_, slab_bytes) = self.slabs(resolution)?;
+        let weights: u64 = decoder
+            .layers
+            .iter()
+            .map(|l| ((l.inputs.div_ceil(4) * 4 + 1) * l.outputs.div_ceil(4) * 4) as u64 * 4)
+            .sum();
+        Ok(n * n * n * 4 + 2 * slab_bytes + triplane.values().len() as u64 * 4 + weights)
     }
 
     fn pipeline(&self, source: String) -> wgpu::ComputePipeline {
@@ -222,57 +290,51 @@ impl GpuDecoder {
         pipeline
     }
 
-    /// `decoder`'s density at every point of a `resolution`³ grid over −radius..radius, as
-    /// [`crate::decode`] computes it on the CPU, within float rounding (32-bit) or 16-bit
-    /// storage's rounding.
+    /// `decoder`'s density at every point of a grid over −radius..radius, as [`crate::decode`]
+    /// computes it on the CPU, within float rounding (32-bit) or 16-bit storage's rounding.
+    /// Every buffer is sized against the device's limits, and the whole against the budget,
+    /// before anything is allocated: on Metal, wgpu 31 panics on an oversized buffer and can't
+    /// report running out of memory.
     pub fn decode(
         &self,
         triplane: &Triplane,
         decoder: &Decoder,
-        resolution: usize,
-        iso_level: Option<f32>,
+        options: &DecodeOptions,
     ) -> Result<FieldGrid, FieldError> {
         decoder.check_triplane(triplane)?;
-        let level = resolve_level(decoder, iso_level)?;
-        check_resolution(resolution)?;
+        let level = resolve_level(decoder, options.iso_level)?;
+        check_resolution(options.resolution)?;
+        let resolution = options.resolution;
         let n = resolution as u64;
+        let half = self.uses_half(triplane, decoder)?;
+        let (slab_layers, slab_bytes) = self.slabs(resolution)?;
+        check_budget(
+            self.decode_peak_bytes(triplane, decoder, resolution)?,
+            options.memory_budget,
+        )?;
         let (weights, source) = shader(
             decoder,
             decoder.features(triplane),
             triplane.channels(),
-            self.half,
+            half,
         );
-        let weight_bytes: Vec<u8> = if self.half {
+        let weight_bytes: Vec<u8> = if half {
             let halves: Vec<u16> = weights.iter().map(|&w| f32_to_f16(w)).collect();
             bytemuck::cast_slice(&halves).to_vec()
         } else {
             bytemuck::cast_slice(&weights).to_vec()
         };
-
-        // Slabs of x-layers that fit the adapter's limits.
         let limits = self.device.limits();
-        let layer_bytes = n * n * 4;
-        let fits = limits
+        let largest = limits
             .max_storage_buffer_binding_size
-            .min(limits.max_buffer_size)
-            / layer_bytes;
-        let slab_layers = fits.min((MAX_POINTS_PER_SLAB / (n * n)).max(1)).min(n);
-        if slab_layers == 0 {
-            return Err(FieldError::Gpu(format!(
-                "one {n}² layer of the grid ({layer_bytes} bytes) is more than this GPU binds"
-            )));
-        }
-        // Every buffer is sized against the limits before wgpu sees it: on Metal, wgpu 31
-        // panics on an oversized buffer and can't report running out of memory.
-        let slab_bytes = slab_layers * layer_bytes;
+            .min(limits.max_buffer_size);
         for (what, bytes) in [
             ("the triplane", (triplane.values().len() * 4) as u64),
             ("the weights", weight_bytes.len() as u64),
-            ("a slab of the grid", slab_bytes),
         ] {
-            if bytes > limits.max_storage_buffer_binding_size.min(limits.max_buffer_size) {
+            if bytes > largest {
                 return Err(FieldError::Gpu(format!(
-                    "{what} ({bytes} bytes) is more than this GPU's buffers hold"
+                    "{what} ({bytes} bytes) is more than this GPU's buffers hold ({largest} bytes)"
                 )));
             }
         }
