@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 [package]
 name = "sampo3d-bench"
-description = "Measurements only: the simplifier trial and the 3D text benchmark (forge's 3D memory plan, questions 6 and 8), writing PerfKit run files"
+description = "Measurements only: the simplifier trial, the 3D text benchmark (forge's 3D memory plan, questions 6 and 8) and the renderer's, writing PerfKit run files"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -55,6 +55,12 @@ harness = false
 
 [[bench]]
 name = "zero_copy"
+harness = false
+
+# What wgpu's memory counters cost (h3ckman/sampo-3d#108); run it with and without
+# --features sampo3d-render/memory-counters.
+[[bench]]
+name = "render"
 harness = false
 
 # Binary size (scripts/simplifier-size.sh): tiny iOS libraries, compared stripped.

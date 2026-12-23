@@ -31,6 +31,11 @@ fn output(program: &str, args: &[&str]) -> Option<String> {
         .then(|| String::from_utf8_lossy(&out.stdout).trim().to_owned())
 }
 
+/// The machine's load average now (1, 5 and 15 minutes), as `sysctl` prints it.
+pub fn load_average() -> Value {
+    json!(output("sysctl", &["-n", "vm.loadavg"]).unwrap_or_else(|| "unknown".into()))
+}
+
 /// The environment block: the fingerprint (model, OS, runtime, arch, build), versions and the
 /// commit, with `-dirty` for uncommitted changes (it panics when git can't say). Thermal state,
 /// low power and charging aren't read on a Mac host: they're recorded as unknown.
@@ -64,7 +69,7 @@ pub fn environment() -> Value {
         "versions": { "sampo-3d": env!("CARGO_PKG_VERSION"), "commit": commit },
         // The machine's load when the run started (1, 5 and 15 minutes): numbers taken under
         // other work's load aren't comparable.
-        "loadAverage": output("sysctl", &["-n", "vm.loadavg"]).unwrap_or_else(|| "unknown".into()),
+        "loadAverage": load_average(),
         "thermal": "unknown",
         "lowPower": "unknown",
         "charging": "unknown",
