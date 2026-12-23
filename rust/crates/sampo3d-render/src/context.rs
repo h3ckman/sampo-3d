@@ -104,11 +104,16 @@ impl Context {
         let (instance, adapter, memory_budget) = open_adapter(process_limit).await?;
         let supported = adapter.limits();
         // Modest defaults every target meets, with the adapter's own texture and buffer sizes
-        // (big iPad drawables, plates of millions of triangles or moves).
+        // (big iPad drawables, plates of millions of triangles or moves) and its own binding
+        // alignments: photo to 3D binds a host's buffer at the offset the GPU allows, 32 bytes
+        // on Apple GPUs (h3ckman/sampo-3d#94); the layers' 256-byte object stride is a multiple
+        // of any of them.
         let mut limits = wgpu::Limits {
             max_storage_buffer_binding_size: supported.max_storage_buffer_binding_size,
             max_buffer_size: supported.max_buffer_size,
-            ..wgpu::Limits::downlevel_defaults().using_resolution(supported.clone())
+            ..wgpu::Limits::downlevel_defaults()
+                .using_resolution(supported.clone())
+                .using_alignment(supported.clone())
         };
         adjust(&mut limits);
         let (device, queue) = adapter

@@ -34,8 +34,8 @@ public enum PhotoGridQuantity: Sendable, Hashable {
 /// (h3ckman/sampo-3d#94). The memory must be unwritten until the call returns. Its numbers
 /// aren't `Sendable`, so it's a type of its own beside ``PhotoTriplane``.
 public enum PhotoTriplaneBuffer {
-    /// The numbers in the host's Metal buffer, `offset` bytes in: bound on the GPU without a
-    /// copy. The buffer must be in shared storage and on
+    /// The numbers in the host's Metal buffer, `offset` bytes in, a multiple of 32 (Apple GPUs'
+    /// storage-binding alignment): bound on the GPU without a copy. The buffer must be in shared storage and on
     /// ``Sampo3DRender/RenderContext/metalDevice``: set the model's
     /// `MLModelConfiguration.preferredMetalDevice` to it.
     case metalBuffer(any MTLBuffer, offset: Int = 0, sampleType: PhotoSampleType,
@@ -53,7 +53,8 @@ public enum PhotoTriplaneBuffer {
 /// in millimeters, Z up: read in place, never copied (h3ckman/sampo-3d#94). The memory must be
 /// unwritten until the call returns.
 public enum PhotoGridBuffer {
-    /// The samples in the host's Metal buffer (shared storage), `offset` bytes in.
+    /// The samples in the host's Metal buffer (shared storage), `offset` bytes in, a multiple of
+    /// a sample's size.
     case metalBuffer(any MTLBuffer, offset: Int = 0, sampleType: PhotoSampleType, shape: SIMD3<Int>,
                      boundsMin: SIMD3<Double>, boundsMax: SIMD3<Double>, isoLevel: Float,
                      quantity: PhotoGridQuantity)

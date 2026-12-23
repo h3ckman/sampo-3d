@@ -217,7 +217,9 @@ mod triplane {
                     required_limits: wgpu::Limits {
                         max_storage_buffer_binding_size: supported.max_storage_buffer_binding_size,
                         max_buffer_size: supported.max_buffer_size,
-                        ..wgpu::Limits::downlevel_defaults().using_resolution(supported.clone())
+                        ..wgpu::Limits::downlevel_defaults()
+                            .using_resolution(supported.clone())
+                            .using_alignment(supported.clone())
                     },
                     ..Default::default()
                 })

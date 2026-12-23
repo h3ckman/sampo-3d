@@ -54,7 +54,9 @@ pub const VKF_DECODER_CPU: u32 = 3;
 
 /// The host's numbers: `count` of `sample_type`, either at `values` (any memory, aligned for
 /// the type) or in `metal_buffer` (an `id<MTLBuffer>` in shared storage) from `metal_offset`
-/// bytes. Exactly one of `values` and `metal_buffer` is set.
+/// bytes. Exactly one of `values` and `metal_buffer` is set. `metal_offset` is a multiple of
+/// the type's size; for a triplane, which the GPU binds in place, a multiple of 32 bytes (Apple
+/// GPUs' storage-binding alignment).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VkfSamples {

@@ -144,7 +144,9 @@ mod gpu {
                     required_limits: wgpu::Limits {
                         max_storage_buffer_binding_size: supported.max_storage_buffer_binding_size,
                         max_buffer_size: supported.max_buffer_size,
-                        ..wgpu::Limits::downlevel_defaults().using_resolution(supported.clone())
+                        ..wgpu::Limits::downlevel_defaults()
+                            .using_resolution(supported.clone())
+                            .using_alignment(supported.clone())
                     },
                     ..Default::default()
                 })
@@ -255,21 +257,26 @@ mod metal {
             ),
             (SampleType::F16, le(&halves, |h| h.0.to_le_bytes().to_vec())),
         ] {
-            // At an offset, as a host's slice of a bigger buffer would be.
-            let offset = 256;
-            let host = buffer(
-                &device,
-                &bytes,
-                offset,
-                MTLResourceOptions::StorageModeShared,
-            );
-            // SAFETY: nothing writes the buffer while it's borrowed.
-            let metal =
-                unsafe { MetalSamples::new(&host, ByteOffset(offset as u64), sample_type, count) }
-                    .unwrap();
-            let view = TriplaneView::with_metal_buffer(40, 64, 64, metal, PlaneAxes::TRIPOSR, 0.87)
+            // At an offset, as a host's slice of a bigger buffer would be: Metal's own binding
+            // alignment, 32 bytes, as the device asks the adapter for it, and a larger one.
+            assert_eq!(device.limits().min_storage_buffer_offset_alignment, 32);
+            for offset in [32, 256] {
+                let host = buffer(
+                    &device,
+                    &bytes,
+                    offset,
+                    MTLResourceOptions::StorageModeShared,
+                );
+                // SAFETY: nothing writes the buffer while it's borrowed.
+                let metal = unsafe {
+                    MetalSamples::new(&host, ByteOffset(offset as u64), sample_type, count)
+                }
                 .unwrap();
-            gpu::same_as_owned(&device, &queue, &name, view, &owned);
+                let view =
+                    TriplaneView::with_metal_buffer(40, 64, 64, metal, PlaneAxes::TRIPOSR, 0.87)
+                        .unwrap();
+                gpu::same_as_owned(&device, &queue, &name, view, &owned);
+            }
         }
     }
 
