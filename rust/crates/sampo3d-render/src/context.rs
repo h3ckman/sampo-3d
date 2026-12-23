@@ -114,7 +114,9 @@ impl Context {
         let (device, queue) = adapter
             .request_device(&wgpu::DeviceDescriptor {
                 label: Some("Sampo3D"),
-                required_features: wgpu::Features::empty(),
+                // 16-bit floats in shaders where the adapter has them (every Apple GPU), so photo
+                // to 3D's decoder can share this device and its memory budget (h3ckman/sampo-3d#94).
+                required_features: adapter.features() & wgpu::Features::SHADER_F16,
                 required_limits: limits,
                 memory_hints: wgpu::MemoryHints::MemoryUsage,
                 trace: wgpu::Trace::Off,

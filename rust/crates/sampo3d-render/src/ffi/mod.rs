@@ -158,6 +158,27 @@ pub unsafe extern "C" fn vkr_context_describe(
     text.len()
 }
 
+/// The context's Metal device, an `id<MTLDevice>`, unretained and alive as long as the context;
+/// NULL where the backend isn't Metal. A host sets its Core ML model's `preferredMetalDevice` to
+/// it, so the model's outputs are on the device the renderer and photo to 3D's decoder use
+/// (h3ckman/sampo-3d#94).
+///
+/// # Safety
+/// `context` came from `vkr_context_create`.
+#[cfg(target_vendor = "apple")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn vkr_context_metal_device(context: *const Context) -> *const c_void {
+    let Some(context) = (unsafe { context.as_ref() }) else {
+        return std::ptr::null();
+    };
+    // SAFETY: the guard is only read, for the device's handle; the wgpu device holds a retain on
+    // that MTLDevice for as long as the context lives.
+    match unsafe { context.device().as_hal::<wgpu::hal::api::Metal>() } {
+        Some(hal) => objc2::rc::Retained::as_ptr(hal.raw_device()).cast(),
+        None => std::ptr::null(),
+    }
+}
+
 /// # Safety
 /// `context` is valid.
 #[unsafe(no_mangle)]

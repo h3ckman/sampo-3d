@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 [package]
 name = "sampo3d-field-ffi"
-description = "UniFFI bindings for photo to 3D's shared half: a triplane or grid in, a closed, printable mesh and its report out"
+description = "UniFFI and C bindings for photo to 3D's shared half: a triplane or grid in (the C calls borrow the host's memory), a closed, printable mesh and its report out"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -17,7 +17,19 @@ crate-type = ["lib"]
 [dependencies]
 sampo3d-field = { path = "../sampo3d-field" }
 sampo3d-mesh.workspace = true
+# The renderer's GPU context, which the C calls decode on, sharing its memory budget
+# (h3ckman/sampo-3d#94).
+sampo3d-render = { path = "../sampo3d-render" }
 uniffi.workspace = true
+
+[target.'cfg(target_vendor = "apple")'.dependencies]
+wgpu = { workspace = true, features = ["metal"] }
+# The host's `id<MTLBuffer>`, as the C calls take it; the versions wgpu-hal locks.
+objc2 = "0.6.5"
+objc2-metal = { version = "0.3.2", default-features = false, features = ["std", "MTLAllocation", "MTLBuffer", "MTLResource"] }
+
+[target.'cfg(not(target_vendor = "apple"))'.dependencies]
+wgpu = { workspace = true, features = ["vulkan"] }
 
 [lints]
 workspace = true

@@ -30,6 +30,8 @@ wgpu = { workspace = true, features = ["metal"] }
 # Metal's recommendedMaxWorkingSetSize, read from wgpu's own device (crate::memory). wgpu-hal's
 # version, so the lock holds one copy.
 objc2-metal = { version = "0.3.2", default-features = false, features = ["std", "MTLDevice"] }
+# The Metal device's handle for vkr_context_metal_device; the version wgpu-hal locks.
+objc2 = "0.6.5"
 
 [target.'cfg(not(target_vendor = "apple"))'.dependencies]
 wgpu = { workspace = true, features = ["vulkan"] }

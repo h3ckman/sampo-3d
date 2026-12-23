@@ -120,10 +120,12 @@ func rendererHeaderNames(_ symbol: String) -> Bool {
 /// The renderer's newer C API, by what Sampo3DRender calls: `gpuFacts()`
 /// (`vkr_context_gpu_facts`, h3ckman/sampo-3d#81), and the GPU memory budget
 /// (`vkr_context_memory_budget`, `vkr_context_gpu_memory`, and `vkr_context_create`'s process
-/// limit, h3ckman/sampo-3d#78).
+/// limit, h3ckman/sampo-3d#78), and the context's Metal device (`vkr_context_metal_device`,
+/// h3ckman/sampo-3d#94).
 func rendererSwiftSettings() -> [SwiftSetting] {
     [("vkr_context_gpu_facts", "SAMPO3D_RENDER_GPU_FACTS"),
-     ("vkr_context_memory_budget", "SAMPO3D_RENDER_MEMORY_BUDGET")]
+     ("vkr_context_memory_budget", "SAMPO3D_RENDER_MEMORY_BUDGET"),
+     ("vkr_context_metal_device", "SAMPO3D_RENDER_METAL_DEVICE")]
         .filter { rendererHeaderNames($0.0) }
         .map { .define($0.1) }
 }
@@ -162,14 +164,33 @@ func hasFieldModule() -> Bool {
     #endif
 }
 
+/// Photo to 3D's C calls on the host's own memory (`vkf_mesh_triplane`, h3ckman/sampo-3d#94):
+/// Sampo3DField takes an MTLBuffer or MLMultiArray only where the library's headers name them.
+func fieldSwiftSettings() -> [SwiftSetting] {
+    #if canImport(Darwin)
+    let framework = Context.packageDirectory + "/rust/build/\(rustFFIName).xcframework"
+    let borrowed = ["macos-arm64", "ios-arm64-simulator", "ios-arm64"].contains { slice in
+        let header = "\(framework)/\(slice)/Headers/Sampo3DFieldFFI/sampo3d_field.h"
+        guard let data = FileManager.default.contents(atPath: header) else { return false }
+        return String(decoding: data, as: UTF8.self).contains("vkf_mesh_triplane")
+    }
+    return borrowed ? [.define("SAMPO3D_FIELD_BORROWED")] : []
+    #else
+    return []
+    #endif
+}
+
 func field(_ ffi: Target?) -> (products: [Product], targets: [Target]) {
     #if canImport(Darwin)
     guard let binary = ffi?.name, hasFieldModule() else { return ([], []) }
     return ([.library(name: "Sampo3DField", targets: ["Sampo3DField"])],
             [.target(name: "Sampo3DFieldRust", dependencies: [.target(name: binary)],
                      linkerSettings: rustLinker()),
-             .target(name: "Sampo3DField", dependencies: ["Sampo3DFormats", "Sampo3DFieldRust"]),
-             .testTarget(name: "Sampo3DFieldTests", dependencies: ["Sampo3DField", "Sampo3DFormats"])])
+             .target(name: "Sampo3DField",
+                     dependencies: ["Sampo3DFormats", "Sampo3DFieldRust", "Sampo3DRender", .target(name: binary)],
+                     swiftSettings: fieldSwiftSettings()),
+             .testTarget(name: "Sampo3DFieldTests", dependencies: ["Sampo3DField", "Sampo3DFormats", "Sampo3DRender"],
+                         swiftSettings: fieldSwiftSettings())])
     #else
     return ([], [])
     #endif

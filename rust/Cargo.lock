@@ -1500,9 +1500,13 @@ dependencies = [
 name = "sampo3d-field-ffi"
 version = "0.1.0"
 dependencies = [
+ "objc2",
+ "objc2-metal",
  "sampo3d-field",
  "sampo3d-mesh",
+ "sampo3d-render",
  "uniffi",
+ "wgpu",
 ]
 
 [[package]]
@@ -1583,6 +1587,7 @@ dependencies = [
  "bytemuck",
  "glam",
  "naga",
+ "objc2",
  "objc2-metal",
  "png",
  "pollster",
