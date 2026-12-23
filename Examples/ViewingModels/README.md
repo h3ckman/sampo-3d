@@ -87,6 +87,29 @@ moved off the main actor), building RealityKit's meshes, and the first frame, pl
 the main actor was busy. RealityKit's first scene in the app is timed on its own row; it costs
 about a second whatever is shown. Results are kept in Documents as JSON.
 
+## Measure this device's memory limit
+
+In Debug builds, `MemoryProbe.swift` measures how much memory iOS gives the app
+(h3ckman/sampo-3d#81). Launched with `-MemoryProbe run`, it logs the device, its memory and its
+GPU, then allocates 64 MiB at a time, writing to every page, and records the footprint before
+each step until iOS ends the app. The next launch turns that log into a device profile
+(`spec/memory/device-profile.schema.json`) and a PerfKit run file, in the app's
+`Documents/MemoryProbe/<date>-<model>/`. A simulator isn't killed for memory, so there the probe
+stops itself at 4 GiB; only a device gives a real limit.
+
+On a device, with `Configuration/Team.local.xcconfig` set up as above and the device's name in
+place of `<device>` and your team in place of `<TEAM>`, from the repository's root:
+
+1. `xcodebuild build -project Examples/ViewingModels/ViewingModels.xcodeproj -scheme ViewingModels -configuration Debug -destination "platform=iOS,name=<device>" -derivedDataPath .build/memory-probe -allowProvisioningUpdates`
+2. `xcrun devicectl device install app --device "<device>" .build/memory-probe/Build/Products/Debug-iphoneos/ViewingModels.app`
+3. `xcrun devicectl device process launch --device "<device>" org.sampo3d.samples.ViewingModels<TEAM> -MemoryProbe run`, then wait until the app is gone (about a minute).
+4. `xcrun devicectl device process launch --device "<device>" org.sampo3d.samples.ViewingModels<TEAM>`, which writes the profile.
+5. `xcrun devicectl device copy from --device "<device>" --domain-type appDataContainer --domain-identifier org.sampo3d.samples.ViewingModels<TEAM> --source Documents/MemoryProbe --destination ~/Desktop/memory-probe`
+
+To measure with the increased-memory-limit entitlement on, add
+`CODE_SIGN_ENTITLEMENTS=Configuration/MemoryProbe.entitlements` to step 1 and repeat the steps;
+the profile's `increasedMemoryLimit` says which way it was signed.
+
 ## Test
 
 `ViewingModelsUITests` opens every bundled model and checks that its 3D view appears, and the app
