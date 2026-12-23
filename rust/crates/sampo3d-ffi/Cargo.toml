@@ -21,6 +21,9 @@ formats = ["dep:sampo3d-formats-ffi"]
 render = ["dep:sampo3d-render"]
 generators = ["dep:sampo3d-generators-ffi"]
 field = ["dep:sampo3d-field-ffi"]
+# wgpu's memory counters in the renderer (vkr_context_gpu_memory); off until their cost is
+# weighed for release builds (h3ckman/sampo-3d#78).
+memory-counters = ["sampo3d-render?/memory-counters"]
 
 [dependencies]
 sampo3d-formats-ffi = { path = "../sampo3d-formats-ffi", optional = true }

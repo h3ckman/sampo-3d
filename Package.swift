@@ -86,9 +86,10 @@ func wgpuRenderer(_ ffi: Target?) -> (products: [Product], targets: [Target]) {
     return ([.library(name: "Sampo3DRender", targets: ["Sampo3DRender", binary]),
              .library(name: "Sampo3DWGPU", targets: ["Sampo3DWGPU"])],
             [.target(name: "Sampo3DRender", dependencies: [.target(name: binary)],
-                     swiftSettings: hasGPUFacts() ? [.define("SAMPO3D_RENDER_GPU_FACTS")] : [],
+                     swiftSettings: rendererSwiftSettings(),
                      linkerSettings: rustLinker()),
-             .testTarget(name: "Sampo3DRenderTests", dependencies: ["Sampo3DRender"]),
+             .testTarget(name: "Sampo3DRenderTests", dependencies: ["Sampo3DRender"],
+                         swiftSettings: rendererSwiftSettings()),
              .target(name: "Sampo3DWGPU",
                      dependencies: ["Sampo3D", "Sampo3DFormats", "Sampo3DRealityKit", "Sampo3DRender",
                                     .target(name: binary)])])
@@ -99,21 +100,32 @@ func wgpuRenderer(_ ffi: Target?) -> (products: [Product], targets: [Target]) {
 
 let wgpu = wgpuRenderer(rustFFI)
 
-/// Whether the linked renderer library has `vkr_context_gpu_facts`, which Sampo3DRender's
-/// `gpuFacts()` calls (h3ckman/sampo-3d#81). Until a release carries it, that's a local build
-/// (scripts/build-ffi.sh) whose header names it; the release that does adds its own check here.
-/// Without it, `gpuFacts()` throws rather than calling a missing symbol.
-func hasGPUFacts() -> Bool {
+/// Whether the linked renderer library's C header names `symbol`. Sampo3DRender calls newer
+/// parts of the renderer's C API only where it does: until a release carries them, that's a
+/// local build (scripts/build-ffi.sh), and the release that does adds its own check here.
+/// Without them, the Swift API throws rather than calling a missing symbol.
+func rendererHeaderNames(_ symbol: String) -> Bool {
     #if canImport(Darwin)
     let framework = Context.packageDirectory + "/rust/build/\(rustFFIName).xcframework"
     return ["macos-arm64", "ios-arm64-simulator", "ios-arm64"].contains { slice in
         let header = "\(framework)/\(slice)/Headers/Sampo3DRenderFFI/sampo3d_render.h"
         guard let data = FileManager.default.contents(atPath: header) else { return false }
-        return String(decoding: data, as: UTF8.self).contains("vkr_context_gpu_facts")
+        return String(decoding: data, as: UTF8.self).contains(symbol)
     }
     #else
     return false
     #endif
+}
+
+/// The renderer's newer C API, by what Sampo3DRender calls: `gpuFacts()`
+/// (`vkr_context_gpu_facts`, h3ckman/sampo-3d#81), and the GPU memory budget
+/// (`vkr_context_memory_budget`, `vkr_context_gpu_memory`, and `vkr_context_create`'s process
+/// limit, h3ckman/sampo-3d#78).
+func rendererSwiftSettings() -> [SwiftSetting] {
+    [("vkr_context_gpu_facts", "SAMPO3D_RENDER_GPU_FACTS"),
+     ("vkr_context_memory_budget", "SAMPO3D_RENDER_MEMORY_BUDGET")]
+        .filter { rendererHeaderNames($0.0) }
+        .map { .define($0.1) }
 }
 
 // Sampo3DGeometry is the generators' Swift API (parts from values, the geometry core),

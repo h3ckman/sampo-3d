@@ -89,7 +89,7 @@ fn gcode_preview_benchmark() {
         eprintln!("off: set VKR_GCODE_BENCHMARK to a move count");
         return;
     };
-    let context = match Context::new_blocking() {
+    let context = match Context::new_blocking(None) {
         Ok(c) => c,
         Err(e) => panic!("the benchmark needs a GPU: {e}"),
     };

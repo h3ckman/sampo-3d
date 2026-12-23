@@ -16,10 +16,13 @@ use std::ffi::{CString, c_char};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use crate::layers::PreparedMesh;
-use crate::{BedStyle, Context, Error, FrameInput, HandleShape, Pick, Scene, Target};
+use crate::{
+    BedStyle, Context, Error, FrameInput, HandleShape, Pick, ProcessMemoryLimit, Scene, Target,
+};
 
 pub mod facts;
 pub mod gcode;
+pub mod memory;
 
 pub const VKR_OK: i32 = 0;
 /// No GPU, or one without what the renderer needs.
@@ -93,13 +96,30 @@ pub extern "C" fn vkr_last_error() -> *const c_char {
 
 /// Finds a GPU and sets it up. Slow (tens of milliseconds): once, off the main thread.
 ///
+/// `process_memory_limit_bytes` points at the app's memory limit in bytes, as the host
+/// measured it at launch (on iOS, `os_proc_available_memory()` plus the process's
+/// `phys_footprint`), or is NULL for none (the Mac). It caps the GPU memory budget at the
+/// smaller of it and Metal's `recommendedMaxWorkingSetSize`; GPU creations past 90 % of the cap
+/// fail with `VKR_ERR_OUT_OF_MEMORY` (`sampo3d_render::memory`). A limit of 0, or a limit on a
+/// backend other than Metal, is `VKR_ERR_INVALID_ARGUMENT`.
+///
 /// # Safety
-/// `out` is a valid pointer.
+/// `out` is a valid pointer; `process_memory_limit_bytes` is NULL or a valid pointer.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn vkr_context_create(out: *mut *mut Context) -> i32 {
+pub unsafe extern "C" fn vkr_context_create(
+    process_memory_limit_bytes: *const u64,
+    out: *mut *mut Context,
+) -> i32 {
     guarded(|| {
         let out = unsafe { out.as_mut() }.ok_or_else(|| invalid("no out pointer"))?;
-        *out = Box::into_raw(Box::new(Context::new_blocking()?));
+        let process_limit = match unsafe { process_memory_limit_bytes.as_ref() } {
+            None => None,
+            Some(&bytes) => Some(
+                ProcessMemoryLimit::from_bytes(bytes)
+                    .ok_or_else(|| invalid("a process memory limit of 0 bytes"))?,
+            ),
+        };
+        *out = Box::into_raw(Box::new(Context::new_blocking(process_limit)?));
         Ok(())
     })
 }
@@ -709,7 +729,8 @@ mod tests {
 
     #[test]
     fn a_mesh_over_the_largest_buffer_fails_with_too_large_not_a_panic() {
-        let Ok(context) = pollster::block_on(Context::with_limits(|l| l.max_buffer_size = 4096))
+        let Ok(context) =
+            pollster::block_on(Context::with_limits(None, |l| l.max_buffer_size = 4096))
         else {
             return;
         };
@@ -757,7 +778,7 @@ mod tests {
 
     #[test]
     fn a_prepared_mesh_is_added_cheaply_and_outlives_its_handle() {
-        let Ok(context) = Context::new_blocking() else {
+        let Ok(context) = Context::new_blocking(None) else {
             return;
         };
         let positions = [0.0f32, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0];

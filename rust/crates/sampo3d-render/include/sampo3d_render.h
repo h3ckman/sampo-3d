@@ -34,6 +34,17 @@
 
 #define EXTRUSION 1
 
+/*
+ The share of the cap a creation may take the GPU's allocations to; past it, the creation
+ fails with [`Error::OutOfMemory`].
+ */
+#define RESOURCE_CREATION_PERCENT 90
+
+/*
+ The share of the cap past which wgpu loses the device.
+ */
+#define DEVICE_LOSS_PERCENT 96
+
 #define VKR_OK 0
 
 /*
@@ -322,6 +333,46 @@ typedef struct {
   uint8_t visible[256];
 } VKRGCodePalette;
 
+/*
+ The GPU memory budget the renderer's device was opened with, on Metal.
+ */
+typedef struct {
+  /*
+   Metal's `recommendedMaxWorkingSetSize` for the device, in bytes.
+   */
+  uint64_t working_set_bytes;
+  /*
+   The cap, in bytes: the smaller of the working set and the host's process limit.
+   */
+  uint64_t cap_bytes;
+  /*
+   The whole percent of the working set past which a creation fails with
+   `VKR_ERR_OUT_OF_MEMORY`: 90 % of the cap, rounded down, and at least 1 (so past 90 % of
+   a cap under 1/90 of the working set).
+   */
+  uint8_t resource_creation_percent;
+  /*
+   The whole percent of the working set past which wgpu loses the device: 96 % of the cap,
+   rounded down, and at least one more than `resource_creation_percent` (so it can pass 96 % of a
+   cap under about 1/6 of the working set).
+   */
+  uint8_t device_loss_percent;
+} VKRMemoryBudget;
+
+/*
+ What the renderer's device holds in GPU memory, in bytes, from wgpu's counters.
+ */
+typedef struct {
+  /*
+   Bytes held by buffers.
+   */
+  uint64_t buffer_bytes;
+  /*
+   Bytes held by textures.
+   */
+  uint64_t texture_bytes;
+} VKRGpuMemory;
+
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
@@ -334,10 +385,17 @@ const char *vkr_last_error(void);
 /*
  Finds a GPU and sets it up. Slow (tens of milliseconds): once, off the main thread.
 
+ `process_memory_limit_bytes` points at the app's memory limit in bytes, as the host
+ measured it at launch (on iOS, `os_proc_available_memory()` plus the process's
+ `phys_footprint`), or is NULL for none (the Mac). It caps the GPU memory budget at the
+ smaller of it and Metal's `recommendedMaxWorkingSetSize`; GPU creations past 90 % of the cap
+ fail with `VKR_ERR_OUT_OF_MEMORY` (`sampo3d_render::memory`). A limit of 0, or a limit on a
+ backend other than Metal, is `VKR_ERR_INVALID_ARGUMENT`.
+
  # Safety
- `out` is a valid pointer.
+ `out` is a valid pointer; `process_memory_limit_bytes` is NULL or a valid pointer.
  */
-int32_t vkr_context_create(VKRContext **out);
+int32_t vkr_context_create(const uint64_t *process_memory_limit_bytes, VKRContext **out);
 
 /*
  # Safety
@@ -690,6 +748,25 @@ void vkr_gcode_palette_init(VKRGCodePalette *palette);
  `state` is valid or null.
  */
 void vkr_gcode_state_init(VKRGCodeState *state);
+
+/*
+ Fills `out` with the budget the context's device was opened with. `VKR_ERR_UNAVAILABLE` on
+ a backend other than Metal, whose budget Sampo3D doesn't read, and where Metal reports no
+ working set (the iOS Simulator), where the device opens with wgpu's default thresholds.
+
+ # Safety
+ `context` came from `vkr_context_create`; `out` is a valid pointer.
+ */
+int32_t vkr_context_memory_budget(const VKRContext *context, VKRMemoryBudget *out);
+
+/*
+ Fills `out` with what the context's buffers and textures hold now.
+ `VKR_ERR_UNAVAILABLE` in a library built without the `memory-counters` feature.
+
+ # Safety
+ `context` came from `vkr_context_create`; `out` is a valid pointer.
+ */
+int32_t vkr_context_gpu_memory(const VKRContext *context, VKRGpuMemory *out);
 
 #ifdef __cplusplus
 }  // extern "C"

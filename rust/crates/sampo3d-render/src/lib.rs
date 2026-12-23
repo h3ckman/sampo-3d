@@ -16,6 +16,7 @@ mod context;
 mod geometry;
 mod layer;
 pub mod layers;
+pub mod memory;
 mod scene;
 mod target;
 
@@ -26,6 +27,7 @@ pub use layer::{
     depth_state, shader_module,
 };
 pub use layers::HandleShape;
+pub use memory::{GpuMemory, GpuMemoryBudget, ProcessMemoryLimit};
 pub use scene::{LayerId, Scene};
 pub use target::{FrameInput, Pick, Target};
 

@@ -10,6 +10,11 @@
 #
 #   scripts/build-ffi.sh                                   # iOS, iOS Simulator and macOS
 #   scripts/build-ffi.sh --slice ios-simulator --slice macos   # repeatable: ios, ios-simulator, macos
+#   scripts/build-ffi.sh --memory-counters                 # with wgpu's memory counters
+#
+# --memory-counters builds the renderer with wgpu's counters, so RenderContext.gpuMemory()
+# reads what buffers and textures hold; without it, gpuMemory() throws. Off by default until
+# its cost is weighed for release builds (h3ckman/sampo-3d#78).
 #
 # arm64 slices only, in release with LTO. Needs Xcode and rustup's Apple targets
 # (rustup target add aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-darwin).
@@ -25,9 +30,11 @@ library=libsampo3d_ffi.a
 export IPHONEOS_DEPLOYMENT_TARGET=17.0
 export MACOSX_DEPLOYMENT_TARGET=14.0
 slices=()
+features=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --slice) slices+=("${2:?--slice needs ios, ios-simulator or macos}"); shift 2 ;;
+    --memory-counters) features=(--features memory-counters); shift ;;
     *) echo "unknown argument $1 (try --slice ios-simulator)" >&2; exit 2 ;;
   esac
 done
@@ -46,7 +53,7 @@ cd "$rust"
 libraries=()
 for slice in "${slices[@]}"; do
   target="$(triple "$slice")"
-  cargo build --release --locked -p "$crate" --target "$target" >&2
+  cargo build --release --locked -p "$crate" --target "$target" ${features[@]+"${features[@]}"} >&2
   libraries+=("$rust/target/$target/release/$library")
 done
 

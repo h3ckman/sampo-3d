@@ -3,6 +3,7 @@
 import CoreGraphics
 import Foundation
 import OSLog
+import os
 import Sampo3DRenderFFI
 import simd
 
@@ -15,16 +16,65 @@ public final class RenderContext: @unchecked Sendable {
     public let adapterDescription: String
 
     /// The shared context, made on first use (tens of milliseconds); nil without a usable GPU.
+    ///
+    /// On iOS, call ``configureShared(processMemoryLimit:)`` before anything uses it, so the
+    /// GPU memory budget stays within what iOS lets the app use (<doc:GPUMemoryBudget>).
     public static let shared: RenderContext? = {
-        do { return try RenderContext() } catch {
+        let limit = sharedSetup.withLock { setup in
+            setup.made = true
+            return setup.processMemoryLimit
+        }
+        do { return try RenderContext(processMemoryLimit: limit) } catch {
             Logger.render.error("No wgpu context: \(String(describing: error))")
             return nil
         }
     }()
 
-    private init() throws {
+    /// What ``shared`` is made with, and whether it has been.
+    private struct SharedSetup {
+        var processMemoryLimit: ProcessMemoryLimit?
+        var made = false
+    }
+
+    private static let sharedSetup = OSAllocatedUnfairLock(initialState: SharedSetup())
+
+    /// Sets the app's memory limit, as the host measured it at launch, for ``shared``: its GPU
+    /// memory budget is capped at the smaller of this and Metal's `recommendedMaxWorkingSetSize`,
+    /// and GPU creations past 90 % of the cap fail with `VKR_ERR_OUT_OF_MEMORY`
+    /// (<doc:GPUMemoryBudget>). Pass nil on the Mac, where the cap is Metal's figure.
+    ///
+    /// Call it once, early in launch, before anything uses ``shared``; afterwards it throws a
+    /// `RenderError` (`VKR_ERR_INVALID_ARGUMENT`) and changes nothing. With a renderer library
+    /// from before the budget, a limit throws at once (`VKR_ERR_UNAVAILABLE`), rather than
+    /// leaving ``shared`` nil.
+    public static func configureShared(processMemoryLimit: ProcessMemoryLimit?) throws {
+        #if !SAMPO3D_RENDER_MEMORY_BUDGET
+        guard processMemoryLimit == nil else { throw RenderError.withoutMemoryBudget }
+        #endif
+        try sharedSetup.withLock { setup in
+            guard !setup.made else {
+                throw RenderError(code: VKR_ERR_INVALID_ARGUMENT,
+                                  message: "the shared render context is already made")
+            }
+            setup.processMemoryLimit = processMemoryLimit
+        }
+    }
+
+    private init(processMemoryLimit: ProcessMemoryLimit?) throws {
         var out: OpaquePointer?
+        #if SAMPO3D_RENDER_MEMORY_BUDGET
+        if let processMemoryLimit {
+            var bytes = processMemoryLimit.bytes
+            try RenderError.check(vkr_context_create(&bytes, &out))
+        } else {
+            try RenderError.check(vkr_context_create(nil, &out))
+        }
+        #else
+        // A renderer library from before the budget takes no limit; refusing one beats
+        // silently opening the device without the cap.
+        guard processMemoryLimit == nil else { throw RenderError.withoutMemoryBudget }
         try RenderError.check(vkr_context_create(&out))
+        #endif
         guard let out else { throw RenderError(code: VKR_ERR_INTERNAL, message: "no context") }
         handle = out
         var name = [CChar](repeating: 0, count: 256)

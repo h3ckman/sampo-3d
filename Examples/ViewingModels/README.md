@@ -130,9 +130,9 @@ the profile's `increasedMemoryLimit` and its file name say which way it was sign
 whole, into `spec/memory/devices/`: its profile, its run file, and `probe.log`, which also
 records the memory available at every step. There they're test fixtures for budgets:
 `rust/crates/sampo3d-field/tests/spec_memory.rs` checks each against the schema and checks
-that its files agree. Commit device runs only; a simulator's numbers are the Mac's. Apple's
-documentation doesn't say whether a free personal team may use the Increased Memory Limit
-capability; if step 2 then fails to sign, the team can't, and that run needs a paid team.
+that its files agree. Commit device runs only; a simulator's numbers are the Mac's. A free
+personal team can use the Increased Memory Limit capability (measured 2026-12-23), though
+Apple's documentation doesn't say so.
 
 ## Test
 

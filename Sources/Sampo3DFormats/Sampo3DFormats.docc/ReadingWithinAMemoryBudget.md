@@ -11,6 +11,9 @@ bytes in use, Swift's and Rust's alike) while reading a binary STL of a closed s
 measured by the package's `MemoryTests` alone (`SAMPO3D_MEASURE_MEMORY=1 swift test --filter
 MemoryTests`) in a Debug build on a Mac with the Rust readers, on 2026-12-22.
 
+The GPU memory the renderer uses has a budget of its own, capped on iOS by the app's process
+limit: Sampo3DRender's article "The GPU memory budget".
+
 ### A full read
 
 ``ViewportMesh/init(contentsOf:options:)`` with the default options keeps the file's
