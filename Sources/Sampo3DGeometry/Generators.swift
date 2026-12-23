@@ -29,8 +29,8 @@ public enum Generators {
 
     /// Every generator the core ships, in the core's order.
     ///
-    /// A manifest that doesn't decode stops the process with a message naming it: the core and
-    /// these types disagree, which is a bug, and this list can't throw. The tests read every
+    /// A panic in the core while listing, or a manifest that doesn't decode, stops the process
+    /// with a message naming it: either is a bug, and this list can't throw. The tests read every
     /// manifest before a release.
     public static let all: [GeneratorManifest] = orStop(coreManifests)
 
@@ -43,24 +43,35 @@ public enum Generators {
     /// those registered with ``registerFont(id:data:)`` in the order they came. Read it again after
     /// registering a font.
     ///
-    /// A list that doesn't decode stops the process with a message naming the font, as for
-    /// ``all``.
+    /// A panic in the core while listing, or a font that doesn't decode, stops the process with a
+    /// message naming it, as for ``all``.
     public static var fonts: [GeneratorFont] {
         orStop(coreFonts)
     }
 
     /// The core's manifests.
     ///
-    /// - Throws: ``GeneratorError/panicked(_:)`` naming the manifest that doesn't decode.
+    /// - Throws: ``GeneratorError/panicked(_:)`` when the core panics while listing, or naming the
+    ///   manifest that doesn't decode.
     static func coreManifests() throws -> [GeneratorManifest] {
-        try manifests(fromJSON: Sampo3DGeneratorsRust.manifests())
+        try manifests(fromJSON: listed(Sampo3DGeneratorsRust.manifests))
     }
 
     /// The core's fonts.
     ///
-    /// - Throws: ``GeneratorError/panicked(_:)`` naming the font that doesn't decode.
+    /// - Throws: ``GeneratorError/panicked(_:)`` when the core panics while listing, or naming the
+    ///   font that doesn't decode.
     static func coreFonts() throws -> [GeneratorFont] {
-        try GeneratorFont.fonts(fromJSON: Sampo3DGeneratorsRust.fonts())
+        try GeneratorFont.fonts(fromJSON: listed(Sampo3DGeneratorsRust.fonts))
+    }
+
+    /// A list as JSON from the core's `list`, its errors as ``GeneratorError``.
+    private static func listed(_ list: () throws -> String) throws -> String {
+        do {
+            return try list()
+        } catch let error as GeneratorsError {
+            throw translate(error)
+        }
     }
 
     /// What `read` returns; when it throws, the process stops with the error's description. For
@@ -335,23 +346,24 @@ public enum Generators {
         }
         let content: GeneratorPreview.Content = switch previewed.content {
         case .separate(let parts):
-            .separate(parts.map { part in
-                GeneratorPreviewPart(id: part.id, mesh: mesh(part.id, flat: part.positions, indices: part.indices),
-                                     bounds: bounds(part.bounds, of: "preview part \(part.id)"))
+            .separate(try parts.map { part in
+                GeneratorPreviewPart(id: part.id,
+                                     mesh: try mesh(part.id, flat: part.positions, indices: part.indices),
+                                     bounds: try bounds(part.bounds, of: "preview part \(part.id)"))
             })
         case .exact(let built):
             .exact(try result(built, from: "preview"))
         }
         let (findings, values) = try findingsAndValues(findingsJSON: previewed.findingsJson,
                                                        valuesJSON: previewed.valuesJson, from: "preview")
-        return GeneratorPreview(content: content, findings: findings, bounds: bounds(previewed.bounds, of: "preview"),
-                                values: values)
+        return GeneratorPreview(content: content, findings: findings,
+                                bounds: try bounds(previewed.bounds, of: "preview"), values: values)
     }
 
     private static func result(_ built: BuiltParts, from call: String) throws -> GeneratorResult {
         let (findings, values) = try findingsAndValues(findingsJSON: built.findingsJson,
                                                        valuesJSON: built.valuesJson, from: call)
-        return GeneratorResult(parts: built.parts.map(part), findings: findings, values: values)
+        return GeneratorResult(parts: try built.parts.map(part), findings: findings, values: values)
     }
 
     /// The findings and the filled values that a build or a preview (`call`) returns as JSON.
@@ -400,29 +412,44 @@ public enum Generators {
         }
     }
 
-    private static func part(_ part: BuiltPart) -> GeneratorPart {
+    private static func part(_ part: BuiltPart) throws -> GeneratorPart {
         let s = part.stats
-        let stats = GeneratorStats(volume: s.volume, area: s.area, bounds: bounds(s.bounds, of: "part \(part.id)"),
+        let stats = GeneratorStats(volume: s.volume, area: s.area,
+                                   bounds: try bounds(s.bounds, of: "part \(part.id)"),
                                    pieceCount: Int(clamping: s.pieces), triangleCount: Int(clamping: s.triangles),
                                    isWatertight: s.watertight)
-        return GeneratorPart(id: part.id, mesh: mesh(part.id, flat: part.positions, indices: part.indices),
+        return GeneratorPart(id: part.id, mesh: try mesh(part.id, flat: part.positions, indices: part.indices),
                              stats: stats)
     }
 
     /// One `ViewportMesh.Part` named `id`, from three floats per position.
-    static func mesh(_ id: String, flat: [Float], indices: [UInt32]) -> ViewportMesh {
-        let positions = stride(from: 0, to: flat.count - 2, by: 3).map { SIMD3(flat[$0], flat[$0 + 1], flat[$0 + 2]) }
+    ///
+    /// - Throws: ``GeneratorError/panicked(_:)`` naming the mesh when its floats don't fill whole
+    ///   positions.
+    static func mesh(_ id: String, flat: [Float], indices: [UInt32]) throws -> ViewportMesh {
+        guard flat.count.isMultiple(of: 3) else {
+            throw GeneratorError.panicked(
+                "the core's mesh for \(id) has \(flat.count) position floats, not three per position")
+        }
+        let positions = stride(from: 0, to: flat.count, by: 3).map { SIMD3(flat[$0], flat[$0 + 1], flat[$0 + 2]) }
         return ViewportMesh(parts: [ViewportMesh.Part(name: id, positions: positions, indices: indices)],
                             format: .threeMF)
     }
 
-    private static func bounds(_ b: PartBounds?, of what: String) -> GeneratorStats.Bounds? {
-        b.flatMap { bounds(min: $0.min, max: $0.max, of: what) }
+    /// The box `b`, or `nil` when the core sent none (a part without positions).
+    private static func bounds(_ b: PartBounds?, of what: String) throws -> GeneratorStats.Bounds? {
+        try b.map { try bounds(min: $0.min, max: $0.max, of: what) }
     }
 
     /// A box from the core's two corners; `what` is what it bounds, such as `part body`.
-    static func bounds(min: [Float], max: [Float], of what: String) -> GeneratorStats.Bounds? {
-        guard min.count == 3, max.count == 3 else { return nil }
+    ///
+    /// - Throws: ``GeneratorError/panicked(_:)`` naming `what` when a corner hasn't three
+    ///   coordinates.
+    static func bounds(min: [Float], max: [Float], of what: String) throws -> GeneratorStats.Bounds {
+        guard min.count == 3, max.count == 3 else {
+            throw GeneratorError.panicked(
+                "the core's box for \(what) has corners of \(min.count) and \(max.count) coordinates, not three")
+        }
         return GeneratorStats.Bounds(min: SIMD3(min[0], min[1], min[2]), max: SIMD3(max[0], max[1], max[2]))
     }
 

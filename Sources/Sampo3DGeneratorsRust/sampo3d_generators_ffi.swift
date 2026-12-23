@@ -2492,10 +2492,11 @@ public func coreVersion() -> String  {
 /**
  * Every font the text generators can use, as a JSON array in picker order (bundled fonts first,
  * then registered ones): each `{id, name, group, joins_letters, needs_big_sizes, bundled,
- * license, sha256}`, `group` and `license` `null` for a registered font.
+ * license, sha256}`, `group` and `license` `null` for a registered font. A panic while listing
+ * is a bug, reported as `Panicked`, never an empty list.
  */
-public func fonts() -> String  {
-    return try!  FfiConverterString.lift(try! rustCall() {
+public func fonts()throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeGeneratorsError_lift) {
         uniffiCallStatus in
     uniffi_sampo3d_generators_ffi_fn_func_fonts(uniffiCallStatus
     )
@@ -2503,10 +2504,11 @@ public func fonts() -> String  {
 }
 /**
  * Every shipped generator's manifest (forge `spec/generator.schema.json`, format 2), as a JSON
- * array in the registry's order. Hidden generators aren't listed.
+ * array in the registry's order. Hidden generators aren't listed. A panic while listing is a
+ * bug, reported as `Panicked`, never an empty list.
  */
-public func manifests() -> String  {
-    return try!  FfiConverterString.lift(try! rustCall() {
+public func manifests()throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeGeneratorsError_lift) {
         uniffiCallStatus in
     uniffi_sampo3d_generators_ffi_fn_func_manifests(uniffiCallStatus
     )
@@ -2696,10 +2698,10 @@ private let initializationResult: InitializationResult = {
     if (uniffi_sampo3d_generators_ffi_checksum_func_core_version() != 54036) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_sampo3d_generators_ffi_checksum_func_fonts() != 29670) {
+    if (uniffi_sampo3d_generators_ffi_checksum_func_fonts() != 45504) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_sampo3d_generators_ffi_checksum_func_manifests() != 31433) {
+    if (uniffi_sampo3d_generators_ffi_checksum_func_manifests() != 23688) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sampo3d_generators_ffi_checksum_func_preview() != 9860) {
