@@ -197,6 +197,6 @@ public struct MeshRecipe: Hashable, Sendable, Codable {
         let out = try await Generators.runOnBuildQueue { cancel in
             try MeshTools.call { try recipeApply(recipeJson: text, source: mesh, cancel: cancel) }
         }
-        return source.like(out)
+        return source.like(out, from: "recipe")
     }
 }

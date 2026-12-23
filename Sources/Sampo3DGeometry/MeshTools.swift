@@ -204,7 +204,7 @@ extension ViewportMesh {
                                   removedComponents: Int(clamping: r.removedComponents),
                                   flippedFaces: Int(clamping: r.flippedFaces), filledHoles: Int(clamping: r.filledHoles),
                                   addedFaces: Int(clamping: r.addedFaces), health: MeshTools.health(r.health))
-        return (like(repaired.mesh), report)
+        return (like(repaired.mesh, from: "repair"), report)
     }
 
     /// The part on the normal's side of `plane`, the cut closed with flat caps, so a watertight
@@ -219,7 +219,7 @@ extension ViewportMesh {
         }
         let report = CutReport(cappedLoops: Int(clamping: cut.report.cappedLoops),
                                openLoops: Int(clamping: cut.report.openLoops), capArea: cut.report.capArea)
-        return (like(cut.mesh), report)
+        return (like(cut.mesh, from: "cut"), report)
     }
 
     /// Where to cut for a flat base when the person hasn't said: the lowest flat region (a
@@ -243,13 +243,13 @@ extension ViewportMesh {
         let out = try await Generators.runOnBuildQueue { cancel in
             try MeshTools.call { try meshDecimate(mesh: mesh, targetTriangles: target, cancel: cancel) }
         }
-        return like(out)
+        return like(out, from: "decimation")
     }
 
     /// Grown or shrunk by `factor` on every axis, about the center of its footprint at its base,
     /// so it stays where it stands. A factor that isn't a finite number above 0 throws.
     public func scaled(by factor: Double) throws -> ViewportMesh {
-        like(try MeshTools.call { try meshScale(mesh: tool, factor: factor) })
+        like(try MeshTools.call { try meshScale(mesh: tool, factor: factor) }, from: "scaling")
     }
 
     /// The uniform factor that makes the bounding box `targetMM` long along `axis`; nil when the
@@ -273,12 +273,12 @@ extension ViewportMesh {
         let up: ToolUpAxis = units.upAxis == .y ? .y : .z
         return like(try MeshTools.call {
             try meshConvertUnits(mesh: tool, metersPerUnit: units.metersPerUnit, upAxis: up)
-        })
+        }, from: "unit conversion")
     }
 
     /// Moved so its footprint is centered on the origin and it rests on Z = 0.
     public func centeredOnBed() throws -> ViewportMesh {
-        like(try MeshTools.call { try meshCenterOnBed(mesh: tool) })
+        like(try MeshTools.call { try meshCenterOnBed(mesh: tool) }, from: "centering")
     }
 
     /// Every part as one mesh, its indices shifted past the parts before it.
@@ -287,11 +287,17 @@ extension ViewportMesh {
         return ToolMesh(positions: positions, indices: indices)
     }
 
-    /// A one-part mesh from the core, keeping this mesh's source unit and format.
-    func like(_ mesh: ToolMesh) -> ViewportMesh {
-        let flat = mesh.positions
+    /// A one-part mesh from the core, keeping this mesh's source unit and format; `tool` is what
+    /// made it, such as `repair`.
+    func like(_ mesh: ToolMesh, from tool: String) -> ViewportMesh {
+        like(positions: mesh.positions, indices: mesh.indices, from: tool)
+    }
+
+    /// A one-part mesh from the core's position floats (three per position) and indices, keeping
+    /// this mesh's source unit and format; `tool` is what made it, such as `repair`.
+    func like(positions flat: [Float], indices: [UInt32], from tool: String) -> ViewportMesh {
         let positions = stride(from: 0, to: flat.count - 2, by: 3).map { SIMD3(flat[$0], flat[$0 + 1], flat[$0 + 2]) }
-        return ViewportMesh(parts: [Part(positions: positions, indices: mesh.indices)], sourceUnit: sourceUnit, format: format)
+        return ViewportMesh(parts: [Part(positions: positions, indices: indices)], sourceUnit: sourceUnit, format: format)
     }
 }
 
