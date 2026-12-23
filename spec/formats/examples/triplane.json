@@ -1,0 +1,40 @@
+{
+  "format": "sampo3d-triplane",
+  "version": 1,
+  "shape": [
+    3,
+    40,
+    64,
+    64
+  ],
+  "dtype": "F32",
+  "planes": [
+    {
+      "columns": "x",
+      "rows": "y"
+    },
+    {
+      "columns": "x",
+      "rows": "z"
+    },
+    {
+      "columns": "y",
+      "rows": "z"
+    }
+  ],
+  "radius": 0.87,
+  "sampling": {
+    "mode": "bilinear",
+    "alignCorners": false,
+    "padding": "zeros"
+  },
+  "upAxis": "z",
+  "data": {
+    "file": "chair.triplane.safetensors",
+    "tensor": "triplane"
+  },
+  "source": {
+    "model": "stabilityai/TripoSR",
+    "revision": "h3ckman/TripoSR 00d77d8"
+  }
+}
