@@ -64,11 +64,15 @@ pub enum IsoGridError {
 impl std::fmt::Display for IsoGridError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            IsoGridError::BadShape(s) => write!(f, "a grid needs at least 2 samples a side, not {s:?}"),
+            IsoGridError::BadShape(s) => {
+                write!(f, "a grid needs at least 2 samples a side, not {s:?}")
+            }
             IsoGridError::WrongLength { expected, actual } => {
                 write!(f, "the grid's shape needs {expected} values, not {actual}")
             }
-            IsoGridError::BadBounds => write!(f, "the grid's bounds need finite min < max on every axis"),
+            IsoGridError::BadBounds => {
+                write!(f, "the grid's bounds need finite min < max on every axis")
+            }
             IsoGridError::BadLevel => write!(f, "the iso level isn't a finite number"),
         }
     }
@@ -77,7 +81,9 @@ impl std::fmt::Display for IsoGridError {
 impl std::error::Error for IsoGridError {}
 
 impl IsoGrid<'_> {
-    fn check(&self) -> Result<(), IsoGridError> {
+    /// Checks the grid can be meshed: at least 2 samples a side, as many values as the shape
+    /// needs, finite bounds with min < max, and a finite level.
+    pub fn check(&self) -> Result<(), IsoGridError> {
         let [nx, ny, nz] = self.shape;
         if nx < 2 || ny < 2 || nz < 2 {
             return Err(IsoGridError::BadShape(self.shape));
@@ -214,7 +220,9 @@ fn case_surface(case: usize) -> Case {
         match (0..n).find(|&r| interior(r)) {
             Some(r) => {
                 for w in 1..n - 1 {
-                    surface.triangles.push([ring[r], ring[(r + w) % n], ring[(r + w + 1) % n]]);
+                    surface
+                        .triangles
+                        .push([ring[r], ring[(r + w) % n], ring[(r + w + 1) % n]]);
                 }
             }
             None => surface.centered.push(ring),
@@ -460,7 +468,14 @@ mod tests {
         let [a, b, c] = tris[0].map(mid);
         let u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
         let v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-        let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-        assert!(n.iter().all(|&x| x > 0.0), "normal {n:?} should point away from corner 0");
+        let n = [
+            u[1] * v[2] - u[2] * v[1],
+            u[2] * v[0] - u[0] * v[2],
+            u[0] * v[1] - u[1] * v[0],
+        ];
+        assert!(
+            n.iter().all(|&x| x > 0.0),
+            "normal {n:?} should point away from corner 0"
+        );
     }
 }

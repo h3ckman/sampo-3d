@@ -38,7 +38,11 @@ fn assert_closed(mesh: &Mesh) {
 
 fn within(actual: f64, expected: f64, share: f64) {
     let error = (actual - expected).abs() / expected;
-    assert!(error < share, "{actual} vs {expected}: {:.3} % off", error * 100.0);
+    assert!(
+        error < share,
+        "{actual} vs {expected}: {:.3} % off",
+        error * 100.0
+    );
 }
 
 #[test]
@@ -49,17 +53,27 @@ fn a_sphere_closes_with_its_volume() {
     let sphere = mesh(&values, n, extent, 0.0, Inside::Less);
     assert_closed(&sphere);
     assert_eq!(sphere.piece_count(), 1);
-    within(sphere.signed_volume(), 4.0 / 3.0 * std::f64::consts::PI * r.powi(3), 0.01);
+    within(
+        sphere.signed_volume(),
+        4.0 / 3.0 * std::f64::consts::PI * r.powi(3),
+        0.01,
+    );
 }
 
 #[test]
 fn a_density_sphere_matches_the_distance_sphere() {
     // The same sphere as a density (inside is greater), with TripoSR's level of 25.
     let (n, extent, r) = (40, 1.0, 0.6);
-    let values = sample(n, extent, |x, y, z| 25.0 + 100.0 * (r - (x * x + y * y + z * z).sqrt()));
+    let values = sample(n, extent, |x, y, z| {
+        25.0 + 100.0 * (r - (x * x + y * y + z * z).sqrt())
+    });
     let sphere = mesh(&values, n, extent, 25.0, Inside::Greater);
     assert_closed(&sphere);
-    within(sphere.signed_volume(), 4.0 / 3.0 * std::f64::consts::PI * r.powi(3), 0.01);
+    within(
+        sphere.signed_volume(),
+        4.0 / 3.0 * std::f64::consts::PI * r.powi(3),
+        0.01,
+    );
 }
 
 #[test]
@@ -99,7 +113,11 @@ fn a_plate_one_cell_thick_closes() {
     let bounds = plate.bounds().expect("not empty");
     within(f64::from(bounds.max[2] - bounds.min[2]), step, 0.01);
     // Marching cubes chamfers the rim by about half a cell all round.
-    within(plate.signed_volume(), (2.0 * half - step).powi(2) * step, 0.03);
+    within(
+        plate.signed_volume(),
+        (2.0 * half - step).powi(2) * step,
+        0.03,
+    );
 }
 
 #[test]
@@ -124,7 +142,9 @@ fn random_fields_always_close() {
     // A small linear congruential generator: the same noise every run.
     let mut seed = 0x2545_f491_u64;
     let mut noise = || {
-        seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        seed = seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         ((seed >> 33) as f64 / (1u64 << 31) as f64) as f32 - 0.5
     };
     for _ in 0..200 {
@@ -162,7 +182,10 @@ fn bad_grids_are_refused() {
     );
     assert_eq!(
         Mesh::isosurface(&grid([2, 2, 3], [0.0; 3], [1.0; 3], 0.0)),
-        Err(IsoGridError::WrongLength { expected: 12, actual: 8 })
+        Err(IsoGridError::WrongLength {
+            expected: 12,
+            actual: 8
+        })
     );
     assert_eq!(
         Mesh::isosurface(&grid([2, 2, 2], [0.0; 3], [0.0, 1.0, 1.0], 0.0)),
