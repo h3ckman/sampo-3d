@@ -99,6 +99,23 @@ func wgpuRenderer(_ ffi: Target?) -> (products: [Product], targets: [Target]) {
 
 let wgpu = wgpuRenderer(rustFFI)
 
+/// Whether the linked renderer library has `vkr_context_gpu_facts`, which Sampo3DRender's
+/// `gpuFacts()` calls (h3ckman/sampo-3d#81). Until a release carries it, that's a local build
+/// (scripts/build-ffi.sh) whose header names it; the release that does adds its own check here.
+/// Without it, `gpuFacts()` throws rather than calling a missing symbol.
+func hasGPUFacts() -> Bool {
+    #if canImport(Darwin)
+    let framework = Context.packageDirectory + "/rust/build/\(rustFFIName).xcframework"
+    return ["macos-arm64", "ios-arm64-simulator", "ios-arm64"].contains { slice in
+        let header = "\(framework)/\(slice)/Headers/Sampo3DRenderFFI/sampo3d_render.h"
+        guard let data = FileManager.default.contents(atPath: header) else { return false }
+        return String(decoding: data, as: UTF8.self).contains("vkr_context_gpu_facts")
+    }
+    #else
+    return false
+    #endif
+}
+
 // Sampo3DGeometry is the generators' Swift API (parts from values, the geometry core),
 // over their UniFFI bindings in Sampo3DGeneratorsRust.
 func geometry(_ ffi: Target?) -> (products: [Product], targets: [Target]) {
@@ -120,23 +137,6 @@ let geometryKit = geometry(rustFFI)
 // over its UniFFI bindings in Sampo3DFieldRust, whose C module (sampo3d_field_ffiFFI) only a
 // library built with the field feature has. Until a release carries it, that's a local build
 // (scripts/build-ffi.sh): the release that does adds its own check here (h3ckman/sampo-3d#72).
-/// Whether the linked renderer library has `vkr_context_gpu_facts`, which Sampo3DRender's
-/// `gpuFacts()` calls (h3ckman/sampo-3d#81). Until a release carries it, that's a local build
-/// (scripts/build-ffi.sh) whose header names it; the release that does adds its own check here.
-/// Without it, `gpuFacts()` throws rather than calling a missing symbol.
-func hasGPUFacts() -> Bool {
-    #if canImport(Darwin)
-    let framework = Context.packageDirectory + "/rust/build/\(rustFFIName).xcframework"
-    return ["macos-arm64", "ios-arm64-simulator", "ios-arm64"].contains { slice in
-        let header = "\(framework)/\(slice)/Headers/Sampo3DRenderFFI/sampo3d_render.h"
-        guard let data = FileManager.default.contents(atPath: header) else { return false }
-        return String(decoding: data, as: UTF8.self).contains("vkr_context_gpu_facts")
-    }
-    #else
-    return false
-    #endif
-}
-
 func hasFieldModule() -> Bool {
     #if canImport(Darwin)
     // The slices scripts/build-ffi.sh makes (SwiftPM's manifest sandbox allows fileExists, not
