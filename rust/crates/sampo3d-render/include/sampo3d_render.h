@@ -52,6 +52,12 @@
 #define VKR_ERR_INTERNAL 6
 
 /*
+ Bigger than the GPU or the format holds, such as a mesh over the device's largest buffer;
+ the message names the size and the limit.
+ */
+#define VKR_ERR_TOO_LARGE 7
+
+/*
  Mesh object flags.
  */
 #define VKR_FLAG_SELECTED 1
@@ -322,7 +328,8 @@ void vkr_scene_remove_layer(VKRScene *scene, uint32_t layer);
 /*
  Adds a mesh to the scene's mesh layer and returns its object id. `positions` (and
  `normals`, or null for flat shading) hold `vertex_count` vertices every `stride` floats
- (3, or 4 for `SIMD3<Float>`), copied once into GPU memory.
+ (3, or 4 for `SIMD3<Float>`), copied once into GPU memory. A mesh over the device's largest
+ buffer, or of more indices than 32 bits count, fails with `VKR_ERR_TOO_LARGE`.
 
  # Safety
  The arrays hold what the counts say; `out_id` is valid.

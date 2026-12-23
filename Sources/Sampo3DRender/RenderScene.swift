@@ -36,7 +36,10 @@ public final class RenderContext: @unchecked Sendable {
     public func waitIdle() { _ = vkr_context_wait_idle(handle) }
 }
 
-/// A renderer call that failed, with the C ABI's code and message.
+/// A renderer call that failed, with the C ABI's code and message. `VKR_ERR_TOO_LARGE` means
+/// something was bigger than the GPU or the format holds, such as a mesh over the device's
+/// largest buffer or with more indices than 32 bits count; the message names the size and the
+/// limit.
 public struct RenderError: Error, CustomStringConvertible {
     public let code: Int32
     public let message: String

@@ -27,6 +27,9 @@ pub const VKR_ERR_OUT_OF_MEMORY: i32 = 3;
 pub const VKR_ERR_SURFACE_LOST: i32 = 4;
 pub const VKR_ERR_GPU: i32 = 5;
 pub const VKR_ERR_INTERNAL: i32 = 6;
+/// Bigger than the GPU or the format holds, such as a mesh over the device's largest buffer;
+/// the message names the size and the limit.
+pub const VKR_ERR_TOO_LARGE: i32 = 7;
 
 /// Mesh object flags.
 pub const VKR_FLAG_SELECTED: u32 = 1;
@@ -62,6 +65,7 @@ fn code(error: Error) -> i32 {
         Error::OutOfMemory(_) => VKR_ERR_OUT_OF_MEMORY,
         Error::SurfaceLost(_) => VKR_ERR_SURFACE_LOST,
         Error::Gpu(_) => VKR_ERR_GPU,
+        Error::TooLarge(_) => VKR_ERR_TOO_LARGE,
     };
     fail(code, error.to_string())
 }
@@ -170,7 +174,8 @@ pub unsafe extern "C" fn vkr_scene_remove_layer(scene: *mut Scene, layer: u32) {
 
 /// Adds a mesh to the scene's mesh layer and returns its object id. `positions` (and
 /// `normals`, or null for flat shading) hold `vertex_count` vertices every `stride` floats
-/// (3, or 4 for `SIMD3<Float>`), copied once into GPU memory.
+/// (3, or 4 for `SIMD3<Float>`), copied once into GPU memory. A mesh over the device's largest
+/// buffer, or of more indices than 32 bits count, fails with `VKR_ERR_TOO_LARGE`.
 ///
 /// # Safety
 /// The arrays hold what the counts say; `out_id` is valid.
@@ -574,5 +579,49 @@ pub unsafe extern "C" fn vkr_target_destroy(target: *mut Target) {
 pub unsafe extern "C" fn vkr_frame_init(frame: *mut FrameInput) {
     if let Some(frame) = unsafe { frame.as_mut() } {
         *frame = FrameInput::default();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::ffi::CStr;
+
+    use super::*;
+
+    fn last_error() -> String {
+        // SAFETY: `vkr_last_error` returns this thread's message, alive until the next call.
+        unsafe { CStr::from_ptr(vkr_last_error()) }
+            .to_string_lossy()
+            .into_owned()
+    }
+
+    #[test]
+    fn a_mesh_over_the_largest_buffer_fails_with_too_large_not_a_panic() {
+        let Ok(context) = pollster::block_on(Context::with_limits(|l| l.max_buffer_size = 4096))
+        else {
+            return;
+        };
+        // 402 vertices of four floats (SIMD3<Float>), 4824 bytes once packed.
+        let positions: Vec<f32> = (0..402).flat_map(|i| [i as f32, 0.0, 0.0, 0.0]).collect();
+        let indices: Vec<u32> = (0..400).flat_map(|i| [i, i + 1, i + 2]).collect();
+        let scene = vkr_scene_create();
+        let mut id = 0;
+        // SAFETY: as above, with a scene from `vkr_scene_create`.
+        let code = unsafe {
+            vkr_scene_add_mesh(
+                &context,
+                scene,
+                positions.as_ptr(),
+                std::ptr::null(),
+                402,
+                4,
+                indices.as_ptr(),
+                indices.len(),
+                &mut id,
+            )
+        };
+        assert_eq!(code, VKR_ERR_TOO_LARGE, "{}", last_error());
+        // SAFETY: the scene came from `vkr_scene_create`.
+        unsafe { vkr_scene_destroy(scene) };
     }
 }

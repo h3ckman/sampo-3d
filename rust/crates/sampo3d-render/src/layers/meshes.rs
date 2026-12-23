@@ -37,6 +37,16 @@ struct Mesh {
     local_max: Vec3,
 }
 
+/// The count for a draw: 32 bits, checked, not cut.
+fn index_count(indices: usize) -> Result<u32, Error> {
+    u32::try_from(indices).map_err(|_| {
+        Error::TooLarge(format!(
+            "the mesh has {indices} indices; 32-bit indices count at most {}",
+            u32::MAX
+        ))
+    })
+}
+
 struct Object {
     mesh: Mesh,
     transform: Mat4,
@@ -102,6 +112,19 @@ impl MeshLayer {
         if normals.is_some_and(|n| n.len() != positions.len()) {
             return Err(Error::InvalidArgument("one normal per vertex".into()));
         }
+        // Checked before any buffer is made: wgpu panics on one over the device's limit.
+        let index_count = index_count(indices.len())?;
+        let limit = context.device().limits().max_buffer_size;
+        let vertex_bytes = vertex_count as u64 * 12;
+        let index_bytes = indices.len() as u64 * 4;
+        for (what, bytes) in [("positions", vertex_bytes), ("indices", index_bytes)] {
+            if bytes > limit {
+                return Err(Error::TooLarge(format!(
+                    "the mesh's {what} take {bytes} bytes, more than the GPU's largest buffer \
+                     ({limit} bytes)"
+                )));
+            }
+        }
         let pack = |values: &[f32]| -> Vec<f32> {
             if stride == 3 {
                 return values.to_vec();
@@ -139,7 +162,7 @@ impl MeshLayer {
                     contents: bytemuck::cast_slice(indices),
                     usage: wgpu::BufferUsages::INDEX,
                 }),
-                index_count: indices.len() as u32,
+                index_count,
                 local_min,
                 local_max,
             }
@@ -442,5 +465,85 @@ impl Layer for MeshLayer {
 
     fn as_any_mut(&mut self) -> &mut dyn Any {
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A context whose largest buffer is 4 KiB, or `None` without a GPU.
+    fn small_context() -> Option<Context> {
+        pollster::block_on(Context::with_limits(|l| l.max_buffer_size = 4096))
+            .inspect_err(|e| eprintln!("no GPU, skipped: {e}"))
+            .ok()
+    }
+
+    /// A strip of `n` triangles over `n + 2` vertices, three floats each.
+    fn strip(n: usize) -> (Vec<f32>, Vec<u32>) {
+        let positions = (0..n + 2)
+            .flat_map(|i| [i as f32, (i % 2) as f32, 0.0])
+            .collect();
+        let indices = (0..n as u32).flat_map(|i| [i, i + 1, i + 2]).collect();
+        (positions, indices)
+    }
+
+    /// Why the sizes are checked before any buffer is made: wgpu's `create_buffer_init`
+    /// panics on a buffer over the device's limit (h3ckman/sampo-3d#75), as the mesh layer used to.
+    #[test]
+    fn wgpu_panics_on_a_buffer_over_the_limit() {
+        use wgpu::util::DeviceExt;
+        let Some(context) = small_context() else {
+            return;
+        };
+        // 402 vertices are 4824 bytes.
+        let (positions, _) = strip(400);
+        // Inside an error scope, as the old upload was: the error is captured, and then
+        // `create_buffer_init` panics mapping the buffer that wasn't made.
+        let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            context.checked(|| {
+                context
+                    .device()
+                    .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                        label: None,
+                        contents: bytemuck::cast_slice(&positions),
+                        usage: wgpu::BufferUsages::VERTEX,
+                    })
+            })
+        }));
+        assert!(made.is_err(), "wgpu made a buffer over its limit");
+    }
+
+    #[test]
+    fn a_mesh_over_the_largest_buffer_fails_with_its_size_and_the_limit() {
+        let Some(context) = small_context() else {
+            return;
+        };
+        // 342 vertices are 4104 bytes of positions; 300 triangles are 3600 bytes of indices.
+        let (positions, indices) = strip(340);
+        let mut layer = MeshLayer::new();
+        let error = layer.add(&context, &positions, None, 3, &indices).err();
+        assert!(
+            matches!(&error, Some(Error::TooLarge(m)) if m.contains("positions take 4104 bytes")
+                && m.contains("(4096 bytes)")),
+            "{error:?}"
+        );
+        let (positions, indices) = strip(300);
+        assert_eq!(
+            layer.add(&context, &positions, None, 3, &indices).unwrap(),
+            1
+        );
+        assert_eq!(layer.gpu_bytes(), 302 * 12 + 300 * 12);
+    }
+
+    #[test]
+    fn index_counts_are_checked_not_cut() {
+        assert_eq!(index_count(3).unwrap(), 3);
+        assert_eq!(index_count(u32::MAX as usize).unwrap(), u32::MAX);
+        let error = index_count(u32::MAX as usize + 1).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "too large: the mesh has 4294967296 indices; 32-bit indices count at most 4294967295"
+        );
     }
 }
