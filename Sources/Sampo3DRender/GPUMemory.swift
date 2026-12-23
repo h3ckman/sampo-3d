@@ -44,6 +44,28 @@ public struct GPUMemory: Hashable, Sendable {
     public var textureBytes: UInt64
 }
 
+/// How much GPU memory the renderer's device can still take before creations fail: what its
+/// buffers and textures hold, against the budget's creation limit.
+public struct GPUMemoryHeadroom: Hashable, Sendable {
+    /// Bytes held by buffers and textures.
+    public let usedBytes: UInt64
+    /// Where creations start failing with `VKR_ERR_OUT_OF_MEMORY`, in bytes: the working set
+    /// times ``GPUMemoryBudget/resourceCreationPercent`` / 100.
+    public let limitBytes: UInt64
+    /// What's left below the limit, in bytes; 0 once used reaches it.
+    public let remainingBytes: UInt64
+    /// Whether used has reached the limit.
+    public let isAtLimit: Bool
+
+    /// The headroom of `usedBytes` against `limitBytes`.
+    public init(usedBytes: UInt64, limitBytes: UInt64) {
+        self.usedBytes = usedBytes
+        self.limitBytes = limitBytes
+        isAtLimit = usedBytes >= limitBytes
+        remainingBytes = isAtLimit ? 0 : limitBytes - usedBytes
+    }
+}
+
 extension RenderContext {
     /// The GPU memory budget this context's device was opened with. Throws a `RenderError`
     /// off Metal (`VKR_ERR_UNAVAILABLE`), or with a renderer library from before the budget
@@ -60,9 +82,9 @@ extension RenderContext {
         #endif
     }
 
-    /// What this context's buffers and textures hold in GPU memory now. Throws a `RenderError`
-    /// (`VKR_ERR_UNAVAILABLE`) when the renderer library was built without wgpu's memory
-    /// counters (`scripts/build-ffi.sh --memory-counters`), never a 0.
+    /// What this context's buffers and textures hold in GPU memory now, from wgpu's counters,
+    /// which the library `scripts/build-ffi.sh` and the releases build has. Throws a
+    /// `RenderError` (`VKR_ERR_UNAVAILABLE`) with a library built without them, never a 0.
     public func gpuMemory() throws -> GPUMemory {
         #if SAMPO3D_RENDER_MEMORY_BUDGET
         var memory = VKRGpuMemory()
@@ -71,6 +93,18 @@ extension RenderContext {
         #else
         throw RenderError.withoutMemoryBudget
         #endif
+    }
+
+    /// What this context's device can still take before creations fail: ``gpuMemory()``
+    /// against ``memoryBudget()``'s creation limit. Throws the `RenderError` either of those
+    /// throws: off Metal and on the iOS Simulator, where there's no budget, and with a library
+    /// built without wgpu's counters.
+    public func gpuMemoryHeadroom() throws -> GPUMemoryHeadroom {
+        let budget = try memoryBudget()
+        let memory = try gpuMemory()
+        return GPUMemoryHeadroom(
+            usedBytes: memory.bufferBytes + memory.textureBytes,
+            limitBytes: budget.workingSetBytes * UInt64(budget.resourceCreationPercent) / 100)
     }
 }
 

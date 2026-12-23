@@ -79,5 +79,23 @@ in bytes, or NULL for none.
 ### What the device holds
 
 ``RenderContext/gpuMemory()`` reads what the device's buffers and textures hold now, from
-wgpu's counters. They're built in only with `scripts/build-ffi.sh --memory-counters` until
-their cost is weighed for release builds; without them, the call throws rather than reporting 0.
+wgpu's counters, which the released library and `scripts/build-ffi.sh` build in. A library
+built without them throws rather than reporting 0.
+
+``RenderContext/gpuMemoryHeadroom()`` puts that against the budget in one call: the bytes used,
+the creation limit (the working set times ``GPUMemoryBudget/resourceCreationPercent`` / 100),
+what's left below it, and whether it's reached. It throws whatever either reading throws, so
+there's none on the iOS Simulator, where there's no budget.
+
+```swift
+let headroom = try RenderContext.shared?.gpuMemoryHeadroom()
+if let headroom, headroom.remainingBytes < 256 << 20 {
+    // Under 256 MB left before creations fail: drop caches, or decline the next load.
+}
+```
+
+On the Mac, the counters cost nothing measurable: with them on and off, the medians of
+creating and releasing 1,000 64 KB buffers, 100 textures of 512 × 512, and drawing a sphere
+of 100,352 triangles at 1024 × 1024 differed by under 1 %, inside the runs' own spread of 3 %
+to 25 % (an M3 Max, `Mac15,10`, on 2026-12-23; the run files are in the repository's
+[`sampo3d-bench/runs`](https://github.com/h3ckman/sampo-3d/tree/main/rust/crates/sampo3d-bench/runs/2026-12-23-mac15-10-render)).
