@@ -1,0 +1,247 @@
+{
+  "benchmarks": [
+    {
+      "cold": {
+        "seconds": 0.604042542
+      },
+      "id": "zero-copy.triplane-copied",
+      "measures": {
+        "grid": 256,
+        "hostBytes": 1966080,
+        "peakBytesAtLeast": 106348544
+      },
+      "samples": {
+        "seconds": [
+          0.586844167,
+          0.583535166,
+          0.582562292,
+          0.584760666,
+          0.58381725
+        ]
+      },
+      "summary": {
+        "seconds": {
+          "ci95": [
+            0.582562292,
+            0.586844167
+          ],
+          "cv": 0.002775825298109237,
+          "mad": 0.0009434160000000302,
+          "max": 0.586844167,
+          "median": 0.58381725,
+          "min": 0.582562292,
+          "n": 5,
+          "noisy": false,
+          "p90": 0.5860107666
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "seconds": 0.593839
+      },
+      "id": "zero-copy.triplane-in-place",
+      "measures": {
+        "grid": 256,
+        "hostBytes": 1966080,
+        "peakBytesAtLeast": 101433344
+      },
+      "samples": {
+        "seconds": [
+          0.58625175,
+          0.58212125,
+          0.583392292,
+          0.583372458,
+          0.583580708
+        ]
+      },
+      "summary": {
+        "seconds": {
+          "ci95": [
+            0.58212125,
+            0.58625175
+          ],
+          "cv": 0.0025995022339618708,
+          "mad": 0.00018841599999996905,
+          "max": 0.58625175,
+          "median": 0.583392292,
+          "min": 0.58212125,
+          "n": 5,
+          "noisy": false,
+          "p90": 0.5851833331999999
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "seconds": 0.072120667
+      },
+      "id": "zero-copy.grid-f32-copied",
+      "measures": {
+        "grid": 256,
+        "hostBytes": 67108864,
+        "peakBytesAtLeast": 152993792
+      },
+      "samples": {
+        "seconds": [
+          0.069861125,
+          0.070094625,
+          0.068113333,
+          0.071470791,
+          0.068489458
+        ]
+      },
+      "summary": {
+        "seconds": {
+          "ci95": [
+            0.068113333,
+            0.071470791
+          ],
+          "cv": 0.01934964838649529,
+          "mad": 0.001371666999999993,
+          "max": 0.071470791,
+          "median": 0.069861125,
+          "min": 0.068113333,
+          "n": 5,
+          "noisy": false,
+          "p90": 0.0709203246
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "seconds": 0.077849875
+      },
+      "id": "zero-copy.grid-f32-in-place",
+      "measures": {
+        "grid": 256,
+        "hostBytes": 67108864,
+        "peakBytesAtLeast": 91635712
+      },
+      "samples": {
+        "seconds": [
+          0.077556208,
+          0.077653625,
+          0.077372,
+          0.077929542,
+          0.075816041
+        ]
+      },
+      "summary": {
+        "seconds": {
+          "ci95": [
+            0.075816041,
+            0.077929542
+          ],
+          "cv": 0.01080588322962792,
+          "mad": 0.00018420800000000515,
+          "max": 0.077929542,
+          "median": 0.077556208,
+          "min": 0.075816041,
+          "n": 5,
+          "noisy": false,
+          "p90": 0.07781917520000001
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "seconds": 0.087928542
+      },
+      "id": "zero-copy.grid-f16-copied",
+      "measures": {
+        "grid": 256,
+        "hostBytes": 33554432,
+        "peakBytesAtLeast": 119422976
+      },
+      "samples": {
+        "seconds": [
+          0.084512959,
+          0.081951458,
+          0.084596,
+          0.084550625,
+          0.084378959
+        ]
+      },
+      "summary": {
+        "seconds": {
+          "ci95": [
+            0.081951458,
+            0.084596
+          ],
+          "cv": 0.013654060806006101,
+          "mad": 0.00008304100000000592,
+          "max": 0.084596,
+          "median": 0.084512959,
+          "min": 0.081951458,
+          "n": 5,
+          "noisy": false,
+          "p90": 0.08457785000000001
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "seconds": 0.088256666
+      },
+      "id": "zero-copy.grid-f16-in-place",
+      "measures": {
+        "grid": 256,
+        "hostBytes": 33554432,
+        "peakBytesAtLeast": 52330496
+      },
+      "samples": {
+        "seconds": [
+          0.088951542,
+          0.087055208,
+          0.08069775,
+          0.088746042,
+          0.084192375
+        ]
+      },
+      "summary": {
+        "seconds": {
+          "ci95": [
+            0.08069775,
+            0.088951542
+          ],
+          "cv": 0.04061565350750078,
+          "mad": 0.0018963339999999995,
+          "max": 0.088951542,
+          "median": 0.087055208,
+          "min": 0.08069775,
+          "n": 5,
+          "noisy": false,
+          "p90": 0.08886934199999999
+        }
+      },
+      "version": 1
+    }
+  ],
+  "environment": {
+    "charging": "unknown",
+    "fingerprint": {
+      "arch": "aarch64",
+      "build": "release",
+      "cpu": "Apple M3 Max",
+      "model": "Mac15,10",
+      "os": "macOS 26.6.2",
+      "renderer": "none",
+      "runtime": "host"
+    },
+    "loadAverage": "{ 3.72 4.11 5.77 }",
+    "lowPower": "unknown",
+    "thermal": "unknown",
+    "versions": {
+      "commit": "8ba4737",
+      "sampo-3d": "0.1.0"
+    }
+  },
+  "runner": "cargo-bench",
+  "schema": 1
+}
