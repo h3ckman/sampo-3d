@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
-//! The geometry kernel on one core and on every core (h3ckman/sampo-3d#91): how long a big
+//! The geometry kernel as Sampo3D builds it (h3ckman/sampo-3d#91): how long a big
 //! boolean takes, and how long a cancel takes to land once the boolean has started.
 //!
-//! `cargo bench -p sampo3d-bench --bench geometry`, then again with `--features parallel`
-//! (manifold-rust's rayon). The run file goes to `SAMPO3D_BENCH_OUT` (a folder), else
-//! `target/bench-runs/`, named for the build: `geometry-one-core` or `geometry-parallel`.
+//! `cargo bench -p sampo3d-bench --bench geometry`. The run file goes to `SAMPO3D_BENCH_OUT`
+//! (a folder), else `target/bench-runs/`, as `geometry.run.json`. Sampo3D's geometry runs the
+//! kernel on every core on native targets (manifold-rust's `parallel`); the one-core numbers it
+//! was weighed against, from this benchmark at 9262a87 with that feature off and on, are in
+//! `runs/2026-12-23-mac15-10-geometry/`.
 //!
 //! - **The boolean:** one sphere less another, overlapping it by half its radius, with the
 //!   engine Sampo3D's geometry uses (`BooleanEngine::Exact`), at four sizes up to millions of
@@ -86,10 +88,8 @@ fn cancel_once(a: &Manifold, b: &Manifold, after: Duration) -> (Option<f64>, boo
 
 fn main() {
     // Cargo passes `--bench`; nothing else is taken.
-    let parallel = cfg!(feature = "parallel");
-    let build = if parallel { "parallel" } else { "one-core" };
     let cores = std::thread::available_parallelism().map_or(0, |n| n.get());
-    eprintln!("geometry benchmark: {build}, {cores} threads available");
+    eprintln!("geometry benchmark: {cores} threads available");
     eprintln!(
         "{:>8} {:>10} {:>10} {:>10} {:>10} {:>12} {:>12}",
         "segments", "tris in", "tris out", "cold s", "median s", "cancel med", "cancel max"
@@ -152,7 +152,7 @@ fn main() {
             ],
             json!({
                 "engine": "exact",
-                "parallel": parallel,
+                "parallel": cfg!(not(target_arch = "wasm32")),
                 "threadsAvailable": cores,
                 "segments": segments,
                 "trianglesIn": triangles_in,
@@ -168,7 +168,7 @@ fn main() {
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/bench-runs")
         });
     std::fs::create_dir_all(&folder).expect("the run folder");
-    let path = folder.join(format!("geometry-{build}.run.json"));
+    let path = folder.join("geometry.run.json");
     std::fs::write(&path, serde_json::to_string_pretty(&file).unwrap()).expect("the run file");
     eprintln!("{}", path.display());
 }

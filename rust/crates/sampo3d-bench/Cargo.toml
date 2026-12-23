@@ -9,11 +9,6 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
-[features]
-# The geometry kernel's rayon (manifold-rust's `parallel`), to time it against one core
-# (h3ckman/sampo-3d#91): `cargo bench -p sampo3d-bench --features parallel`.
-parallel = ["manifold-rust/parallel"]
-
 [dependencies]
 sampo3d-mesh.workspace = true
 sampo3d-field = { path = "../sampo3d-field", default-features = false }

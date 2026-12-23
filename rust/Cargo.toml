@@ -39,7 +39,8 @@ sampo3d-geometry = { path = "crates/sampo3d-geometry" }
 sampo3d-text = { path = "crates/sampo3d-text" }
 sampo3d-catalog = { path = "crates/sampo3d-catalog" }
 # The geometry core (sampo3d-geometry): Manifold in pure Rust, from our fork, pinned by
-# commit. Default features only: no `parallel`, a build runs on one thread.
+# commit. Default features here; sampo3d-geometry turns on `parallel` (rayon) for native
+# targets and leaves it off for wasm32 (h3ckman/sampo-3d#91).
 manifold-rust = { git = "https://github.com/h3ckman/manifold-rust", rev = "6cf9935d1a4435962e8c8f485aa55173b7c26319" }
 zip = { version = "9.10", default-features = false, features = ["deflate"] }
 quick-xml = "0.42"
