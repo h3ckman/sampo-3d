@@ -54,7 +54,7 @@ pub struct GpuFacts {
     /// The largest storage buffer a shader may bind, in bytes.
     pub max_storage_buffer_binding_size: u64,
     /// Whether the adapter supports 16-bit floats in shaders (`SHADER_F16`).
-    pub shader_f16: bool,
+    pub supports_shader_f16: bool,
 }
 
 /// The device, the queue and the frame bind group layout every layer's pipelines start from.
@@ -162,7 +162,6 @@ impl Context {
         &self.frame_layout
     }
 
-    /// The GPU and API, such as "Apple M3 Max (Metal)".
     /// What this GPU offers, as the renderer opened it (forge's 3D memory plan, question 1's
     /// `GPUFacts`): the buffer limits of the device the renderer holds, and whether the adapter
     /// supports 16-bit floats in shaders.
@@ -174,10 +173,11 @@ impl Context {
             backend: info.backend,
             max_buffer_size: limits.max_buffer_size,
             max_storage_buffer_binding_size: limits.max_storage_buffer_binding_size,
-            shader_f16: self.adapter.features().contains(wgpu::Features::SHADER_F16),
+            supports_shader_f16: self.adapter.features().contains(wgpu::Features::SHADER_F16),
         }
     }
 
+    /// The GPU and API, such as "Apple M3 Max (Metal)".
     pub fn adapter_description(&self) -> String {
         let info = self.adapter.get_info();
         format!("{} ({:?})", info.name, info.backend)

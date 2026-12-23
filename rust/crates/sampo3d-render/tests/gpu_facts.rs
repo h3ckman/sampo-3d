@@ -47,7 +47,7 @@ fn the_c_abi_gives_the_same_facts() {
         backend: u32::MAX,
         max_buffer_size: 0,
         max_storage_buffer_binding_size: 0,
-        shader_f16: false,
+        supports_shader_f16: false,
     };
     assert_eq!(unsafe { vkr_context_gpu_facts(&context, &mut out) }, VKR_OK);
     let name: Vec<u8> = out
@@ -62,7 +62,7 @@ fn the_c_abi_gives_the_same_facts() {
         out.max_storage_buffer_binding_size,
         facts.max_storage_buffer_binding_size
     );
-    assert_eq!(out.shader_f16, facts.shader_f16);
+    assert_eq!(out.supports_shader_f16, facts.supports_shader_f16);
     // Metal on Apple platforms, Vulkan elsewhere (lavapipe on Linux CI).
     let expected = if cfg!(target_vendor = "apple") {
         VKR_BACKEND_METAL

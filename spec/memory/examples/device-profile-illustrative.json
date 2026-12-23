@@ -41,7 +41,7 @@
       "backend": "metal",
       "maxBufferSize": 4294967296,
       "maxStorageBufferBindingSize": 4294967295,
-      "shaderF16": true
+      "supportsShaderF16": true
     }
   },
   "increasedMemoryLimit": false

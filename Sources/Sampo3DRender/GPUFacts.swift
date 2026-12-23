@@ -18,14 +18,26 @@ public struct GPUFacts: Hashable, Sendable {
     /// The largest storage buffer a shader may bind, in bytes.
     public var maxStorageBufferBindingSize: UInt64
     /// Whether the adapter supports 16-bit floats in shaders (wgpu's `SHADER_F16`).
-    public var shaderF16: Bool
+    public var supportsShaderF16: Bool
+
+    /// Facts as given, such as from a saved device profile in a test.
+    public init(adapterName: String, backend: Backend, maxBufferSize: UInt64, maxStorageBufferBindingSize: UInt64,
+                supportsShaderF16: Bool) {
+        self.adapterName = adapterName
+        self.backend = backend
+        self.maxBufferSize = maxBufferSize
+        self.maxStorageBufferBindingSize = maxStorageBufferBindingSize
+        self.supportsShaderF16 = supportsShaderF16
+    }
 }
 
 extension RenderContext {
-    /// What this context's GPU offers. Fails only when the renderer does: a backend it doesn't
-    /// know is a `RenderError`, never a guess.
+    /// What this context's GPU offers. Throws a `RenderError` when the renderer can't say: a
+    /// backend it doesn't know, or a renderer library without `vkr_context_gpu_facts` (releases
+    /// before it, until the library is built with `scripts/build-ffi.sh`), never a guess.
     public func gpuFacts() throws -> GPUFacts {
-        var facts = VkrGpuFacts()
+        #if SAMPO3D_RENDER_GPU_FACTS
+        var facts = VKRGpuFacts()
         try RenderError.check(vkr_context_gpu_facts(handle, &facts))
         let name = withUnsafeBytes(of: facts.adapter_name) { bytes in
             String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
@@ -43,7 +55,11 @@ extension RenderContext {
         }
         return GPUFacts(adapterName: name, backend: backend, maxBufferSize: facts.max_buffer_size,
                         maxStorageBufferBindingSize: facts.max_storage_buffer_binding_size,
-                        shaderF16: facts.shader_f16)
+                        supportsShaderF16: facts.supports_shader_f16)
+        #else
+        throw RenderError(code: VKR_ERR_UNAVAILABLE,
+                          message: "this renderer library doesn't report GPU facts; build it with scripts/build-ffi.sh")
+        #endif
     }
 }
 #endif

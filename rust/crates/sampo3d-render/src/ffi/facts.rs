@@ -7,7 +7,8 @@ use std::ffi::c_char;
 use super::{guarded, invalid};
 use crate::Context;
 
-/// The graphics API wgpu drives the GPU through, as `VkrGpuFacts.backend` names it.
+/// The graphics API wgpu drives the GPU through, as `VKRGpuFacts.backend` names it. The values
+/// are fixed: a new backend gets the next number, and none is ever renumbered or reused.
 pub const VKR_BACKEND_NOOP: u32 = 0;
 pub const VKR_BACKEND_VULKAN: u32 = 1;
 pub const VKR_BACKEND_METAL: u32 = 2;
@@ -28,7 +29,7 @@ pub struct VkrGpuFacts {
     /// The largest storage buffer a shader may bind, in bytes.
     pub max_storage_buffer_binding_size: u64,
     /// Whether the adapter supports 16-bit floats in shaders (`SHADER_F16`).
-    pub shader_f16: bool,
+    pub supports_shader_f16: bool,
 }
 
 fn backend_code(backend: wgpu::Backend) -> u32 {
@@ -69,7 +70,7 @@ pub unsafe extern "C" fn vkr_context_gpu_facts(
             backend: backend_code(facts.backend),
             max_buffer_size: facts.max_buffer_size,
             max_storage_buffer_binding_size: facts.max_storage_buffer_binding_size,
-            shader_f16: facts.shader_f16,
+            supports_shader_f16: facts.supports_shader_f16,
         };
         Ok(())
     })

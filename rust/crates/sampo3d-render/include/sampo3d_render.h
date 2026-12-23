@@ -87,7 +87,8 @@
 #define VKR_HANDLE_TORUS 6
 
 /*
- The graphics API wgpu drives the GPU through, as `VkrGpuFacts.backend` names it.
+ The graphics API wgpu drives the GPU through, as `VKRGpuFacts.backend` names it. The values
+ are fixed: a new backend gets the next number, and none is ever renumbered or reused.
  */
 #define VKR_BACKEND_NOOP 0
 
@@ -239,8 +240,8 @@ typedef struct {
   /*
    Whether the adapter supports 16-bit floats in shaders (`SHADER_F16`).
    */
-  bool shader_f16;
-} VkrGpuFacts;
+  bool supports_shader_f16;
+} VKRGpuFacts;
 
 /*
  One move's 16 bytes beside its 12-byte end point (`VKRGCodeSegment`).
@@ -633,7 +634,7 @@ void vkr_frame_init(VKRFrame *frame);
  # Safety
  `context` came from `vkr_context_create`; `out` is a valid pointer.
  */
-int32_t vkr_context_gpu_facts(const VKRContext *context, VkrGpuFacts *out);
+int32_t vkr_context_gpu_facts(const VKRContext *context, VKRGpuFacts *out);
 
 /*
  The most moves one G-code layer can hold on this device.

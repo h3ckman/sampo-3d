@@ -41,17 +41,17 @@ fn every_device_profile_example_matches_the_schema() {
 #[test]
 fn the_schema_refuses_what_a_reader_refuses() {
     let validator = validator();
-    let mut newer = spec("examples/device-profile.json");
+    let mut newer = spec("examples/device-profile-illustrative.json");
     newer["version"] = 2.into();
     assert!(!validator.is_valid(&newer));
-    let mut unknown = spec("examples/device-profile.json");
+    let mut unknown = spec("examples/device-profile-illustrative.json");
     unknown["limit"]["guess"] = 1.into();
     assert!(!validator.is_valid(&unknown));
     // wgpu's section is its numbers or why they weren't read, never both.
-    let mut both = spec("examples/device-profile.json");
+    let mut both = spec("examples/device-profile-illustrative.json");
     both["gpu"]["wgpu"]["notMeasured"] = "no".into();
     assert!(!validator.is_valid(&both));
-    let mut ended = spec("examples/device-profile.json");
+    let mut ended = spec("examples/device-profile-illustrative.json");
     ended["limit"]["ended"] = "crashed".into();
     assert!(!validator.is_valid(&ended));
 }

@@ -14,8 +14,8 @@ import os
 /// (spec/memory/device-profile.schema.json) and a PerfKit run file.
 ///
 /// Files land in the app's Documents folder, under `MemoryProbe/<date>-<model>/`:
-/// `probe.log` (one JSON object a line), `<date>-<model>.device-profile.json` and
-/// `memory-probe.run.json`.
+/// `probe.log` (one JSON object a line), and
+/// `<date>-<model>-<os><version>-entitlement-<on|off>.device-profile.json` and `….run.json`.
 enum MemoryProbe {
     /// The probe's version: bumped when what it does changes.
     static let version = 1
@@ -32,7 +32,7 @@ enum MemoryProbe {
         do {
             let run = try Run(root: root)
             logger.notice("memory probe: logging to \(run.folder.path, privacy: .public)")
-            run.start()
+            try run.start()
         } catch {
             logger.error("memory probe: couldn't start: \(error)")
         }
@@ -44,8 +44,12 @@ enum MemoryProbe {
 
     // MARK: Reading the device
 
-    /// phys_footprint, as task_vm_info gives it.
-    static func footprint() -> UInt64 {
+    struct ProbeError: Error, CustomStringConvertible {
+        let description: String
+    }
+
+    /// phys_footprint, as task_vm_info gives it; an error when the kernel won't say, never a 0.
+    static func footprint() throws -> UInt64 {
         var info = task_vm_info_data_t()
         var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
         let result = withUnsafeMutablePointer(to: &info) {
@@ -53,7 +57,10 @@ enum MemoryProbe {
                 task_info(task_self_trap(), task_flavor_t(TASK_VM_INFO), $0, &count)
             }
         }
-        return result == KERN_SUCCESS ? info.phys_footprint : 0
+        guard result == KERN_SUCCESS else {
+            throw ProbeError(description: "task_info(TASK_VM_INFO) failed with \(result)")
+        }
+        return info.phys_footprint
     }
 
     static func available() -> UInt64 {
@@ -98,7 +105,7 @@ enum MemoryProbe {
         let families: [(MTLGPUFamily, String)] = [
             (.apple1, "apple1"), (.apple2, "apple2"), (.apple3, "apple3"), (.apple4, "apple4"),
             (.apple5, "apple5"), (.apple6, "apple6"), (.apple7, "apple7"), (.apple8, "apple8"),
-            (.apple9, "apple9"),
+            (.apple9, "apple9"), (.apple10, "apple10"),
         ]
         return [
             "name": device.name,
@@ -122,7 +129,7 @@ enum MemoryProbe {
                 "backend": facts.backend.rawValue,
                 "maxBufferSize": facts.maxBufferSize,
                 "maxStorageBufferBindingSize": facts.maxStorageBufferBindingSize,
-                "shaderF16": facts.shaderF16,
+                "supportsShaderF16": facts.supportsShaderF16,
             ]
         } catch {
             return ["notMeasured": "the render context couldn't say: \(error)"]
@@ -197,13 +204,15 @@ enum MemoryProbe {
             try? log.synchronize()
         }
 
-        @MainActor func start() {
+        @MainActor func start() throws {
             append([
                 "kind": "launch",
                 "measuredAt": ISO8601DateFormatter().string(from: Date()),
                 "probeVersion": MemoryProbe.version,
                 "device": MemoryProbe.device(),
-                "launch": ["footprintBytes": MemoryProbe.footprint(), "availableBytes": MemoryProbe.available()],
+                "launch": ["footprintBytes": try MemoryProbe.footprint(), "availableBytes": MemoryProbe.available()],
+                // During the measured run, not when the next launch writes the profile.
+                "lowPower": ProcessInfo.processInfo.isLowPowerModeEnabled,
                 "gpu": MemoryProbe.gpu(),
                 "increasedMemoryLimit": MemoryProbe.increasedMemoryLimit(),
                 "stepBytes": MemoryProbe.stepBytes,
@@ -213,7 +222,11 @@ enum MemoryProbe {
             ) { [self] _ in
                 guard !warned else { return }
                 warned = true
-                append(["kind": "warning", "footprint": MemoryProbe.footprint()])
+                do {
+                    append(["kind": "warning", "footprint": try MemoryProbe.footprint()])
+                } catch {
+                    append(["kind": "warning", "footprintError": "\(error)"])
+                }
             }
             Thread.detachNewThread { [self] in allocate() }
         }
@@ -221,14 +234,20 @@ enum MemoryProbe {
         func allocate() {
             let page = Int(getpagesize())
             for step in 1 ... Int.max {
-                let footprint = MemoryProbe.footprint()
+                let footprint: UInt64
+                do {
+                    footprint = try MemoryProbe.footprint()
+                } catch {
+                    append(["kind": "probeFailed", "reason": "\(error)"])
+                    return
+                }
                 append(["kind": "step", "step": step, "footprint": footprint, "available": MemoryProbe.available()])
                 if MemoryProbe.isSimulator, footprint >= MemoryProbe.simulatorCap {
                     append(["kind": "stoppedAtCap", "footprint": footprint])
                     return
                 }
                 guard let block = malloc(MemoryProbe.stepBytes) else {
-                    append(["kind": "allocationFailed", "footprint": MemoryProbe.footprint()])
+                    append(["kind": "allocationFailed", "footprint": footprint])
                     return
                 }
                 // Touch every page, so the step counts as dirty memory.
@@ -278,7 +297,8 @@ enum MemoryProbe {
         guard let last = steps.last, let lastFootprint = (last["footprint"] as? NSNumber)?.uint64Value else {
             throw FinishError(description: "the log has no steps: still running, or ended before the first")
         }
-        let ended: String = lines.contains { $0["kind"] as? String == "allocationFailed" } ? "allocationFailed"
+        let ended: String = lines.contains { $0["kind"] as? String == "probeFailed" } ? "probeFailed"
+            : lines.contains { $0["kind"] as? String == "allocationFailed" } ? "allocationFailed"
             : lines.contains { $0["kind"] as? String == "stoppedAtCap" } ? "stoppedAtCap" : "killed"
         let warning = lines.first { $0["kind"] as? String == "warning" }?["footprint"] as? NSNumber
         let footprint = (launch["footprintBytes"] as? NSNumber)?.uint64Value ?? 0
@@ -306,12 +326,17 @@ enum MemoryProbe {
         ]
         let model = device["model"] as? String ?? "unknown"
         let date = String((header["measuredAt"] as? String ?? "").prefix(10))
+        // The OS version and the entitlement's state in the name, so runs on one day with and
+        // without it (and across OS updates) never overwrite each other.
+        let os = (device["os"] as? String ?? "iOS").lowercased()
+        let entitlement = (header["increasedMemoryLimit"] as? Bool ?? false) ? "on" : "off"
+        let name = "\(date)-\(model)-\(os)\(device["osVersion"] as? String ?? "")-entitlement-\(entitlement)"
         try JSONSerialization.data(withJSONObject: profile, options: [.prettyPrinted, .sortedKeys])
-            .write(to: run.appending(path: "\(date)-\(model).device-profile.json"))
+            .write(to: run.appending(path: "\(name).device-profile.json"))
 
         // The same numbers as a PerfKit run file (forge docs/plans/perfkit.md, Part 2).
         let runtime = device["runtime"] as? String ?? "device"
-        let os = "\(device["os"] as? String ?? "iOS") \(device["osVersion"] as? String ?? "")"
+        let osName = "\(device["os"] as? String ?? "iOS") \(device["osVersion"] as? String ?? "")"
         let measures: [String: Any] = [
             "footprintAtLaunch": footprint, "availableAtLaunch": available,
             "lastFootprint": lastFootprint, "firstWarningFootprint": warning ?? NSNull(),
@@ -321,10 +346,10 @@ enum MemoryProbe {
             "schema": 1,
             "runner": "sample-app",
             "environment": [
-                "fingerprint": ["model": model, "os": os, "runtime": runtime, "arch": "arm64",
+                "fingerprint": ["model": model, "os": osName, "runtime": runtime, "arch": "arm64",
                                 "build": "debug", "renderer": "none"],
                 "versions": ["app": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""],
-                "thermal": "unknown", "lowPower": ProcessInfo.processInfo.isLowPowerModeEnabled, "charging": "unknown",
+                "thermal": "unknown", "lowPower": header["lowPower"] ?? "unknown", "charging": "unknown",
             ],
             "benchmarks": [[
                 "id": "device.memory/process-limit[step=64MiB]",
@@ -336,7 +361,7 @@ enum MemoryProbe {
             ]],
         ]
         try JSONSerialization.data(withJSONObject: file, options: [.prettyPrinted, .sortedKeys])
-            .write(to: run.appending(path: "memory-probe.run.json"))
+            .write(to: run.appending(path: "\(name).run.json"))
         logger.notice("memory probe: finished \(run.lastPathComponent, privacy: .public): limit \(lastFootprint) bytes, \(ended, privacy: .public)")
     }
 }

@@ -15,6 +15,6 @@ struct GPUFactsTests {
         #expect(facts.maxBufferSize > 0)
         #expect(facts.maxStorageBufferBindingSize > 0)
         // Every Apple GPU has 16-bit floats in shaders.
-        #expect(facts.shaderF16)
+        #expect(facts.supportsShaderF16)
     }
 }

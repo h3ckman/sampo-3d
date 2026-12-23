@@ -85,7 +85,9 @@ func wgpuRenderer(_ ffi: Target?) -> (products: [Product], targets: [Target]) {
     guard let binary = ffi?.name else { return ([], []) }
     return ([.library(name: "Sampo3DRender", targets: ["Sampo3DRender", binary]),
              .library(name: "Sampo3DWGPU", targets: ["Sampo3DWGPU"])],
-            [.target(name: "Sampo3DRender", dependencies: [.target(name: binary)], linkerSettings: rustLinker()),
+            [.target(name: "Sampo3DRender", dependencies: [.target(name: binary)],
+                     swiftSettings: hasGPUFacts() ? [.define("SAMPO3D_RENDER_GPU_FACTS")] : [],
+                     linkerSettings: rustLinker()),
              .testTarget(name: "Sampo3DRenderTests", dependencies: ["Sampo3DRender"]),
              .target(name: "Sampo3DWGPU",
                      dependencies: ["Sampo3D", "Sampo3DFormats", "Sampo3DRealityKit", "Sampo3DRender",
@@ -118,6 +120,23 @@ let geometryKit = geometry(rustFFI)
 // over its UniFFI bindings in Sampo3DFieldRust, whose C module (sampo3d_field_ffiFFI) only a
 // library built with the field feature has. Until a release carries it, that's a local build
 // (scripts/build-ffi.sh): the release that does adds its own check here (h3ckman/sampo-3d#72).
+/// Whether the linked renderer library has `vkr_context_gpu_facts`, which Sampo3DRender's
+/// `gpuFacts()` calls (h3ckman/sampo-3d#81). Until a release carries it, that's a local build
+/// (scripts/build-ffi.sh) whose header names it; the release that does adds its own check here.
+/// Without it, `gpuFacts()` throws rather than calling a missing symbol.
+func hasGPUFacts() -> Bool {
+    #if canImport(Darwin)
+    let framework = Context.packageDirectory + "/rust/build/\(rustFFIName).xcframework"
+    return ["macos-arm64", "ios-arm64-simulator", "ios-arm64"].contains { slice in
+        let header = "\(framework)/\(slice)/Headers/Sampo3DRenderFFI/sampo3d_render.h"
+        guard let data = FileManager.default.contents(atPath: header) else { return false }
+        return String(decoding: data, as: UTF8.self).contains("vkr_context_gpu_facts")
+    }
+    #else
+    return false
+    #endif
+}
+
 func hasFieldModule() -> Bool {
     #if canImport(Darwin)
     // The slices scripts/build-ffi.sh makes (SwiftPM's manifest sandbox allows fileExists, not

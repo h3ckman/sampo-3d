@@ -24,24 +24,24 @@
       "backend" : "metal",
       "maxBufferSize" : 268435456,
       "maxStorageBufferBindingSize" : 268435456,
-      "shaderF16" : true
+      "supportsShaderF16" : true
     }
   },
   "increasedMemoryLimit" : false,
   "launch" : {
     "availableBytes" : 0,
-    "footprintBytes" : 6932664
+    "footprintBytes" : 6883512
   },
   "limit" : {
     "ended" : "stoppedAtCap",
     "firstWarningFootprintBytes" : null,
-    "lastFootprintBytes" : 4327527824,
-    "launchEstimateBytes" : 6932664,
+    "lastFootprintBytes" : 4328461712,
+    "launchEstimateBytes" : 6883512,
     "launchEstimateError" : -0.99839999999999995,
     "stepBytes" : 67108864,
     "steps" : 65
   },
-  "measuredAt" : "2026-12-23T05:56:00Z",
+  "measuredAt" : "2026-12-23T06:53:51Z",
   "probeVersion" : 1,
   "version" : 1
 }
