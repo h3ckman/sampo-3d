@@ -33,6 +33,6 @@ Per family (Alex, 2026-12-16), counted as `start-child` says:
 - 15 live sessions;
 - three levels below the director;
 - per session, 4 children working or waiting for input, and 6 subagents;
-- 2 sessions building at once, with 20 GB free.
+- 10 sessions building at once, Mac-wide, with 20 GB free.
 
 Need more? Ask your parent; the director asks Alex.

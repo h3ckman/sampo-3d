@@ -12,5 +12,5 @@ Examples and the reasons: forge `docs/guides/claude-config.md`, "Writing files a
 ## Output
 - **Cut output at the source:** the command's own options (`-quiet`, `--jq`, `-resultBundlePath`), not a redirect.
 - **Read long output in ranges.** A long result the harness saves to a file is read with `rg` or by line range, never whole. Never read a subagent's transcript file.
-- **Fences that nest:** when text inside a fenced block holds its own ```` ``` ```` fence (a `release-note` block in a PR body), the outer fence uses four backticks or `~~~`.
+- **Fences that nest:** when text inside a fenced block holds its own ```` ``` ```` fence (a `release-note` block in a PR body), the outer fence uses four backticks or `~~~`. The `release-note` block itself always opens with three backticks (```` ```release-note ````): `tools/release/notes.py` reads only a backtick fence.
 - **Commands for a person paste cleanly:** one command per line, with no `\` continuations (pastes lose them), no `#` comment after a command (Alex's zsh rejects it), and nothing that prompts. Every `gh` command carries its flags (`--repo`, `--title`, `--body-file`) on the command's line. Number the steps only Alex can run.

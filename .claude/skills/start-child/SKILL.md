@@ -26,7 +26,7 @@ Before you start or propose anything:
   | 15 live sessions per family, the director included, idle ones too | the family would have 16 |
   | three levels below the director | the child would sit four levels below it (count `startedBy` links from this session up to the director, then add one) |
   | 4 child sessions working at once per session | this session already has 4 children whose `state` is `working` or `needs_input`; children kept open after their turn (`idle` or `unread`) don't count |
-  | 2 sessions building at once (Xcode, Swift, Rust), with 20 GB free | the child builds, and 2 others build or `df -h ~` shows under 20 GB |
+  | 10 sessions building at once (Xcode, Swift, Rust) across every session on the Mac, other families included, with 20 GB free (Alex, 2026-12-22) | the child builds, and 10 others build or `df -h ~` shows under 20 GB |
 
 - The fifth limit, 6 subagents at once per session, is about subagents, not sessions; step 6 uses one, so count it.
 - **CI, Alex's reviews and the disk are the bottleneck,** not the number of sessions.

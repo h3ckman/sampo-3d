@@ -1,6 +1,6 @@
 {
-  "version": "1.4.1",
-  "commit": "95685d49448cdf2d05778511052fd94ae3cd0327",
+  "version": "1.5.0",
+  "commit": "8bf4674e8dec83d46dabb6c7748cb76c7a92628e",
   "files": {
     "scripts/check.sh": {
       "mode": "100755",
@@ -8,7 +8,7 @@
     },
     "scripts/docs-check/check.py": {
       "mode": "100755",
-      "blob": "5448678b8acf80f29ea2daadfc321310b3e5fc56"
+      "blob": "b2d89df92bdef07f00391032e903edf960713d95"
     },
     "scripts/docs-check/checks/__init__.py": {
       "mode": "100644",
@@ -24,11 +24,11 @@
     },
     "scripts/docs-check/checks/config.py": {
       "mode": "100644",
-      "blob": "eadd6f91bd9b293bc8468dc4fb230685e7c013eb"
+      "blob": "42de4d4f507107373ab752c05c5267cf48ff7c9a"
     },
     "scripts/docs-check/checks/core.py": {
       "mode": "100644",
-      "blob": "7326b764748b2efa5af8818af8d759ff3c0cfc60"
+      "blob": "3187b59e5ac38cbb01fbefbb359994d952b20f5f"
     },
     "scripts/docs-check/checks/frozen.py": {
       "mode": "100644",
@@ -56,11 +56,11 @@
     },
     ".claude/rules/coordinating-sessions.md": {
       "mode": "100644",
-      "blob": "cd9bdf3479b0067cb43c2bc5d1efe11efef8a403"
+      "blob": "2c5425268e5d2e15e54687e95eca8a3fcf6e4fd7"
     },
     ".claude/rules/dependencies.md": {
       "mode": "100644",
-      "blob": "8485f0d55c4746f777b46eea59949db2460db0d7"
+      "blob": "39ce02254b9f1dd962d544bb339f1157e89af6d6"
     },
     ".claude/rules/engineering.md": {
       "mode": "100644",
@@ -68,7 +68,7 @@
     },
     ".claude/rules/files-and-output.md": {
       "mode": "100644",
-      "blob": "e46811f3447ad812992b7ca4bf68ad705ef1a8f5"
+      "blob": "abc5cf64e346386979d625ad2fd09385f59feb17"
     },
     ".claude/rules/plan-and-docs-passes.md": {
       "mode": "100644",
@@ -80,7 +80,7 @@
     },
     ".claude/rules/worktrees-branches-prs.md": {
       "mode": "100644",
-      "blob": "0428ec19ba3b2a64697ee61859b021d9a4973045"
+      "blob": "8cd5bac77dbb26bf4cdfd1c0dee90183d23860fb"
     },
     ".claude/agents/architect.md": {
       "mode": "100644",
@@ -124,7 +124,7 @@
     },
     ".claude/skills/start-child/SKILL.md": {
       "mode": "100644",
-      "blob": "1a978ec8f756252017a65914fc095f2fc7b1e622"
+      "blob": "581bc0c7c523a9d23148fea3b855a9179b6c43ff"
     },
     ".claude/skills/start-child/templates/architect.md": {
       "mode": "100644",
@@ -136,7 +136,7 @@
     },
     ".claude/skills/start-child/templates/manager.md": {
       "mode": "100644",
-      "blob": "6433387d764c036c294465d3a90178333eefbe90"
+      "blob": "333824930a72ebeaaf99f1d1d32a0275220d4eb9"
     },
     ".claude/skills/start-child/templates/researcher.md": {
       "mode": "100644",
@@ -156,7 +156,7 @@
     },
     ".claude/skills/track-work/SKILL.md": {
       "mode": "100644",
-      "blob": "1b71035a375c2957071b558a09ee9e32da3f753f"
+      "blob": "d58fd8686aa20889e2d81cc62e9dc47f669cd963"
     },
     ".claude/skills/docs-lookup/SKILL.md": {
       "mode": "100644",
@@ -188,7 +188,35 @@
     },
     ".claude/skills/kit-release/SKILL.md": {
       "mode": "100644",
-      "blob": "153382260a2c62e5f5d9af9cd7b23ea3539ed00e"
+      "blob": "bed0eae18764d61ddc067dce5d12edb066312fab"
+    },
+    ".github/ISSUE_TEMPLATE/bug.yml": {
+      "mode": "100644",
+      "blob": "902d57af168d631517fe2f715e160185045cf767"
+    },
+    ".github/ISSUE_TEMPLATE/config.yml": {
+      "mode": "100644",
+      "blob": "f69022a03c9138e8fa87be9d7031241c8a652fec"
+    },
+    ".github/ISSUE_TEMPLATE/feature.yml": {
+      "mode": "100644",
+      "blob": "b7462678e7e18637115693339cbdde4029c9a5ac"
+    },
+    ".github/ISSUE_TEMPLATE/idea.yml": {
+      "mode": "100644",
+      "blob": "d7175a78a15ad23c96580adca823f001a5457fc6"
+    },
+    ".github/ISSUE_TEMPLATE/research.yml": {
+      "mode": "100644",
+      "blob": "90ab81dcf0df3748b8a8e146db6c57a3ce9b6d16"
+    },
+    ".github/ISSUE_TEMPLATE/task.yml": {
+      "mode": "100644",
+      "blob": "03889b4b9b72c53ad89e50dc3992b33a86c5ae73"
+    },
+    ".github/pull_request_template.md": {
+      "mode": "100644",
+      "blob": "54aec6be8f8da5c405fcda337d0069e9dcad3e5d"
     }
   },
   "hooks": {

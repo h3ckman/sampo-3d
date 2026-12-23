@@ -7,7 +7,10 @@
 Fail (exit 1):
   link        a relative Markdown link points at a file that isn't there
   conflict    a doc still has merge markers (<<<<<<< or >>>>>>>)
-Warn (exit 0 unless --strict):
+Warn (exit 0 unless --strict; a repo makes one fail by naming it in docs/layout.toml's `fail`):
+  anchor      a link to a section (`file.md#part`, `#part`) of a Markdown file in the repo names a heading
+              or HTML id that file doesn't have (GitHub's anchors: lowercase, punctuation dropped, spaces
+              as hyphens, a repeated heading's -1, -2)
   length      a doc under docs/ is over --max-lines, 700 by default (the rule's limit is about 1000 lines;
               LICENSE, templates and generated docs exempt)
   status      a plan or decision has no status line
@@ -48,7 +51,7 @@ layout checks are skipped with one [layout-skipped] warning, which --strict leav
   frozen      with --staged or --since, a report or finished plan changed beyond its link targets
 
 Reads the files git tracks (so build output and ignored files are skipped). Links that leave the repo
-(side-by-side repos) and web links are not checked, nor `images/…` links listed in an `images.json` beside
+(side-by-side repos) and web links are not checked (the weekly run checks web links with lychee), nor `images/…` links listed in an `images.json` beside
 the doc (images a build pulls from another repo, as in docs/pitch). Inside GitHub Actions the findings are also printed
 as annotations. Python 3 standard library only.
 """
@@ -95,10 +98,11 @@ def collect(args: argparse.Namespace) -> tuple[list[Finding], set[str]]:
 
     repo_layout = load_layout(root, report)
     texts: dict[str, list[str]] = {}
+    anchor_cache: dict[Path, set[str]] = {}
     for path in markdown_files(root):
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
         texts[path.relative_to(root).as_posix()] = lines
-        core.check_file(root, path, lines, args, report, length=repo_layout is None)
+        core.check_file(root, path, lines, args, report, length=repo_layout is None, anchor_cache=anchor_cache)
     statuses = core.check_indexes(root, texts, report)
     core.check_drift(root, texts, statuses, report)
     core.check_readme(root, texts, report)

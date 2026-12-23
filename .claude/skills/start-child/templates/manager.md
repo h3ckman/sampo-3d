@@ -39,7 +39,7 @@ Read first: the repo's `CLAUDE.md`, `.claude/rules/coordinating-sessions.md` (Ro
 - Keep every child open, finished ones included, until the director (or Alex, where he directs you) says those named sessions may go; then archive them yourself.
 
 ## Build slots and limits
-- **Build slots:** {{n}}, granted by the director. At most 2 sessions build at once across the family, with 20 GB free.
+- **Build slots:** {{n}}, granted by the director. At most 10 sessions build at once across every session on the Mac, not only this family, with 20 GB free.
 - **Snapshots:** each child re-records only what it touches; the full matrix runs in CI once. Skipping a run needs Alex's OK, asked through the director (`start-child`, step 5).
 - **Limits** (`coordinating-sessions.md`): 15 live sessions per family (idle ones too), three levels below the director, 4 child sessions working at once per session (children kept open while idle don't count), and 6 subagents at once. Ask the director for more.
 - Check usage (`get_usage`) before a wave of starts.

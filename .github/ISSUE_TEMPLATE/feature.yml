@@ -1,0 +1,32 @@
+name: Feature
+description: Something new for people to use
+type: Feature
+projects: ["h3ckman/1"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: The need
+      description: Who it's for and what they're trying to do.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Proposal
+      description: How it could work. Note how other apps handle it if you looked (forge docs/research/ux-landscape.md).
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Works on its own? (D-36) License questions? (D-23) Links.
+  - type: dropdown
+    id: size
+    attributes:
+      label: Rough size
+      description: Becomes the Project's Size (S=1, M=3, L=8) for the effort charts.
+      options:
+        - "S: a session or less"
+        - "M: a few sessions"
+        - "L: multi-week"
+        - "Not sure yet"
