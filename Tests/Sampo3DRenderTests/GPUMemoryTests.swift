@@ -10,6 +10,18 @@ struct GPUMemoryTests {
         #expect(ProcessMemoryLimit(bytes: 1)?.bytes == 1)
     }
 
+    @Test func headroomIsWhatsLeftBelowTheLimit() {
+        let below = GPUMemoryHeadroom(usedBytes: 300, limitBytes: 1_000)
+        #expect(below.remainingBytes == 700)
+        #expect(!below.isAtLimit)
+        let at = GPUMemoryHeadroom(usedBytes: 1_000, limitBytes: 1_000)
+        #expect(at.remainingBytes == 0)
+        #expect(at.isAtLimit)
+        let past = GPUMemoryHeadroom(usedBytes: 1_200, limitBytes: 1_000)
+        #expect(past.remainingBytes == 0)
+        #expect(past.isAtLimit)
+    }
+
     #if SAMPO3D_RENDER_MEMORY_BUDGET
     /// Without a process limit (the tests configure none), the shared context's budget is
     /// Metal's own figure, with wgpu's thresholds at 90 % and 96 %. The iOS Simulator's Metal
@@ -53,6 +65,22 @@ struct GPUMemoryTests {
         _ = try scene.addMesh(positions: corners, indices: [0, 2, 1, 1, 2, 3])
         let memory = try context.gpuMemory()
         #expect(memory.bufferBytes > 0)
+    }
+
+    /// Headroom is the counters against the budget's creation limit; with no budget (the iOS
+    /// Simulator), it throws as the budget does.
+    @Test func headroomComesFromTheCountersAndTheBudget() throws {
+        guard let context = RenderContext.shared else { return }
+        #if targetEnvironment(simulator)
+        #expect(throws: RenderError.self) { try context.gpuMemoryHeadroom() }
+        #else
+        let budget = try context.memoryBudget()
+        let headroom = try context.gpuMemoryHeadroom()
+        #expect(headroom.limitBytes == budget.workingSetBytes * UInt64(budget.resourceCreationPercent) / 100)
+        #expect(headroom.usedBytes > 0)
+        #expect(headroom.remainingBytes == headroom.limitBytes - headroom.usedBytes)
+        #expect(!headroom.isAtLimit)
+        #endif
     }
     #endif
 }
