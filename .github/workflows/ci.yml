@@ -161,6 +161,12 @@ jobs:
         env:
           VKR_REQUIRE_GPU: "1"
           WGPU_BACKEND: vulkan
+          # No Vulkan debug labels: tests open devices on parallel threads, and the Vulkan
+          # loader (1.4.341) crashes naming an object (vkSetDebugUtilsObjectNameEXT) while
+          # another thread creates an instance or destroys a device. Reproduced with lavapipe on
+          # Ubuntu 26.04: about one run in four of the renderer's test binaries, none with this
+          # (h3ckman/sampo-3d#61). Debug builds turn labels on; nothing here reads them.
+          WGPU_DEBUG: "0"
         run: cargo test --workspace --locked
       - name: Keep this run's snapshots when they differ
         if: failure()
