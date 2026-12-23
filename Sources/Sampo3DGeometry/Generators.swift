@@ -427,13 +427,19 @@ public enum Generators {
     /// - Throws: ``GeneratorError/panicked(_:)`` naming the mesh when its floats don't fill whole
     ///   positions.
     static func mesh(_ id: String, flat: [Float], indices: [UInt32]) throws -> ViewportMesh {
-        guard flat.count.isMultiple(of: 3) else {
+        guard let positions = positions(fromFlat: flat) else {
             throw GeneratorError.panicked(
                 "the core's mesh for \(id) has \(flat.count) position floats, not three per position")
         }
-        let positions = stride(from: 0, to: flat.count, by: 3).map { SIMD3(flat[$0], flat[$0 + 1], flat[$0 + 2]) }
         return ViewportMesh(parts: [ViewportMesh.Part(name: id, positions: positions, indices: indices)],
                             format: .threeMF)
+    }
+
+    /// The core's position floats, three per position, as positions; `nil` when they don't fill
+    /// whole positions, which each caller reports as its own error naming the mesh.
+    static func positions(fromFlat flat: [Float]) -> [SIMD3<Float>]? {
+        guard flat.count.isMultiple(of: 3) else { return nil }
+        return stride(from: 0, to: flat.count, by: 3).map { SIMD3(flat[$0], flat[$0 + 1], flat[$0 + 2]) }
     }
 
     /// The box `b`, or `nil` when the core sent none (a part without positions).
