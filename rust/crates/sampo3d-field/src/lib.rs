@@ -14,6 +14,13 @@
 //! The inputs are files in Sampo3D's formats (`spec/formats/`, each a JSON manifest with a
 //! safetensors sidecar): [`Triplane::load`], [`Decoder::load`] and [`FieldGrid::load`].
 //!
+//! Or the host's own memory, borrowed for one call and read in place (h3ckman/sampo-3d#94):
+//! [`TriplaneView`] and [`FieldGridView`] over [`Samples`], 32-bit or 16-bit (widened exactly as
+//! they're read). On Apple platforms a triplane in the host's Metal buffer
+//! (`TriplaneView::with_metal_buffer`, with the `gpu` feature) is bound by the GPU decoder
+//! without a copy; it must be on the decoder's device, and a buffer the CPU can't read, too short
+//! or misaligned is refused ([`FieldError::HostBuffer`]), never copied instead.
+//!
 //! ```
 //! use sampo3d_field::{FieldGrid, Inside, PrintOptions, printable};
 //!
