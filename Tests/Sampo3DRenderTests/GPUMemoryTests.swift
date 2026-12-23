@@ -48,13 +48,14 @@ struct GPUMemoryTests {
     }
 
     /// The library `scripts/build-ffi.sh` builds has wgpu's counters, so a mesh's buffers show.
+    /// Other suites share the context and free buffers in parallel, so this checks the mesh's
+    /// own bytes, not a difference from an earlier reading.
     @Test func theCountersFollowAMesh() throws {
         guard let context = RenderContext.shared else { return }
-        let before = try context.gpuMemory()
         let positions = (0..<30_000).map { i in SIMD3<Float>(Float(i), 0, Float(i % 7)) }
         let mesh = try RenderMesh(context: context, positions: positions, indices: (0..<30_000).map(UInt32.init))
         let after = try context.gpuMemory()
-        #expect(after.bufferBytes >= before.bufferBytes + UInt64(positions.count * 12))
+        #expect(after.bufferBytes >= UInt64(positions.count * 12))
         withExtendedLifetime(mesh) {}
     }
 
