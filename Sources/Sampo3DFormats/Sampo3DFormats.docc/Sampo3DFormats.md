@@ -29,6 +29,15 @@ for placed in plate.placedItems {
 }
 ```
 
+A big model can be read within a memory budget: ``ViewportReadOptions/readsNormals`` off
+shares an STL's corners, and ``ViewportReadOptions/targetTriangleCount`` reduces a model to a
+preview while a binary STL streams from the file. <doc:ReadingWithinAMemoryBudget> gives what
+each choice costs.
+
+```swift
+let preview = try ViewportMesh(contentsOf: url, options: ViewportReadOptions(targetTriangleCount: 150_000))
+```
+
 The readers for STL, OBJ, PLY, 3MF, and glTF are Sampo3D's own, so they behave the same on
 every platform, Linux included; USD is read with Model I/O on Apple platforms.
 
@@ -50,6 +59,12 @@ let plate = try ThreeMFPackage(objects: [ThreeMFObject(name: "Spacer", mesh: mes
 - ``ViewportReadOptions``
 - ``ViewportFileFormat``
 - ``ViewportFormatError``
+
+### Memory
+
+- <doc:ReadingWithinAMemoryBudget>
+- ``ViewportSnapshot``
+- ``ViewportSnapshot/Sampling``
 
 ### 3MF build items
 

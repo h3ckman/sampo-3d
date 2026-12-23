@@ -1,63 +1,173 @@
 // SPDX-License-Identifier: MPL-2.0
 //! STL, ASCII or binary. Facet normals in the file are ignored (they're often wrong); normals
 //! come from the winding. Hardened for binary files whose header starts with "solid",
-//! truncated files (the triangles that are there), and NaNs. Written as binary STL, facet
-//! normals from the winding.
+//! truncated files (the triangles that are there), and NaNs. A binary file streams from its
+//! source, a record at a time. Written as binary STL, facet normals from the winding.
+use std::collections::HashMap;
+use std::io::{BufReader, Read, Seek, SeekFrom};
+
 use crate::{
-    Bytes, Format, Mesh, ReadOptions, Result, Unit, UpAxis, WriteError, WriteResult, check,
-    check_indices, convert, flat_part, malformed,
+    Format, Mesh, Part, ReadOptions, Result, Unit, UpAxis, WriteError, WriteResult, check,
+    check_indices, convert, face_normal, malformed, reduce, unreadable,
 };
 
-pub fn read(data: &[u8], options: &ReadOptions) -> Result<Mesh> {
+/// One triangle's corners, in millimeters with Z up.
+pub(crate) type Triangle = [[f32; 3]; 3];
+
+pub fn read_from(mut source: impl Read + Seek, options: &ReadOptions) -> Result<Mesh> {
     let unit = options.unit.unwrap_or(Unit::Millimeters);
-    let up = options.up_axis.unwrap_or(UpAxis::Z);
-    let raw = if is_binary(data) {
-        binary(data, options)?
+    let length = source.seek(SeekFrom::End(0)).map_err(unreadable)?;
+    source.rewind().map_err(unreadable)?;
+    let mut head = Vec::with_capacity(512);
+    (&mut source)
+        .take(512)
+        .read_to_end(&mut head)
+        .map_err(unreadable)?;
+    let mut triangles = if is_binary(&head, length) {
+        let stated = u64::from(u32::from_le_bytes([head[80], head[81], head[82], head[83]]));
+        let count = stated.min((length - 84) / 50);
+        check(count, options)?;
+        Triangles::Binary { source, count }
     } else {
-        ascii(data, options)?
+        source.rewind().map_err(unreadable)?;
+        let mut data = Vec::new();
+        source.read_to_end(&mut data).map_err(unreadable)?;
+        Triangles::Ascii(ascii(&data, options)?)
     };
-    let triangles: Vec<[f32; 3]> = raw
-        .into_iter()
-        .map(|p| convert(p, unit.millimeters(), up))
-        .collect();
+    let scale = unit.millimeters();
+    let up = options.up_axis.unwrap_or(UpAxis::Z);
+    let count = triangles.count();
+    let (part, reduced_from) = match options.target_triangles {
+        Some(target) if count > target => (
+            reduce::stream(target, |visit| triangles.visit(scale, up, visit))?,
+            Some(count),
+        ),
+        _ if options.read_normals => (flat(&mut triangles, scale, up)?, None),
+        _ => (welded(&mut triangles, scale, up)?, None),
+    };
     Ok(Mesh {
-        parts: vec![flat_part(None, &triangles)],
+        parts: vec![part],
         source_unit: unit,
         format: Format::Stl,
+        reduced_from,
     })
 }
 
-fn is_binary(data: &[u8]) -> bool {
-    if data.len() < 84 {
+/// A file's triangles, in its own unit and axes.
+enum Triangles<R> {
+    /// The records of a binary file, read from the source on each visit.
+    Binary { source: R, count: u64 },
+    /// An ASCII file's corners, three a triangle.
+    Ascii(Vec<[f32; 3]>),
+}
+
+impl<R: Read + Seek> Triangles<R> {
+    fn count(&self) -> u64 {
+        match self {
+            Triangles::Binary { count, .. } => *count,
+            Triangles::Ascii(corners) => (corners.len() / 3) as u64,
+        }
+    }
+
+    /// Calls `body` with every triangle whose corners are all finite, converted to
+    /// millimeters with Z up.
+    fn visit(&mut self, scale: f32, up: UpAxis, body: &mut dyn FnMut(Triangle)) -> Result<()> {
+        let mut corners = |t: [[f32; 3]; 3]| {
+            if t.iter().flatten().all(|v| v.is_finite()) {
+                body(t.map(|p| convert(p, scale, up)));
+            }
+        };
+        match self {
+            Triangles::Binary { source, count } => {
+                source.seek(SeekFrom::Start(84)).map_err(unreadable)?;
+                let mut reader = BufReader::with_capacity(1 << 16, &mut *source);
+                let mut record = [0u8; 50];
+                for _ in 0..*count {
+                    reader.read_exact(&mut record).map_err(unreadable)?;
+                    let number = |k: usize| {
+                        let at = 12 + k * 4;
+                        f32::from_le_bytes([
+                            record[at],
+                            record[at + 1],
+                            record[at + 2],
+                            record[at + 3],
+                        ])
+                    };
+                    corners([0, 1, 2].map(|c| [0, 1, 2].map(|k| number(c * 3 + k))));
+                }
+            }
+            Triangles::Ascii(points) => {
+                for t in points.as_chunks::<3>().0 {
+                    corners(*t);
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Unshared corners with flat normals: three vertices a triangle.
+fn flat<R: Read + Seek>(triangles: &mut Triangles<R>, scale: f32, up: UpAxis) -> Result<Part> {
+    let capacity = usize::try_from(triangles.count()).unwrap_or(usize::MAX) * 3;
+    let mut positions = Vec::with_capacity(capacity);
+    let mut normals = Vec::with_capacity(capacity);
+    triangles.visit(scale, up, &mut |t| {
+        let n = face_normal(t[0], t[1], t[2]);
+        positions.extend_from_slice(&t);
+        normals.extend_from_slice(&[n, n, n]);
+    })?;
+    let indices = (0..positions.len() as u32).collect();
+    Ok(Part {
+        positions,
+        normals: Some(normals),
+        indices,
+        ..Part::default()
+    })
+}
+
+/// Corners that are the same point shared, with no normals.
+fn welded<R: Read + Seek>(triangles: &mut Triangles<R>, scale: f32, up: UpAxis) -> Result<Part> {
+    let capacity = usize::try_from(triangles.count()).unwrap_or(usize::MAX);
+    // A closed mesh has two more corners than half its triangles (Euler); room for a few more
+    // saves growing the map at the end.
+    let corners = capacity / 2 + capacity / 64 + 16;
+    let mut positions: Vec<[f32; 3]> = Vec::with_capacity(corners);
+    let mut indices = Vec::with_capacity(capacity * 3);
+    let mut index: HashMap<[u32; 3], u32> = HashMap::with_capacity(corners);
+    triangles.visit(scale, up, &mut |t| {
+        for p in t {
+            // + 0.0 makes -0.0 the same point as 0.0.
+            let key = p.map(|v| (v + 0.0).to_bits());
+            let i = *index.entry(key).or_insert_with(|| {
+                positions.push(p);
+                (positions.len() - 1) as u32
+            });
+            indices.push(i);
+        }
+    })?;
+    Ok(Part {
+        positions,
+        indices,
+        ..Part::default()
+    })
+}
+
+/// Whether a file is binary, from its first 512 bytes and its length: a length that matches
+/// the stated count, or text that doesn't start with "solid".
+fn is_binary(head: &[u8], length: u64) -> bool {
+    if length < 84 || head.len() < 84 {
         return false;
     }
-    let count = u32::from_le_bytes([data[80], data[81], data[82], data[83]]) as usize;
-    if count.checked_mul(50).and_then(|n| n.checked_add(84)) == Some(data.len()) {
+    let count = u64::from(u32::from_le_bytes([head[80], head[81], head[82], head[83]]));
+    if count * 50 + 84 == length {
         return true;
     }
-    let head = &data[..data.len().min(512)];
     let text = !head.contains(&0);
     let starts_solid = String::from_utf8_lossy(head)
         .trim_start()
         .to_ascii_lowercase()
         .starts_with("solid");
     !(text && starts_solid)
-}
-
-fn binary(data: &[u8], options: &ReadOptions) -> Result<Vec<[f32; 3]>> {
-    let mut bytes = Bytes::new(data, 80);
-    let stated = bytes.u32_le()? as usize;
-    let count = stated.min((data.len() - 84) / 50);
-    check(count as u64, options)?;
-    let mut positions = Vec::with_capacity(count * 3);
-    for _ in 0..count {
-        bytes.skip(12)?;
-        for _ in 0..3 {
-            positions.push([bytes.f32_le()?, bytes.f32_le()?, bytes.f32_le()?]);
-        }
-        bytes.skip(2)?;
-    }
-    Ok(positions)
 }
 
 fn ascii(data: &[u8], options: &ReadOptions) -> Result<Vec<[f32; 3]>> {

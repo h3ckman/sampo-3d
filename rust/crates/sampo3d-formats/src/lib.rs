@@ -35,6 +35,7 @@
 mod gltf;
 mod obj;
 mod ply;
+mod reduce;
 mod stl;
 mod threemf;
 mod threemf_write;
@@ -43,7 +44,7 @@ pub use threemf_write::{
     IDENTITY, ThreeMfMetadata, ThreeMfObject, ThreeMfPackage, WELL_KNOWN_METADATA,
 };
 
-use std::fmt;
+use std::{fmt, io};
 
 /// The formats these readers handle. USD is read by the platform (Model I/O on Apple).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -143,6 +144,17 @@ pub struct ReadOptions {
     /// reflected in the winding only when applied; left beside the parts, the triangles keep
     /// the object's winding, and a caller that applies a mirroring transform flips them itself.
     pub apply_build_transforms: bool,
+    /// Whether parts keep their normals (the default). Off, every part's normals are `None`
+    /// and renderers shade it flat, and an STL's corners that are the same point become one
+    /// vertex: about 18 bytes a triangle instead of 84.
+    pub read_normals: bool,
+    /// Reduce a mesh of more triangles than this to at most about this many, by vertex
+    /// clustering: every corner moves to the average of the corners in its cell of a grid
+    /// over the part, and triangles that collapse are dropped. A reduced part is indexed and
+    /// has no normals or vertex colors. A binary STL is reduced as it streams, so only the
+    /// reduced mesh is held (two or more passes over the file, read through [`read_from`]);
+    /// other files are read whole first. `None` (the default) never reduces.
+    pub target_triangles: Option<u64>,
 }
 
 impl Default for ReadOptions {
@@ -152,6 +164,8 @@ impl Default for ReadOptions {
             up_axis: None,
             maximum_triangles: 20_000_000,
             apply_build_transforms: true,
+            read_normals: true,
+            target_triangles: None,
         }
     }
 }
@@ -205,6 +219,9 @@ pub struct Mesh {
     pub source_unit: Unit,
     /// The format the mesh was read from.
     pub format: Format,
+    /// The file's own triangle count when [`ReadOptions::target_triangles`] reduced the mesh;
+    /// `None` when the mesh is the file's.
+    pub reduced_from: Option<u64>,
 }
 
 impl Mesh {
@@ -235,6 +252,8 @@ pub enum FormatError {
     Empty,
     /// More triangles than [`ReadOptions::maximum_triangles`].
     TooLarge(u64),
+    /// The file couldn't be read from its source; the reason says why.
+    Unreadable(String),
 }
 
 impl fmt::Display for FormatError {
@@ -243,6 +262,7 @@ impl fmt::Display for FormatError {
             FormatError::Malformed(reason) => write!(f, "malformed: {reason}"),
             FormatError::Empty => write!(f, "no surfaces"),
             FormatError::TooLarge(count) => write!(f, "{count} triangles is too many"),
+            FormatError::Unreadable(reason) => write!(f, "unreadable: {reason}"),
         }
     }
 }
@@ -332,16 +352,52 @@ pub fn read(
     resources: &dyn Resources,
 ) -> Result<Mesh> {
     let mesh = match format {
-        Format::Stl => stl::read(data, options)?,
+        Format::Stl => stl::read_from(io::Cursor::new(data), options)?,
         Format::Obj => obj::read(data, options, resources)?,
         Format::Ply => ply::read(data, options)?,
         Format::ThreeMf => threemf::read(data, options)?,
         Format::Gltf => gltf::read(data, options, resources)?,
     };
+    finish(mesh, options)
+}
+
+/// Reads a file from a source, such as an open `std::fs::File`. A binary STL streams from it,
+/// so its bytes are never held whole (with [`ReadOptions::target_triangles`], neither is its
+/// mesh); other formats read the whole source into memory first, as [`read`] takes it.
+pub fn read_from(
+    mut source: impl io::Read + io::Seek,
+    format: Format,
+    options: &ReadOptions,
+    resources: &dyn Resources,
+) -> Result<Mesh> {
+    if format == Format::Stl {
+        return finish(stl::read_from(source, options)?, options);
+    }
+    let mut data = Vec::new();
+    source.read_to_end(&mut data).map_err(unreadable)?;
+    read(&data, format, options, resources)
+}
+
+/// Applies the options every reader shares: normals, the triangle target, and an empty mesh.
+fn finish(mut mesh: Mesh, options: &ReadOptions) -> Result<Mesh> {
+    if !options.read_normals {
+        for part in &mut mesh.parts {
+            part.normals = None;
+        }
+    }
+    if let Some(target) = options.target_triangles
+        && mesh.reduced_from.is_none()
+    {
+        mesh = reduce::mesh(mesh, target);
+    }
     if mesh.parts.is_empty() || mesh.triangle_count() == 0 {
         return Err(FormatError::Empty);
     }
     Ok(mesh)
+}
+
+pub(crate) fn unreadable(error: io::Error) -> FormatError {
+    FormatError::Unreadable(error.to_string())
 }
 
 // MARK: Shared helpers
@@ -403,28 +459,6 @@ pub(crate) fn linear_from_srgb(c: f32) -> f32 {
         c / 12.92
     } else {
         ((c + 0.055) / 1.055).powf(2.4)
-    }
-}
-
-/// Unshared triangles with flat normals, dropping any with a non-finite corner.
-pub(crate) fn flat_part(name: Option<String>, triangles: &[[f32; 3]]) -> Part {
-    let mut positions = Vec::with_capacity(triangles.len());
-    let mut normals = Vec::with_capacity(triangles.len());
-    for t in triangles.as_chunks::<3>().0 {
-        if t.iter().flatten().any(|v| !v.is_finite()) {
-            continue;
-        }
-        let n = face_normal(t[0], t[1], t[2]);
-        positions.extend_from_slice(t);
-        normals.extend_from_slice(&[n, n, n]);
-    }
-    let indices = (0..positions.len() as u32).collect();
-    Part {
-        name,
-        positions,
-        normals: Some(normals),
-        indices,
-        ..Part::default()
     }
 }
 
