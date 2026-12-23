@@ -12,7 +12,7 @@ use sampo3d_render::layers::gcode::{GCodeState, Palette, Segment, coloring, kind
 use sampo3d_render::{Context, FrameInput, Scene, Target};
 
 fn context() -> Option<Context> {
-    match Context::new_blocking() {
+    match Context::new_blocking(None) {
         Ok(c) => Some(c),
         Err(e) if std::env::var("VKR_REQUIRE_GPU").is_err() => {
             eprintln!("no GPU, skipped: {e}");

@@ -529,7 +529,7 @@ mod tests {
 
     /// A context whose largest buffer is 4 KiB, or `None` without a GPU.
     fn small_context() -> Option<Context> {
-        pollster::block_on(Context::with_limits(|l| l.max_buffer_size = 4096))
+        pollster::block_on(Context::with_limits(None, |l| l.max_buffer_size = 4096))
             .inspect_err(|e| eprintln!("no GPU, skipped: {e}"))
             .ok()
     }

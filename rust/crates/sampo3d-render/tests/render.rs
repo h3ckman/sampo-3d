@@ -13,7 +13,7 @@ use glam::{Mat4, Vec3};
 use sampo3d_render::{BedStyle, Context, FrameInput, HandleShape, Scene, Target, flags};
 
 fn context() -> Option<Context> {
-    match Context::new_blocking() {
+    match Context::new_blocking(None) {
         Ok(c) => Some(c),
         Err(e) if std::env::var("VKR_REQUIRE_GPU").is_err() => {
             eprintln!("no GPU, skipped: {e}");

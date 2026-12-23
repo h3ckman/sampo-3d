@@ -9,7 +9,7 @@ use sampo3d_render::ffi::facts::{
 use sampo3d_render::ffi::{VKR_ERR_INVALID_ARGUMENT, VKR_OK};
 
 fn context() -> Option<Context> {
-    match Context::new_blocking() {
+    match Context::new_blocking(None) {
         Ok(c) => Some(c),
         Err(e) if std::env::var("VKR_REQUIRE_GPU").is_err() => {
             eprintln!("no GPU, skipped: {e}");

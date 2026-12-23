@@ -15,6 +15,11 @@ name = "sampo3d_render"
 # for Android and wasm later.
 crate-type = ["rlib"]
 
+[features]
+# wgpu's internal counters, so `Context::gpu_memory` can read what buffers and textures hold.
+# Off by default until its cost is weighed for release builds (h3ckman/sampo-3d#78).
+memory-counters = ["wgpu/counters"]
+
 [dependencies]
 glam.workspace = true
 bytemuck.workspace = true
@@ -22,6 +27,9 @@ pollster.workspace = true
 
 [target.'cfg(target_vendor = "apple")'.dependencies]
 wgpu = { workspace = true, features = ["metal"] }
+# Metal's recommendedMaxWorkingSetSize, read from wgpu's own device (crate::memory). wgpu-hal's
+# version, so the lock holds one copy.
+objc2-metal = { version = "0.3.2", default-features = false, features = ["std", "MTLDevice"] }
 
 [target.'cfg(not(target_vendor = "apple"))'.dependencies]
 wgpu = { workspace = true, features = ["vulkan"] }

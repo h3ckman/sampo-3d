@@ -3,6 +3,8 @@
 
 use std::fmt;
 
+use crate::memory::{self, GpuMemory, GpuMemoryBudget, ProcessMemoryLimit};
+
 /// Why something couldn't be done.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {
@@ -67,6 +69,7 @@ pub struct Context {
     device: wgpu::Device,
     queue: wgpu::Queue,
     frame_layout: wgpu::BindGroupLayout,
+    memory_budget: Option<GpuMemoryBudget>,
 }
 
 impl fmt::Debug for Context {
@@ -79,30 +82,26 @@ impl fmt::Debug for Context {
 
 impl Context {
     /// Finds a GPU and sets it up (tens of milliseconds: off the main thread).
+    ///
+    /// `process_limit` is the app's memory limit as the host measured it at launch, on iOS;
+    /// `None` on the Mac. It caps the GPU memory budget: see [`crate::memory`] and
+    /// [`Context::memory_budget`]. On a backend other than Metal a limit is refused.
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn new_blocking() -> Result<Context, Error> {
-        pollster::block_on(Context::new())
+    pub fn new_blocking(process_limit: Option<ProcessMemoryLimit>) -> Result<Context, Error> {
+        pollster::block_on(Context::new(process_limit))
     }
 
-    pub async fn new() -> Result<Context, Error> {
-        Context::with_limits(|_| {}).await
+    /// [`Context::new_blocking`], awaited.
+    pub async fn new(process_limit: Option<ProcessMemoryLimit>) -> Result<Context, Error> {
+        Context::with_limits(process_limit, |_| {}).await
     }
 
     /// A context whose device takes the limits below, adjusted by `adjust` (tests lower them).
     pub(crate) async fn with_limits(
+        process_limit: Option<ProcessMemoryLimit>,
         adjust: impl FnOnce(&mut wgpu::Limits),
     ) -> Result<Context, Error> {
-        let instance =
-            wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
-        let adapter = instance
-            .request_adapter(&wgpu::RequestAdapterOptions {
-                power_preference: wgpu::PowerPreference::HighPerformance,
-                force_fallback_adapter: false,
-                compatible_surface: None,
-                apply_limit_buckets: false,
-            })
-            .await
-            .map_err(|e| Error::Unavailable(e.to_string()))?;
+        let (instance, adapter, memory_budget) = open_adapter(process_limit).await?;
         let supported = adapter.limits();
         // Modest defaults every target meets, with the adapter's own texture and buffer sizes
         // (big iPad drawables, plates of millions of triangles or moves).
@@ -142,6 +141,7 @@ impl Context {
             device,
             queue,
             frame_layout,
+            memory_budget,
         })
     }
 
@@ -175,6 +175,36 @@ impl Context {
             max_storage_buffer_binding_size: limits.max_storage_buffer_binding_size,
             supports_shader_f16: self.adapter.features().contains(wgpu::Features::SHADER_F16),
         }
+    }
+
+    /// The GPU memory budget the device was opened with, on Metal: the cap, Metal's own
+    /// figure, and the thresholds that put 90 % and 96 % at the cap ([`crate::memory`]).
+    /// `None` on other backends, where the thresholds are 90 % and 96 % of the backend's own
+    /// budget.
+    pub fn memory_budget(&self) -> Option<GpuMemoryBudget> {
+        self.memory_budget
+    }
+
+    /// What the device's buffers and textures hold in GPU memory now, from wgpu's counters.
+    /// [`Error::Unavailable`] in a build without the `memory-counters` feature, where wgpu
+    /// doesn't count.
+    pub fn gpu_memory(&self) -> Result<GpuMemory, Error> {
+        #[cfg(feature = "memory-counters")]
+        {
+            let hal = self.device.get_internal_counters().hal;
+            let bytes = |name: &str, count: isize| {
+                u64::try_from(count)
+                    .map_err(|_| Error::Gpu(format!("wgpu counted {count} bytes of {name}")))
+            };
+            Ok(GpuMemory {
+                buffers: bytes("buffers", hal.buffer_memory.read())?,
+                textures: bytes("textures", hal.texture_memory.read())?,
+            })
+        }
+        #[cfg(not(feature = "memory-counters"))]
+        Err(Error::Unavailable(
+            "wgpu's memory counters: built without the memory-counters feature".into(),
+        ))
     }
 
     /// The GPU and API, such as "Apple M3 Max (Metal)".
@@ -224,4 +254,61 @@ impl Context {
         drop((validation, memory));
         Ok(value)
     }
+}
+
+/// An instance whose adapters take `thresholds`, and its high-performance adapter.
+async fn request_adapter(
+    thresholds: wgpu::MemoryBudgetThresholds,
+) -> Result<(wgpu::Instance, wgpu::Adapter), Error> {
+    let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle_from_env();
+    descriptor.memory_budget_thresholds = thresholds;
+    let instance = wgpu::Instance::new(descriptor);
+    let adapter = instance
+        .request_adapter(&wgpu::RequestAdapterOptions {
+            power_preference: wgpu::PowerPreference::HighPerformance,
+            force_fallback_adapter: false,
+            compatible_surface: None,
+            apply_limit_buckets: false,
+        })
+        .await
+        .map_err(|e| Error::Unavailable(e.to_string()))?;
+    Ok((instance, adapter))
+}
+
+/// The instance and adapter on Metal, with thresholds at 90 % and 96 % of the cap. wgpu takes
+/// the thresholds when it makes the instance, and Metal's figure comes from the adapter's
+/// device, so a first adapter, without thresholds, reads the figure.
+#[cfg(target_vendor = "apple")]
+async fn open_adapter(
+    process_limit: Option<ProcessMemoryLimit>,
+) -> Result<(wgpu::Instance, wgpu::Adapter, Option<GpuMemoryBudget>), Error> {
+    let working_set = {
+        let (_, probe) = request_adapter(wgpu::MemoryBudgetThresholds::default()).await?;
+        memory::metal_working_set(&probe)?
+    };
+    let budget = GpuMemoryBudget::new(working_set, process_limit)?;
+    let (instance, adapter) = request_adapter(budget.thresholds).await?;
+    let opened = memory::metal_working_set(&adapter)?;
+    if opened != working_set {
+        return Err(Error::Unavailable(format!(
+            "the GPU read as having a working set of {working_set} bytes opened with {opened}"
+        )));
+    }
+    Ok((instance, adapter, Some(budget)))
+}
+
+/// The instance and adapter elsewhere, with thresholds at 90 % and 96 % of the backend's own
+/// budget. A process limit is refused: Sampo3D reads no budget but Metal's to scale.
+#[cfg(not(target_vendor = "apple"))]
+async fn open_adapter(
+    process_limit: Option<ProcessMemoryLimit>,
+) -> Result<(wgpu::Instance, wgpu::Adapter, Option<GpuMemoryBudget>), Error> {
+    if let Some(limit) = process_limit {
+        return Err(Error::InvalidArgument(format!(
+            "a process memory limit ({} bytes) applies on Metal only",
+            limit.bytes()
+        )));
+    }
+    let (instance, adapter) = request_adapter(memory::BACKEND_THRESHOLDS).await?;
+    Ok((instance, adapter, None))
 }

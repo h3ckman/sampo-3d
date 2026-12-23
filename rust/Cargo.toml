@@ -66,23 +66,27 @@ naga = { version = "31.0.1", features = ["wgsl-in"] }
 png = "0.18"
 
 [patch.crates-io]
-# wgpu 31.0.1's Metal backend probes indirect command buffers when it opens a device, and the
-# iOS Simulator's Metal aborts the process on that call (gfx-rs/wgpu#11504). The fix is in
-# wgpu-hal: gfx-rs/wgpu#11365, the v31 backport of #11209, pinned by commit. That commit is
-# the v31.0.1 tag plus one commit (two lines in wgpu-hal/src/metal/adapter.rs). wgpu-hal
-# names its siblings by path in wgpu's repo, so the whole family comes from the same commit,
-# or the lock holds two wgpu-types and two nagas. Goes at wgpu 31.0.2: h3ckman/sampo-3d#52.
-naga = { git = "https://github.com/gfx-rs/wgpu", rev = "5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d" }
-naga-types = { git = "https://github.com/gfx-rs/wgpu", rev = "5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d" }
-wgpu = { git = "https://github.com/gfx-rs/wgpu", rev = "5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d" }
-wgpu-core = { git = "https://github.com/gfx-rs/wgpu", rev = "5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d" }
-wgpu-core-deps-apple = { git = "https://github.com/gfx-rs/wgpu", rev = "5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d" }
-wgpu-core-deps-linux-android-bsd = { git = "https://github.com/gfx-rs/wgpu", rev = "5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d" }
-wgpu-core-deps-windows = { git = "https://github.com/gfx-rs/wgpu", rev = "5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d" }
-wgpu-hal = { git = "https://github.com/gfx-rs/wgpu", rev = "5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d" }
-wgpu-naga-bridge = { git = "https://github.com/gfx-rs/wgpu", rev = "5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d" }
-wgpu-sync = { git = "https://github.com/gfx-rs/wgpu", rev = "5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d" }
-wgpu-types = { git = "https://github.com/gfx-rs/wgpu", rev = "5df0d2db9d8cafa49d46e2c3e42b6b450fbb646d" }
+# wgpu comes from Alex's fork, h3ckman/wgpu, at tag thingforge-31.0.1-memory.1 (branch
+# feat/metal-memory-budget-v31), pinned by commit. It is gfx-rs/wgpu 5df0d2db plus three
+# commits, all in the Metal backend: it honors MemoryBudgetThresholds and keeps the
+# buffer_memory and texture_memory counters current (h3ckman/sampo-3d#78). 5df0d2db itself
+# is the v31.0.1 tag plus gfx-rs/wgpu#11365, the v31 backport of #11209: wgpu 31.0.1's Metal
+# backend probes indirect command buffers when it opens a device, and the iOS Simulator's
+# Metal aborts the process on that call (gfx-rs/wgpu#11504). wgpu-hal names its siblings by
+# path in wgpu's repo, so the whole family comes from the same commit, or the lock holds two
+# wgpu-types and two nagas. The fork goes once upstream wgpu has the Metal budget and
+# counters; the backport goes at wgpu 31.0.2: h3ckman/sampo-3d#52.
+naga = { git = "https://github.com/h3ckman/wgpu", rev = "1034dae36cd84ace574327c3da559e487ffcc6e7" }
+naga-types = { git = "https://github.com/h3ckman/wgpu", rev = "1034dae36cd84ace574327c3da559e487ffcc6e7" }
+wgpu = { git = "https://github.com/h3ckman/wgpu", rev = "1034dae36cd84ace574327c3da559e487ffcc6e7" }
+wgpu-core = { git = "https://github.com/h3ckman/wgpu", rev = "1034dae36cd84ace574327c3da559e487ffcc6e7" }
+wgpu-core-deps-apple = { git = "https://github.com/h3ckman/wgpu", rev = "1034dae36cd84ace574327c3da559e487ffcc6e7" }
+wgpu-core-deps-linux-android-bsd = { git = "https://github.com/h3ckman/wgpu", rev = "1034dae36cd84ace574327c3da559e487ffcc6e7" }
+wgpu-core-deps-windows = { git = "https://github.com/h3ckman/wgpu", rev = "1034dae36cd84ace574327c3da559e487ffcc6e7" }
+wgpu-hal = { git = "https://github.com/h3ckman/wgpu", rev = "1034dae36cd84ace574327c3da559e487ffcc6e7" }
+wgpu-naga-bridge = { git = "https://github.com/h3ckman/wgpu", rev = "1034dae36cd84ace574327c3da559e487ffcc6e7" }
+wgpu-sync = { git = "https://github.com/h3ckman/wgpu", rev = "1034dae36cd84ace574327c3da559e487ffcc6e7" }
+wgpu-types = { git = "https://github.com/h3ckman/wgpu", rev = "1034dae36cd84ace574327c3da559e487ffcc6e7" }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
