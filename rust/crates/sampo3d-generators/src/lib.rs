@@ -55,7 +55,7 @@ pub mod settings;
 pub use context::{Bed, CancelFlag, Context, ContextKey, Preferences, Printer};
 pub use finding::{Finding, Severity};
 pub use manifest::{GeneratorInfo, Group, Output, Preset, lint, to_canonical_json};
-pub use parts::{BuildError, Built, Part, Parts};
+pub use parts::{BuildError, Built, Part, Parts, Preview, PreviewPart, Previewed};
 pub use registry::{DuplicateGenerator, Registry};
 pub use sampo3d_generators_derive::{Generator, SettingEnum};
 pub use sampo3d_mesh::{Bounds, Mesh, Stats};
@@ -83,7 +83,10 @@ pub trait Generator: Sized {
     }
 }
 
-/// What a generator does with its values: both are pure functions of the values and context.
+/// What a generator does with its values: each is a pure function of the values and context.
+///
+/// The [`Registry`] runs `check` once per call, then `build` (Save, Print and export: the only
+/// path to a file) or `preview` (while the values are being edited).
 pub trait Build {
     /// Cross-setting rules, each finding naming the settings it's about. An error stops the
     /// build; a warning is shown beside the preview.
@@ -94,4 +97,16 @@ pub trait Build {
     /// The parts, named by the manifest's outputs. Long builds call `cx.checkpoint()?` between
     /// steps so a stale build stops early.
     fn build(&self, cx: &Context) -> Result<Parts, BuildError>;
+
+    /// What to draw while the values are being edited, after the same check as a build.
+    ///
+    /// The default is the exact build, said in the type: [`Preview::Exact`]. A generator whose
+    /// build joins pieces with booleans can return them unjoined instead,
+    /// [`Preview::Separate`], whose bounds must be the exact build's, so the size shown and the
+    /// bed-fit warning don't change on Save. It skips only booleans, never a check, calls
+    /// `cx.checkpoint()?` between steps as `build` does, and gives the same preview for the same
+    /// values.
+    fn preview(&self, cx: &Context) -> Result<Preview, BuildError> {
+        self.build(cx).map(Preview::Exact)
+    }
 }

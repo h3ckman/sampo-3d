@@ -2,7 +2,7 @@
 //! What the text generators share: laying out the text, its checks, and a plate that follows the
 //! letters as one piece.
 
-use sampo3d_generators::Finding;
+use sampo3d_generators::{BuildError, Finding, Mesh};
 use sampo3d_geometry::{Join, Rect, Shape};
 use sampo3d_text::{LayoutOptions, TextError, TextOutline, thin_strokes};
 
@@ -29,6 +29,31 @@ pub(crate) fn lay_out(text: &str, font: &str, letter_height: f64) -> Result<Laid
     let outline = with_fonts(|table| table.layout(text, font, &options))?;
     let shape = outline.to_shape();
     Ok(Laid { outline, shape })
+}
+
+/// Each glyph of `outline` on its own, moved by `offset` and extruded `height` up from `z`: how
+/// a preview draws raised letters, without the union that joins them. Glyphs that overlap (a
+/// script font's joins) give overlapping shells; a space gives nothing. The welded letters'
+/// gaps under [`sampo3d_text::WELD_GAP_MM`] stay open, which no one sees at that size.
+pub(crate) fn glyph_meshes(
+    outline: &TextOutline,
+    offset: [f64; 2],
+    height: f64,
+    z: f64,
+) -> Result<Vec<Mesh>, BuildError> {
+    let mut meshes = Vec::new();
+    for glyph in outline.glyph_shapes() {
+        if glyph.is_empty() {
+            continue;
+        }
+        let solid = glyph
+            .translate(offset)
+            .extrude(height)
+            .translate([0.0, 0.0, z])
+            .check()?;
+        meshes.push(solid.to_mesh());
+    }
+    Ok(meshes)
 }
 
 /// The text's own findings: more than one line, an unknown font, missing glyphs or nothing to

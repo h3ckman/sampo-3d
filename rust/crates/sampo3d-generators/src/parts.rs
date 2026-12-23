@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
-//! What a build makes: named meshes and their measures.
+//! What a build makes (named meshes and their measures), and what a preview draws while values
+//! are being edited.
 
-use sampo3d_mesh::{Mesh, Stats};
+use sampo3d_mesh::{Bounds, Mesh, Stats};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -119,5 +120,72 @@ impl std::error::Error for BuildError {}
 pub struct Built {
     pub parts: Parts,
     pub findings: Vec<Finding>,
+    pub values: Value,
+}
+
+/// What a generator draws while its values are being edited ([`crate::Build::preview`]). Only an
+/// exact build is ever saved, printed or exported: nothing turns a [`PreviewPart`] into a
+/// [`Part`], and nothing writes one to a file.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Preview {
+    /// Each output's pieces (a plate, each letter) as separate closed shells that may touch or
+    /// overlap, without the booleans that join them: for the screen only. Their bounds are the
+    /// exact build's.
+    Separate(Vec<PreviewPart>),
+    /// The exact parts: this generator has no faster preview, so what it draws while editing is
+    /// what Save builds.
+    Exact(Parts),
+}
+
+impl Preview {
+    /// The box around everything it draws; `None` when it draws nothing.
+    pub fn bounds(&self) -> Option<Bounds> {
+        let meshes: Vec<&Mesh> = match self {
+            Preview::Separate(parts) => parts.iter().map(|p| &p.mesh).collect(),
+            Preview::Exact(parts) => parts.iter().map(|p| &p.mesh).collect(),
+        };
+        meshes
+            .into_iter()
+            .filter_map(Mesh::bounds)
+            .reduce(|a, b| a.union(&b))
+    }
+}
+
+/// One output as a preview draws it: its pieces appended into one mesh as separate shells, in
+/// the output's own coordinates. Not a [`Part`]: its shells overlap, so it isn't one solid, and
+/// it's never saved.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PreviewPart {
+    /// One of the manifest's `outputs`, the one this previews: its title and color are that
+    /// output's.
+    pub id: String,
+    pub mesh: Mesh,
+}
+
+impl PreviewPart {
+    /// The output `id`, drawn as `pieces`, appended without joining them.
+    pub fn new<'a>(
+        id: impl Into<String>,
+        pieces: impl IntoIterator<Item = &'a Mesh>,
+    ) -> PreviewPart {
+        let mut mesh = Mesh::default();
+        for piece in pieces {
+            mesh.append(piece);
+        }
+        PreviewPart {
+            id: id.into(),
+            mesh,
+        }
+    }
+}
+
+/// A finished preview: what to draw, the check's warnings (with `parts.larger_than_bed` from its
+/// bounds, as a build adds it), the bounds and the filled values.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Previewed {
+    pub preview: Preview,
+    pub findings: Vec<Finding>,
+    /// The box around everything drawn; for a separate preview, the exact build's.
+    pub bounds: Option<Bounds>,
     pub values: Value,
 }
