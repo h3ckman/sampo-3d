@@ -40,6 +40,7 @@ mod decimate;
 mod isosurface;
 mod recipe;
 mod repair;
+mod samples;
 mod soup;
 mod topology;
 mod transform;
@@ -51,6 +52,7 @@ pub use cut::{CutReport, Plane};
 pub use isosurface::{Inside, IsoGrid, IsoGridError, VERTICES_PER_POINT};
 pub use recipe::{Operation, RECIPE_FORMAT, Recipe, RecipeError, ScaleReference};
 pub use repair::{RepairOptions, RepairReport};
+pub use samples::{ByteLength, ElementCount, F16Bits, SampleType, Samples};
 pub use topology::Health;
 pub use transform::{Axis, SourceUnits, SourceUpAxis};
 

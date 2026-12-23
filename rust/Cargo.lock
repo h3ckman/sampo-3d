@@ -1486,6 +1486,8 @@ dependencies = [
  "bytemuck",
  "jsonschema",
  "naga",
+ "objc2",
+ "objc2-metal",
  "pollster",
  "sampo3d-formats",
  "sampo3d-mesh",

@@ -141,7 +141,8 @@ impl From<FieldError> for FieldMeshError {
             FieldError::Manifest(r)
             | FieldError::Sidecar(r)
             | FieldError::Mismatch(r)
-            | FieldError::Io(r) => FieldMeshError::BadInput { reason: r },
+            | FieldError::Io(r)
+            | FieldError::HostBuffer(r) => FieldMeshError::BadInput { reason: r },
             FieldError::BadOption(r) => FieldMeshError::BadOption { reason: r },
             FieldError::NoSurface => FieldMeshError::NoSurface,
             FieldError::Gpu(r) => FieldMeshError::Gpu { reason: r },

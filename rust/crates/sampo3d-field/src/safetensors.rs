@@ -141,22 +141,9 @@ impl<'a> SafeTensors<'a> {
     }
 }
 
-/// An IEEE half's value.
+/// An IEEE half's value: widened exactly, as the mesher widens a 16-bit grid.
 pub(crate) fn f16_to_f32(h: u16) -> f32 {
-    let sign = u32::from(h >> 15) << 31;
-    let exponent = u32::from((h >> 10) & 0x1f);
-    let mantissa = u32::from(h & 0x3ff);
-    let bits = match (exponent, mantissa) {
-        (0, 0) => sign,
-        (0, m) => {
-            // Subnormal: m · 2^−24.
-            let value = m as f32 * f32::from_bits(0x3380_0000);
-            return if sign != 0 { -value } else { value };
-        }
-        (0x1f, m) => sign | 0x7f80_0000 | (m << 13),
-        (e, m) => sign | ((e + 112) << 23) | (m << 13),
-    };
-    f32::from_bits(bits)
+    sampo3d_mesh::F16Bits(h).to_f32()
 }
 
 /// The nearest IEEE half to `value` (round to nearest even), for the GPU's 16-bit weights.

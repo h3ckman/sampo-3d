@@ -7,7 +7,7 @@ use std::path::Path;
 
 use crate::format::{self, DecoderManifest, TRIPLANE_DECODER_FORMAT};
 use crate::safetensors::SafeTensors;
-use crate::{FieldError, FieldGrid, Inside, Triplane};
+use crate::{FieldError, FieldGrid, Inside, TriplaneView};
 
 /// A hidden layer's activation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -283,7 +283,7 @@ impl Decoder {
 
     /// Checks that `triplane` is one this decoder reads: the same radius, and as many features
     /// as the first layer takes.
-    pub(crate) fn check_triplane(&self, triplane: &Triplane) -> Result<(), FieldError> {
+    pub(crate) fn check_triplane(&self, triplane: &TriplaneView<'_>) -> Result<(), FieldError> {
         self.check()?;
         if (self.radius - triplane.radius()).abs() > 1e-6 {
             return Err(FieldError::Mismatch(format!(
@@ -305,7 +305,7 @@ impl Decoder {
     }
 
     /// The first layer's width for `triplane`.
-    pub(crate) fn features(&self, triplane: &Triplane) -> usize {
+    pub(crate) fn features(&self, triplane: &TriplaneView<'_>) -> usize {
         match self.reduction {
             FeatureReduction::Concat => 3 * triplane.channels(),
             FeatureReduction::Mean => triplane.channels(),
@@ -322,7 +322,13 @@ impl Decoder {
     }
 
     /// The decoder's answer at `point`, in model units (−radius..radius).
-    pub fn query(&self, triplane: &Triplane, point: [f32; 3]) -> Result<Sample, FieldError> {
+    /// `triplane` is a [`crate::Triplane`] or a [`TriplaneView`] of the host's numbers.
+    pub fn query<'t>(
+        &self,
+        triplane: impl Into<TriplaneView<'t>>,
+        point: [f32; 3],
+    ) -> Result<Sample, FieldError> {
+        let triplane = &triplane.into();
         self.check_triplane(triplane)?;
         let mut scratch = Scratch::new(self, triplane);
         let out = scratch.run(self, triplane, normalized(point, self.radius));
@@ -355,7 +361,7 @@ struct Scratch {
 }
 
 impl Scratch {
-    fn new(decoder: &Decoder, triplane: &Triplane) -> Scratch {
+    fn new(decoder: &Decoder, triplane: &TriplaneView<'_>) -> Scratch {
         let width = decoder.width().max(3 * triplane.channels());
         Scratch {
             samples: vec![0.0; 3 * triplane.channels()],
@@ -365,7 +371,7 @@ impl Scratch {
     }
 
     /// The last layer's outputs at `g` (already in −1..1).
-    fn run(&mut self, decoder: &Decoder, triplane: &Triplane, g: [f32; 3]) -> &[f32] {
+    fn run(&mut self, decoder: &Decoder, triplane: &TriplaneView<'_>, g: [f32; 3]) -> &[f32] {
         triplane.sample_into(g, &mut self.samples);
         let c = triplane.channels();
         match decoder.reduction {
@@ -450,7 +456,12 @@ pub(crate) fn check_budget(needed: u64, budget: Option<u64>) -> Result<(), Field
 
 /// The CPU reference's peak memory for a `resolution`³ grid: the densities, plus each thread's
 /// buffers.
-pub fn cpu_decode_peak_bytes(triplane: &Triplane, decoder: &Decoder, resolution: usize) -> u64 {
+pub fn cpu_decode_peak_bytes<'t>(
+    triplane: impl Into<TriplaneView<'t>>,
+    decoder: &Decoder,
+    resolution: usize,
+) -> u64 {
+    let triplane = triplane.into();
     let n = resolution as u64;
     let threads = std::thread::available_parallelism().map_or(1, |t| t.get()) as u64;
     let scratch =
@@ -460,12 +471,14 @@ pub fn cpu_decode_peak_bytes(triplane: &Triplane, decoder: &Decoder, resolution:
 
 /// The CPU reference: `decoder`'s density at every point of a grid over −radius..radius
 /// (TripoSR's `extract_mesh`), on every core. Denser is inside. Refused before allocating when
-/// [`cpu_decode_peak_bytes`] is over the budget.
-pub fn decode(
-    triplane: &Triplane,
+/// [`cpu_decode_peak_bytes`] is over the budget. `triplane` is a [`crate::Triplane`] or a
+/// [`TriplaneView`] of the host's numbers, read in place.
+pub fn decode<'t>(
+    triplane: impl Into<TriplaneView<'t>>,
     decoder: &Decoder,
     options: &DecodeOptions,
 ) -> Result<FieldGrid, FieldError> {
+    let triplane = &triplane.into();
     decoder.check_triplane(triplane)?;
     let level = resolve_level(decoder, options.iso_level)?;
     check_resolution(options.resolution)?;

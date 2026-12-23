@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use sampo3d_mesh::{IsoGrid, Mesh};
+use sampo3d_mesh::{IsoGrid, Mesh, Samples};
 
 use crate::format::{self, FIELD_GRID_FORMAT, GridManifest, check_up_axis};
 use crate::safetensors::SafeTensors;
@@ -148,9 +148,95 @@ impl FieldGrid {
         Ok(self)
     }
 
+    /// The grid borrowed, as the mesher reads it.
+    pub fn view(&self) -> FieldGridView<'_> {
+        FieldGridView {
+            shape: self.shape,
+            min: self.min,
+            max: self.max,
+            samples: Samples::F32(&self.values),
+            iso_level: self.iso_level,
+            inside: self.inside,
+        }
+    }
+
     fn iso_grid(&self) -> IsoGrid<'_> {
+        self.view().iso_grid()
+    }
+
+    /// The closed surface where the samples cross the level (marching cubes over the grid
+    /// padded with empty space), in the grid's units, Z up. [`FieldError::NoSurface`] when
+    /// nothing is inside.
+    pub fn mesh(&self) -> Result<Mesh, FieldError> {
+        self.view().mesh()
+    }
+}
+
+/// A grid whose samples the host holds, borrowed for one mesh (h3ckman/sampo-3d#94):
+/// [`FieldGrid::view`] of an owned one, or [`FieldGridView::new`] over the host's memory, 32-bit
+/// or 16-bit, read in place. A 16-bit grid is widened as it's read, so it meshes exactly as the
+/// same grid widened first.
+#[derive(Clone, Copy, Debug)]
+pub struct FieldGridView<'a> {
+    shape: [usize; 3],
+    min: [f64; 3],
+    max: [f64; 3],
+    samples: Samples<'a>,
+    iso_level: f32,
+    inside: Inside,
+}
+
+impl<'a> FieldGridView<'a> {
+    /// The host's samples, z fastest: the same checks as [`FieldGrid::new`].
+    pub fn new(
+        shape: [usize; 3],
+        min: [f64; 3],
+        max: [f64; 3],
+        samples: Samples<'a>,
+        iso_level: f32,
+        inside: Inside,
+    ) -> Result<FieldGridView<'a>, FieldError> {
+        let view = FieldGridView {
+            shape,
+            min,
+            max,
+            samples,
+            iso_level,
+            inside,
+        };
+        view.iso_grid().check()?;
+        Ok(view)
+    }
+
+    /// Samples along x, y and z.
+    pub fn shape(&self) -> [usize; 3] {
+        self.shape
+    }
+
+    /// The samples, z fastest, in the host's type.
+    pub fn samples(&self) -> Samples<'a> {
+        self.samples
+    }
+
+    /// Where the surface is.
+    pub fn iso_level(&self) -> f32 {
+        self.iso_level
+    }
+
+    /// The same samples with the surface at another level.
+    pub fn with_iso_level(mut self, iso_level: f32) -> Result<FieldGridView<'a>, FieldError> {
+        if !iso_level.is_finite() {
+            return Err(FieldError::BadOption(format!(
+                "iso level {iso_level}; a finite number"
+            )));
+        }
+        self.iso_level = iso_level;
+        Ok(self)
+    }
+
+    fn iso_grid(&self) -> IsoGrid<'a> {
         IsoGrid {
-            values: &self.values,
+            values: self.samples,
             shape: self.shape,
             min: self.min,
             max: self.max,
@@ -159,9 +245,7 @@ impl FieldGrid {
         }
     }
 
-    /// The closed surface where the samples cross the level (marching cubes over the grid
-    /// padded with empty space), in the grid's units, Z up. [`FieldError::NoSurface`] when
-    /// nothing is inside.
+    /// The closed surface where the samples cross the level: as [`FieldGrid::mesh`].
     pub fn mesh(&self) -> Result<Mesh, FieldError> {
         let mesh = Mesh::isosurface(&self.iso_grid())?;
         if mesh.is_empty() {
