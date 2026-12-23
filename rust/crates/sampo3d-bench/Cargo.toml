@@ -41,6 +41,10 @@ png.workspace = true
 wgpu = { workspace = true, features = ["metal"] }
 objc2-metal = { version = "0.3.2", default-features = false, features = ["std", "MTLAllocation", "MTLBuffer", "MTLDevice", "MTLResource"] }
 
+# The renderer benchmark creates buffers and textures itself; Vulkan elsewhere, as the renderer.
+[target.'cfg(not(target_vendor = "apple"))'.dev-dependencies]
+wgpu = { workspace = true, features = ["vulkan"] }
+
 [[bench]]
 name = "simplifier"
 harness = false
