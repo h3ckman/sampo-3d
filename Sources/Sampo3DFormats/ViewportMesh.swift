@@ -139,7 +139,12 @@ public struct ViewportMesh: Hashable, Sendable {
             throw ViewportFormatError.unsupportedFormat(url.pathExtension)
         }
         if format == .usd {
+            // Model I/O reads USD whole, and the clustering is the shared readers'.
+            guard options.targetTriangleCount == nil else { throw ViewportFormatError.unavailableOnThisPlatform }
             self = try USDReader.read(url: url, options: options)
+            if !options.readsNormals {
+                for i in parts.indices { parts[i].normals = nil }
+            }
         } else {
             let folder = url.deletingLastPathComponent()
             let resource: @Sendable (String) -> Data? = { name in
@@ -278,8 +283,8 @@ public struct ViewportReadOptions: Hashable, Sendable {
     /// normals or vertex colors, and ``ViewportMesh/reducedFrom`` keeps the file's count. Read
     /// from a URL, a binary STL is reduced as it streams, so only the reduced mesh is held;
     /// other files are read whole first. Nil (the default) never reduces. Needs the shared
-    /// readers (``ViewportMesh/usesSharedReaders``); without them a read with a target throws
-    /// ``ViewportFormatError/unavailableOnThisPlatform``.
+    /// readers (``ViewportMesh/usesSharedReaders``); without them, and for USD, a read with a
+    /// target throws ``ViewportFormatError/unavailableOnThisPlatform``.
     public var targetTriangleCount: Int?
 
     public init(unit: ViewportUnit? = nil, upAxis: ViewportUpAxis? = nil, maximumTriangleCount: Int = 20_000_000,
