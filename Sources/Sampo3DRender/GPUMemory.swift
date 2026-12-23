@@ -27,10 +27,12 @@ public struct GPUMemoryBudget: Hashable, Sendable {
     /// The cap, in bytes: the smaller of the working set and the host's process limit.
     public var capBytes: UInt64
     /// The whole percent of the working set past which a creation fails with
-    /// `VKR_ERR_OUT_OF_MEMORY`: 90 % of the cap, rounded down.
+    /// `VKR_ERR_OUT_OF_MEMORY`: 90 % of the cap, rounded down, and at least 1 (so past 90 % of
+    /// a cap under 1/90 of the working set).
     public var resourceCreationPercent: UInt8
     /// The whole percent of the working set past which the device is lost: 96 % of the cap,
-    /// rounded down.
+    /// rounded down, and at least one more than ``resourceCreationPercent`` (so it can pass 96 % of a
+    /// cap under about 1/6 of the working set).
     public var deviceLossPercent: UInt8
 }
 

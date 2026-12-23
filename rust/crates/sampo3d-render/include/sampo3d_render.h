@@ -347,12 +347,14 @@ typedef struct {
   uint64_t cap_bytes;
   /*
    The whole percent of the working set past which a creation fails with
-   `VKR_ERR_OUT_OF_MEMORY`: 90 % of the cap, rounded down.
+   `VKR_ERR_OUT_OF_MEMORY`: 90 % of the cap, rounded down, and at least 1 (so past 90 % of
+   a cap under 1/90 of the working set).
    */
   uint8_t resource_creation_percent;
   /*
    The whole percent of the working set past which wgpu loses the device: 96 % of the cap,
-   rounded down.
+   rounded down, and at least one more than `resource_creation_percent` (so it can pass 96 % of a
+   cap under about 1/6 of the working set).
    */
   uint8_t device_loss_percent;
 } VKRMemoryBudget;

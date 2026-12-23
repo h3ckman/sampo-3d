@@ -58,7 +58,8 @@ pub struct GpuMemoryBudget {
     pub working_set: u64,
     /// The cap, in bytes: the smaller of `working_set` and the host's process limit.
     pub cap: u64,
-    /// wgpu's thresholds, as whole percents of `working_set`, that put 90 % and 96 % at `cap`.
+    /// wgpu's thresholds, as whole percents of `working_set`, that put 90 % and 96 % at `cap`,
+    /// within the floors [`GpuMemoryBudget::new`] gives them.
     pub thresholds: wgpu::MemoryBudgetThresholds,
 }
 
