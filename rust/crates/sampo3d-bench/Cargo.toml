@@ -25,6 +25,8 @@ sampo3d-generators.workspace = true
 sampo3d-geometry.workspace = true
 sampo3d-text.workspace = true
 rustybuzz.workspace = true
+# The geometry benchmark: the kernel itself, for a boolean with a cancel token.
+manifold-rust.workspace = true
 
 [[bench]]
 name = "simplifier"
@@ -32,6 +34,10 @@ harness = false
 
 [[bench]]
 name = "text"
+harness = false
+
+[[bench]]
+name = "geometry"
 harness = false
 
 # Binary size (scripts/simplifier-size.sh): tiny iOS libraries, compared stripped.

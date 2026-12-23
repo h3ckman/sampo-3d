@@ -17,6 +17,12 @@ manifold-rust.workspace = true
 # manifold-rust's `CrossSection` takes for one contour only. The version manifold-rust locks.
 clipper2-rust = "2.0.4"
 
+# The kernel on every core (its `parallel` feature, rayon) on native targets: big booleans take
+# about half the time, with output bit-identical to one core (h3ckman/sampo-3d#91). Off for
+# WebAssembly, which has no threads without a worker setup of its own.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+manifold-rust = { workspace = true, features = ["parallel"] }
+
 [dev-dependencies]
 serde_json.workspace = true
 

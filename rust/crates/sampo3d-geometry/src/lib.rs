@@ -15,7 +15,10 @@
 //! - **Cancellation:** a build calls `cx.checkpoint()?` between steps. [`Solid::union_all_checked`]
 //!   and [`Solid::difference_all_checked`] also stop inside a long batch, between its booleans.
 //!   One boolean, once started, runs to the end.
-//! - **One thread per build:** the kernel's `parallel` feature is off.
+//! - **Every core on native targets:** the kernel's `parallel` feature (rayon) is on, so a big
+//!   boolean takes about half the time, with output bit-identical to one core; WebAssembly
+//!   builds run on one thread. A cancel still waits out the boolean in progress: one boolean
+//!   takes no token here, and a batch checks between its booleans (h3ckman/sampo-3d#91).
 //!
 //! ```
 //! use sampo3d_geometry::{DEFAULT_SEGMENTS, Solid};

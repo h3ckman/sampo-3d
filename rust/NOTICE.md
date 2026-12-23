@@ -175,18 +175,23 @@ The generators' manifests are built by our own derive rather than schemars, whic
 
 ### Geometry
 
-`sampo3d-geometry` (solids and 2D shapes for the generators) adds Manifold in pure Rust, from our fork [`h3ckman/manifold-rust`](https://github.com/h3ckman/manifold-rust) pinned by commit (`6cf9935d1a4435962e8c8f485aa55173b7c26319`, version 0.19.9), and the crates it brings, all permissive (checked against forge D-23; `rustversion` only at build time, as a proc-macro). It contains no C++ Manifold code: the fork's `cpp-reference` submodule is fetched with it but never built. The crates below are the ones the geometry core above doesn't already list. Regenerate with `cargo tree -p sampo3d-geometry -e normal --prefix none --format '{p} {l}'`.
+`sampo3d-geometry` (solids and 2D shapes for the generators) adds Manifold in pure Rust, from our fork [`h3ckman/manifold-rust`](https://github.com/h3ckman/manifold-rust) pinned by commit (`6cf9935d1a4435962e8c8f485aa55173b7c26319`, version 0.19.9), and the crates it brings, all permissive (checked against forge D-23; `rustversion` only at build time, as a proc-macro). It contains no C++ Manifold code: the fork's `cpp-reference` submodule is fetched with it but never built. On native targets it turns on the fork's `parallel` feature, which brings rayon, rayon-core, crossbeam-deque, crossbeam-epoch and either (each MIT OR Apache-2.0, as their own `LICENSE-MIT` and `LICENSE-APACHE` files say; crossbeam-utils, which they also use, is in the renderer's table); WebAssembly builds leave them out ([#91](https://github.com/h3ckman/sampo-3d/issues/91)). The crates below are the ones the geometry core above doesn't already list. Regenerate with `cargo tree -p sampo3d-geometry -e normal --prefix none --format '{p} {l}' --target aarch64-apple-ios`.
 
 | Crate | License |
 |---|---|
 | cfg-if v1.0.5 | MIT OR Apache-2.0 |
 | clipper2-rust v2.0.4 | BSL-1.0 |
+| crossbeam-deque v0.8.8 | MIT OR Apache-2.0 |
+| crossbeam-epoch v0.9.21 | MIT OR Apache-2.0 |
 | dashu-base v0.5.1 | MIT OR Apache-2.0 |
 | dashu-int v0.5.1 | MIT OR Apache-2.0 |
 | dashu-ratio v0.5.1 | MIT OR Apache-2.0 |
+| either v1.19.0 | MIT OR Apache-2.0 |
 | manifold-rust v0.19.9 (git, h3ckman fork) | Apache-2.0 |
 | num-modular v0.6.5 | Apache-2.0 |
 | num-traits v0.2.19 | MIT OR Apache-2.0 |
+| rayon v1.12.0 | MIT OR Apache-2.0 |
+| rayon-core v1.13.0 | MIT OR Apache-2.0 |
 | rustc-hash v2.1.5 | Apache-2.0 OR MIT |
 | rustversion v1.0.23 | MIT OR Apache-2.0 |
 | static_assertions v1.1.0 | MIT OR Apache-2.0 |
