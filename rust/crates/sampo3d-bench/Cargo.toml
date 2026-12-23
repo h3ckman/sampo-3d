@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: MPL-2.0
+[package]
+name = "sampo3d-bench"
+description = "Measurements only: the simplifier trial and the 3D text benchmark (forge's 3D memory plan, questions 6 and 8), writing PerfKit run files"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+sampo3d-mesh.workspace = true
+sampo3d-field = { path = "../sampo3d-field", default-features = false }
+serde_json.workspace = true
+# Peak memory (getrusage).
+libc = "0.2.192"
+
+[dev-dependencies]
+# The trial's challenger, measured and never shipped (forge 3d-memory question 6, option B).
+meshoptimizer-rs = "0.2.20"
+# The text benchmark: the generators and the steps they run.
+sampo3d-catalog.workspace = true
+sampo3d-generators.workspace = true
+sampo3d-geometry.workspace = true
+sampo3d-text.workspace = true
+rustybuzz.workspace = true
+
+[[bench]]
+name = "simplifier"
+harness = false
+
+[[bench]]
+name = "text"
+harness = false
+
+# Binary size (scripts/simplifier-size.sh): tiny iOS libraries, compared stripped.
+[[example]]
+name = "size_baseline"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "size_decimate"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "size_meshopt"
+crate-type = ["cdylib"]
+
+[lints]
+workspace = true

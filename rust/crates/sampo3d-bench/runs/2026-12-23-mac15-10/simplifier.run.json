@@ -1,0 +1,1134 @@
+{
+  "benchmarks": [
+    {
+      "cold": {
+        "wallClock": 0.201675083
+      },
+      "id": "mesh.simplify/decimate[input=golden,target=50%]",
+      "measures": {
+        "closed": true,
+        "closedAfterRepair": true,
+        "hausdorffMM": 0.02737415658153083,
+        "health": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 2
+        },
+        "healthAfterRepair": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 1
+        },
+        "input": "golden",
+        "inputExtentMM": 80.0,
+        "inputTriangles": 84156,
+        "meanDistanceMM": 0.0012765039715951544,
+        "peakGrowthBytes": 44761088,
+        "percent": 50,
+        "repairFilledHoles": 0,
+        "simplifier": "decimate",
+        "targetTriangles": 42078,
+        "times": [
+          0.201675083,
+          0.219127,
+          0.22805225,
+          0.247540708,
+          0.234058625
+        ],
+        "triangles": 42078
+      },
+      "samples": {
+        "wallClock": [
+          0.219127,
+          0.22805225,
+          0.247540708,
+          0.234058625
+        ]
+      },
+      "summary": {
+        "wallClock": {
+          "ci95": [
+            0.219127,
+            0.247540708
+          ],
+          "cv": 0.051374743400701875,
+          "mad": 0.007465812500000016,
+          "max": 0.247540708,
+          "median": 0.23105543750000002,
+          "min": 0.219127,
+          "n": 4,
+          "noisy": false,
+          "p90": 0.2434960831
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "wallClock": 0.020541916
+      },
+      "id": "mesh.simplify/meshoptimizer-rs[input=golden,target=50%]",
+      "measures": {
+        "closed": false,
+        "closedAfterRepair": false,
+        "hausdorffMM": 0.04935834522268701,
+        "health": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 1,
+          "pieces": 2
+        },
+        "healthAfterRepair": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 1,
+          "pieces": 1
+        },
+        "input": "golden",
+        "inputExtentMM": 80.0,
+        "inputTriangles": 84156,
+        "meanDistanceMM": 0.001504410833182139,
+        "peakGrowthBytes": 16039936,
+        "percent": 50,
+        "repairFilledHoles": 1,
+        "simplifier": "meshoptimizer-rs",
+        "targetTriangles": 42078,
+        "times": [
+          0.020541916,
+          0.021639833,
+          0.01994875,
+          0.01915575,
+          0.0193475
+        ],
+        "triangles": 42078
+      },
+      "samples": {
+        "wallClock": [
+          0.021639833,
+          0.01994875,
+          0.01915575,
+          0.0193475
+        ]
+      },
+      "summary": {
+        "wallClock": {
+          "ci95": [
+            0.01915575,
+            0.021639833
+          ],
+          "cv": 0.056415950129366975,
+          "mad": 0.00039650000000000275,
+          "max": 0.021639833,
+          "median": 0.019648125000000002,
+          "min": 0.01915575,
+          "n": 4,
+          "noisy": false,
+          "p90": 0.021132508100000003
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "wallClock": 0.407996125
+      },
+      "id": "mesh.simplify/decimate[input=golden,target=10%]",
+      "measures": {
+        "closed": true,
+        "closedAfterRepair": true,
+        "hausdorffMM": 0.15401310635252047,
+        "health": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 2
+        },
+        "healthAfterRepair": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 1
+        },
+        "input": "golden",
+        "inputExtentMM": 80.0,
+        "inputTriangles": 84156,
+        "meanDistanceMM": 0.01808191460026496,
+        "peakGrowthBytes": 43794432,
+        "percent": 10,
+        "repairFilledHoles": 0,
+        "simplifier": "decimate",
+        "targetTriangles": 8415,
+        "times": [
+          0.407996125,
+          0.49994025,
+          0.437812459,
+          0.413462167,
+          0.47939075
+        ],
+        "triangles": 8414
+      },
+      "samples": {
+        "wallClock": [
+          0.49994025,
+          0.437812459,
+          0.413462167,
+          0.47939075
+        ]
+      },
+      "summary": {
+        "wallClock": {
+          "ci95": [
+            0.413462167,
+            0.49994025
+          ],
+          "cv": 0.08562960791656171,
+          "mad": 0.031063895499999994,
+          "max": 0.49994025,
+          "median": 0.4586016045,
+          "min": 0.413462167,
+          "n": 4,
+          "noisy": false,
+          "p90": 0.4937754
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "wallClock": 0.026900667
+      },
+      "id": "mesh.simplify/meshoptimizer-rs[input=golden,target=10%]",
+      "measures": {
+        "closed": true,
+        "closedAfterRepair": true,
+        "hausdorffMM": 0.1728347735791319,
+        "health": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 2
+        },
+        "healthAfterRepair": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 1
+        },
+        "input": "golden",
+        "inputExtentMM": 80.0,
+        "inputTriangles": 84156,
+        "meanDistanceMM": 0.014764642134711426,
+        "peakGrowthBytes": 21856256,
+        "percent": 10,
+        "repairFilledHoles": 0,
+        "simplifier": "meshoptimizer-rs",
+        "targetTriangles": 8415,
+        "times": [
+          0.026900667,
+          0.030026125,
+          0.033783916,
+          0.031271625,
+          0.033548542
+        ],
+        "triangles": 8414
+      },
+      "samples": {
+        "wallClock": [
+          0.030026125,
+          0.033783916,
+          0.031271625,
+          0.033548542
+        ]
+      },
+      "summary": {
+        "wallClock": {
+          "ci95": [
+            0.030026125,
+            0.033783916
+          ],
+          "cv": 0.05651245150769785,
+          "mad": 0.0012561455,
+          "max": 0.033783916,
+          "median": 0.0324100835,
+          "min": 0.030026125,
+          "n": 4,
+          "noisy": false,
+          "p90": 0.0337133038
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "wallClock": 0.371534583
+      },
+      "id": "mesh.simplify/decimate[input=golden,target=1%]",
+      "measures": {
+        "closed": true,
+        "closedAfterRepair": true,
+        "hausdorffMM": 0.7321068099139536,
+        "health": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 2
+        },
+        "healthAfterRepair": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 1
+        },
+        "input": "golden",
+        "inputExtentMM": 80.0,
+        "inputTriangles": 84156,
+        "meanDistanceMM": 0.12682170542993557,
+        "peakGrowthBytes": 43450368,
+        "percent": 1,
+        "repairFilledHoles": 0,
+        "simplifier": "decimate",
+        "targetTriangles": 841,
+        "times": [
+          0.371534583,
+          0.482563834,
+          0.492509125,
+          0.481275291,
+          0.455814375
+        ],
+        "triangles": 840
+      },
+      "samples": {
+        "wallClock": [
+          0.482563834,
+          0.492509125,
+          0.481275291,
+          0.455814375
+        ]
+      },
+      "summary": {
+        "wallClock": {
+          "ci95": [
+            0.455814375,
+            0.492509125
+          ],
+          "cv": 0.03272663078881503,
+          "mad": 0.005616916999999999,
+          "max": 0.492509125,
+          "median": 0.4819195625,
+          "min": 0.455814375,
+          "n": 4,
+          "noisy": false,
+          "p90": 0.4895255377
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "wallClock": 0.03052375
+      },
+      "id": "mesh.simplify/meshoptimizer-rs[input=golden,target=1%]",
+      "measures": {
+        "closed": false,
+        "closedAfterRepair": true,
+        "hausdorffMM": 0.7786599444826781,
+        "health": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 1,
+          "pieces": 1
+        },
+        "healthAfterRepair": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 1
+        },
+        "input": "golden",
+        "inputExtentMM": 80.0,
+        "inputTriangles": 84156,
+        "meanDistanceMM": 0.11758337507231706,
+        "peakGrowthBytes": 11976704,
+        "percent": 1,
+        "repairFilledHoles": 0,
+        "simplifier": "meshoptimizer-rs",
+        "targetTriangles": 841,
+        "times": [
+          0.03052375,
+          0.031642208,
+          0.029809833,
+          0.030645792,
+          0.032012458
+        ],
+        "triangles": 840
+      },
+      "samples": {
+        "wallClock": [
+          0.031642208,
+          0.029809833,
+          0.030645792,
+          0.032012458
+        ]
+      },
+      "summary": {
+        "wallClock": {
+          "ci95": [
+            0.029809833,
+            0.032012458
+          ],
+          "cv": 0.03210249812704724,
+          "mad": 0.0006833330000000012,
+          "max": 0.032012458,
+          "median": 0.031143999999999998,
+          "min": 0.029809833,
+          "n": 4,
+          "noisy": false,
+          "p90": 0.031901383
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "wallClock": 4.045388792
+      },
+      "id": "mesh.simplify/decimate[input=blob-1m,target=50%]",
+      "measures": {
+        "closed": true,
+        "closedAfterRepair": true,
+        "hausdorffMM": 0.04036216685058373,
+        "health": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 1
+        },
+        "healthAfterRepair": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 1
+        },
+        "input": "blob-1m",
+        "inputExtentMM": 54.15699768066406,
+        "inputTriangles": 1310720,
+        "meanDistanceMM": 0.004728004955630213,
+        "peakGrowthBytes": 703086592,
+        "percent": 50,
+        "repairFilledHoles": 0,
+        "simplifier": "decimate",
+        "targetTriangles": 655360,
+        "times": [
+          4.045388792,
+          3.146333708,
+          3.198737
+        ],
+        "triangles": 655360
+      },
+      "samples": {
+        "wallClock": [
+          3.146333708,
+          3.198737
+        ]
+      },
+      "summary": {
+        "wallClock": {
+          "ci95": [
+            3.146333708,
+            3.198737
+          ],
+          "cv": 0.011679845610854892,
+          "mad": 0.02620164600000008,
+          "max": 3.198737,
+          "median": 3.172535354,
+          "min": 3.146333708,
+          "n": 2,
+          "noisy": false,
+          "p90": 3.1934966708
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "wallClock": 0.291508
+      },
+      "id": "mesh.simplify/meshoptimizer-rs[input=blob-1m,target=50%]",
+      "measures": {
+        "closed": false,
+        "closedAfterRepair": false,
+        "hausdorffMM": 0.06452288279132112,
+        "health": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 49,
+          "pieces": 1
+        },
+        "healthAfterRepair": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 7,
+          "pieces": 1
+        },
+        "input": "blob-1m",
+        "inputExtentMM": 54.15699768066406,
+        "inputTriangles": 1310720,
+        "meanDistanceMM": 0.003910240424676186,
+        "peakGrowthBytes": 231407616,
+        "percent": 50,
+        "repairFilledHoles": 44,
+        "simplifier": "meshoptimizer-rs",
+        "targetTriangles": 655360,
+        "times": [
+          0.291508,
+          0.278967,
+          0.284186042
+        ],
+        "triangles": 655360
+      },
+      "samples": {
+        "wallClock": [
+          0.278967,
+          0.284186042
+        ]
+      },
+      "summary": {
+        "wallClock": {
+          "ci95": [
+            0.278967,
+            0.284186042
+          ],
+          "cv": 0.013106277385597097,
+          "mad": 0.0026095210000000035,
+          "max": 0.284186042,
+          "median": 0.281576521,
+          "min": 0.278967,
+          "n": 2,
+          "noisy": false,
+          "p90": 0.28366413780000005
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "wallClock": 6.741403833
+      },
+      "id": "mesh.simplify/decimate[input=blob-1m,target=10%]",
+      "measures": {
+        "closed": true,
+        "closedAfterRepair": true,
+        "hausdorffMM": 0.10595225969616362,
+        "health": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 1
+        },
+        "healthAfterRepair": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 1
+        },
+        "input": "blob-1m",
+        "inputExtentMM": 54.15699768066406,
+        "inputTriangles": 1310720,
+        "meanDistanceMM": 0.014025050823716209,
+        "peakGrowthBytes": 658898944,
+        "percent": 10,
+        "repairFilledHoles": 0,
+        "simplifier": "decimate",
+        "targetTriangles": 131072,
+        "times": [
+          6.741403833,
+          6.4767775,
+          7.05888175
+        ],
+        "triangles": 131072
+      },
+      "samples": {
+        "wallClock": [
+          6.4767775,
+          7.05888175
+        ]
+      },
+      "summary": {
+        "wallClock": {
+          "ci95": [
+            6.4767775,
+            7.05888175
+          ],
+          "cv": 0.060818591090420614,
+          "mad": 0.2910521250000002,
+          "max": 7.05888175,
+          "median": 6.767829625,
+          "min": 6.4767775,
+          "n": 2,
+          "noisy": false,
+          "p90": 7.000671325
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "wallClock": 0.403765708
+      },
+      "id": "mesh.simplify/meshoptimizer-rs[input=blob-1m,target=10%]",
+      "measures": {
+        "closed": false,
+        "closedAfterRepair": false,
+        "hausdorffMM": 0.19765679122394303,
+        "health": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 557,
+          "pieces": 1
+        },
+        "healthAfterRepair": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 69,
+          "pieces": 1
+        },
+        "input": "blob-1m",
+        "inputExtentMM": 54.15699768066406,
+        "inputTriangles": 1310720,
+        "meanDistanceMM": 0.011738158511647698,
+        "peakGrowthBytes": 187727872,
+        "percent": 10,
+        "repairFilledHoles": 473,
+        "simplifier": "meshoptimizer-rs",
+        "targetTriangles": 131072,
+        "times": [
+          0.403765708,
+          0.39258325,
+          0.39068675
+        ],
+        "triangles": 130986
+      },
+      "samples": {
+        "wallClock": [
+          0.39258325,
+          0.39068675
+        ]
+      },
+      "summary": {
+        "wallClock": {
+          "ci95": [
+            0.39068675,
+            0.39258325
+          ],
+          "cv": 0.0034241781519023184,
+          "mad": 0.0009482499999999838,
+          "max": 0.39258325,
+          "median": 0.391635,
+          "min": 0.39068675,
+          "n": 2,
+          "noisy": false,
+          "p90": 0.3923936
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "wallClock": 6.6138045420000005
+      },
+      "id": "mesh.simplify/decimate[input=blob-1m,target=1%]",
+      "measures": {
+        "closed": true,
+        "closedAfterRepair": true,
+        "hausdorffMM": 0.4689480742069472,
+        "health": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 1
+        },
+        "healthAfterRepair": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 1
+        },
+        "input": "blob-1m",
+        "inputExtentMM": 54.15699768066406,
+        "inputTriangles": 1310720,
+        "meanDistanceMM": 0.021730323482346194,
+        "peakGrowthBytes": 652296192,
+        "percent": 1,
+        "repairFilledHoles": 0,
+        "simplifier": "decimate",
+        "targetTriangles": 13107,
+        "times": [
+          6.6138045420000005,
+          6.903970833,
+          7.02205
+        ],
+        "triangles": 13106
+      },
+      "samples": {
+        "wallClock": [
+          6.903970833,
+          7.02205
+        ]
+      },
+      "summary": {
+        "wallClock": {
+          "ci95": [
+            6.903970833,
+            7.02205
+          ],
+          "cv": 0.011991161108233426,
+          "mad": 0.05903958350000016,
+          "max": 7.02205,
+          "median": 6.9630104164999995,
+          "min": 6.903970833,
+          "n": 2,
+          "noisy": false,
+          "p90": 7.0102420833
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "wallClock": 0.436952
+      },
+      "id": "mesh.simplify/meshoptimizer-rs[input=blob-1m,target=1%]",
+      "measures": {
+        "closed": false,
+        "closedAfterRepair": true,
+        "hausdorffMM": 0.38719297767978167,
+        "health": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 1,
+          "pieces": 1
+        },
+        "healthAfterRepair": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 1
+        },
+        "input": "blob-1m",
+        "inputExtentMM": 54.15699768066406,
+        "inputTriangles": 1310720,
+        "meanDistanceMM": 0.019149579690991386,
+        "peakGrowthBytes": 176455680,
+        "percent": 1,
+        "repairFilledHoles": 1,
+        "simplifier": "meshoptimizer-rs",
+        "targetTriangles": 13107,
+        "times": [
+          0.436952,
+          0.429849458,
+          0.412523583
+        ],
+        "triangles": 13106
+      },
+      "samples": {
+        "wallClock": [
+          0.429849458,
+          0.412523583
+        ]
+      },
+      "summary": {
+        "wallClock": {
+          "ci95": [
+            0.412523583,
+            0.429849458
+          ],
+          "cv": 0.029087454384690986,
+          "mad": 0.008662937499999995,
+          "max": 0.429849458,
+          "median": 0.42118652050000005,
+          "min": 0.412523583,
+          "n": 2,
+          "noisy": false,
+          "p90": 0.4281168705
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "wallClock": 16.143633417
+      },
+      "id": "mesh.simplify/decimate[input=blob-5m,target=50%]",
+      "measures": {
+        "closed": true,
+        "closedAfterRepair": true,
+        "hausdorffMM": 0.03685957521615928,
+        "health": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 1
+        },
+        "healthAfterRepair": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 1
+        },
+        "input": "blob-5m",
+        "inputExtentMM": 54.171905517578125,
+        "inputTriangles": 5242880,
+        "meanDistanceMM": 0.003980788228550966,
+        "peakGrowthBytes": 2805448704,
+        "percent": 50,
+        "repairFilledHoles": 0,
+        "simplifier": "decimate",
+        "targetTriangles": 2621440,
+        "times": [
+          16.143633417,
+          14.833273208
+        ],
+        "triangles": 2621440
+      },
+      "samples": {
+        "wallClock": [
+          14.833273208
+        ]
+      },
+      "summary": {
+        "wallClock": {
+          "ci95": [
+            14.833273208,
+            14.833273208
+          ],
+          "cv": 0.0,
+          "mad": 0.0,
+          "max": 14.833273208,
+          "median": 14.833273208,
+          "min": 14.833273208,
+          "n": 1,
+          "noisy": false,
+          "p90": 14.833273208
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "wallClock": 3.40076575
+      },
+      "id": "mesh.simplify/meshoptimizer-rs[input=blob-5m,target=50%]",
+      "measures": {
+        "closed": false,
+        "closedAfterRepair": false,
+        "hausdorffMM": 0.08077445022669405,
+        "health": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 342,
+          "pieces": 1
+        },
+        "healthAfterRepair": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 55,
+          "pieces": 1
+        },
+        "input": "blob-5m",
+        "inputExtentMM": 54.171905517578125,
+        "inputTriangles": 5242880,
+        "meanDistanceMM": 0.0033688368494944154,
+        "peakGrowthBytes": 953925632,
+        "percent": 50,
+        "repairFilledHoles": 320,
+        "simplifier": "meshoptimizer-rs",
+        "targetTriangles": 2621440,
+        "times": [
+          3.40076575,
+          2.294226292
+        ],
+        "triangles": 2621440
+      },
+      "samples": {
+        "wallClock": [
+          2.294226292
+        ]
+      },
+      "summary": {
+        "wallClock": {
+          "ci95": [
+            2.294226292,
+            2.294226292
+          ],
+          "cv": 0.0,
+          "mad": 0.0,
+          "max": 2.294226292,
+          "median": 2.294226292,
+          "min": 2.294226292,
+          "n": 1,
+          "noisy": false,
+          "p90": 2.294226292
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "wallClock": 41.872986417
+      },
+      "id": "mesh.simplify/decimate[input=blob-5m,target=10%]",
+      "measures": {
+        "closed": true,
+        "closedAfterRepair": true,
+        "hausdorffMM": 0.10913952560383666,
+        "health": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 1
+        },
+        "healthAfterRepair": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 1
+        },
+        "input": "blob-5m",
+        "inputExtentMM": 54.171905517578125,
+        "inputTriangles": 5242880,
+        "meanDistanceMM": 0.01141377251395046,
+        "peakGrowthBytes": 2636496896,
+        "percent": 10,
+        "repairFilledHoles": 0,
+        "simplifier": "decimate",
+        "targetTriangles": 524288,
+        "times": [
+          41.872986417,
+          42.119138459
+        ],
+        "triangles": 524288
+      },
+      "samples": {
+        "wallClock": [
+          42.119138459
+        ]
+      },
+      "summary": {
+        "wallClock": {
+          "ci95": [
+            42.119138459,
+            42.119138459
+          ],
+          "cv": 0.0,
+          "mad": 0.0,
+          "max": 42.119138459,
+          "median": 42.119138459,
+          "min": 42.119138459,
+          "n": 1,
+          "noisy": false,
+          "p90": 42.119138459
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "wallClock": 1.90638075
+      },
+      "id": "mesh.simplify/meshoptimizer-rs[input=blob-5m,target=10%]",
+      "measures": {
+        "closed": false,
+        "closedAfterRepair": false,
+        "hausdorffMM": 0.15666928877152292,
+        "health": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 2407,
+          "pieces": 1
+        },
+        "healthAfterRepair": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 358,
+          "pieces": 1
+        },
+        "input": "blob-5m",
+        "inputExtentMM": 54.171905517578125,
+        "inputTriangles": 5242880,
+        "meanDistanceMM": 0.009226948715141224,
+        "peakGrowthBytes": 746307584,
+        "percent": 10,
+        "repairFilledHoles": 2105,
+        "simplifier": "meshoptimizer-rs",
+        "targetTriangles": 524288,
+        "times": [
+          1.90638075,
+          1.827638959
+        ],
+        "triangles": 524026
+      },
+      "samples": {
+        "wallClock": [
+          1.827638959
+        ]
+      },
+      "summary": {
+        "wallClock": {
+          "ci95": [
+            1.827638959,
+            1.827638959
+          ],
+          "cv": 0.0,
+          "mad": 0.0,
+          "max": 1.827638959,
+          "median": 1.827638959,
+          "min": 1.827638959,
+          "n": 1,
+          "noisy": false,
+          "p90": 1.827638959
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "wallClock": 39.60388225
+      },
+      "id": "mesh.simplify/decimate[input=blob-5m,target=1%]",
+      "measures": {
+        "closed": true,
+        "closedAfterRepair": true,
+        "hausdorffMM": 0.2289508497763809,
+        "health": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 1
+        },
+        "healthAfterRepair": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 1
+        },
+        "input": "blob-5m",
+        "inputExtentMM": 54.171905517578125,
+        "inputTriangles": 5242880,
+        "meanDistanceMM": 0.012705942073291811,
+        "peakGrowthBytes": 2605973504,
+        "percent": 1,
+        "repairFilledHoles": 0,
+        "simplifier": "decimate",
+        "targetTriangles": 52428,
+        "times": [
+          39.60388225,
+          49.747327125
+        ],
+        "triangles": 52428
+      },
+      "samples": {
+        "wallClock": [
+          49.747327125
+        ]
+      },
+      "summary": {
+        "wallClock": {
+          "ci95": [
+            49.747327125,
+            49.747327125
+          ],
+          "cv": 0.0,
+          "mad": 0.0,
+          "max": 49.747327125,
+          "median": 49.747327125,
+          "min": 49.747327125,
+          "n": 1,
+          "noisy": false,
+          "p90": 49.747327125
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "wallClock": 3.3074955
+      },
+      "id": "mesh.simplify/meshoptimizer-rs[input=blob-5m,target=1%]",
+      "measures": {
+        "closed": false,
+        "closedAfterRepair": true,
+        "hausdorffMM": 0.4235436673112502,
+        "health": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 1,
+          "pieces": 1
+        },
+        "healthAfterRepair": {
+          "boundaryEdges": 0,
+          "misorientedEdges": 0,
+          "nonManifoldEdges": 0,
+          "pieces": 1
+        },
+        "input": "blob-5m",
+        "inputExtentMM": 54.171905517578125,
+        "inputTriangles": 5242880,
+        "meanDistanceMM": 0.010888431150406844,
+        "peakGrowthBytes": 703217664,
+        "percent": 1,
+        "repairFilledHoles": 1,
+        "simplifier": "meshoptimizer-rs",
+        "targetTriangles": 52428,
+        "times": [
+          3.3074955,
+          2.941002042
+        ],
+        "triangles": 52428
+      },
+      "samples": {
+        "wallClock": [
+          2.941002042
+        ]
+      },
+      "summary": {
+        "wallClock": {
+          "ci95": [
+            2.941002042,
+            2.941002042
+          ],
+          "cv": 0.0,
+          "mad": 0.0,
+          "max": 2.941002042,
+          "median": 2.941002042,
+          "min": 2.941002042,
+          "n": 1,
+          "noisy": false,
+          "p90": 2.941002042
+        }
+      },
+      "version": 1
+    }
+  ],
+  "environment": {
+    "charging": "unknown",
+    "fingerprint": {
+      "arch": "aarch64",
+      "build": "release",
+      "cpu": "Apple M3 Max",
+      "model": "Mac15,10",
+      "os": "macOS 26.6.2",
+      "renderer": "none",
+      "runtime": "host"
+    },
+    "lowPower": "unknown",
+    "thermal": "unknown",
+    "versions": {
+      "commit": "b482e80",
+      "sampo-3d": "0.1.0"
+    }
+  },
+  "runner": "cargo-bench",
+  "schema": 1
+}
