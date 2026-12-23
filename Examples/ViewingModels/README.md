@@ -124,7 +124,13 @@ and copy each with step 6, its `--source` set to the file's path.
 
 To measure with the increased-memory-limit entitlement on, add
 `CODE_SIGN_ENTITLEMENTS=Configuration/MemoryProbe.entitlements` to step 2 and repeat steps 2 to 6;
-the profile's `increasedMemoryLimit` and its file name say which way it was signed. Apple's
+the profile's `increasedMemoryLimit` and its file name say which way it was signed.
+
+**Where profiles go:** each device run's folder (`<time>-<model>`, as the app wrote it) goes,
+whole, into `spec/memory/devices/`: its profile, its run file, and `probe.log`, which also
+records the memory available at every step. There they're test fixtures for budgets:
+`rust/crates/sampo3d-field/tests/spec_memory.rs` checks each against the schema and checks
+that its files agree. Commit device runs only; a simulator's numbers are the Mac's. Apple's
 documentation doesn't say whether a free personal team may use the Increased Memory Limit
 capability; if step 2 then fails to sign, the team can't, and that run needs a paid team.
 
