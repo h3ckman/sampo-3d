@@ -262,11 +262,19 @@ impl GpuDecoder {
                 "one {n}² layer of the grid ({layer_bytes} bytes) is more than this GPU binds"
             )));
         }
-        let triplane_bytes = (triplane.values().len() * 4) as u64;
-        if triplane_bytes > limits.max_storage_buffer_binding_size {
-            return Err(FieldError::Gpu(format!(
-                "the triplane ({triplane_bytes} bytes) is more than this GPU binds"
-            )));
+        // Every buffer is sized against the limits before wgpu sees it: on Metal, wgpu 31
+        // panics on an oversized buffer and can't report running out of memory.
+        let slab_bytes = slab_layers * layer_bytes;
+        for (what, bytes) in [
+            ("the triplane", (triplane.values().len() * 4) as u64),
+            ("the weights", weight_bytes.len() as u64),
+            ("a slab of the grid", slab_bytes),
+        ] {
+            if bytes > limits.max_storage_buffer_binding_size.min(limits.max_buffer_size) {
+                return Err(FieldError::Gpu(format!(
+                    "{what} ({bytes} bytes) is more than this GPU's buffers hold"
+                )));
+            }
         }
 
         let device = &self.device;
@@ -279,7 +287,6 @@ impl GpuDecoder {
         };
         let triplane_buffer = storage("triplane", bytemuck::cast_slice(triplane.values()));
         let weight_buffer = storage("weights", &weight_bytes);
-        let slab_bytes = slab_layers * layer_bytes;
         let output = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("density"),
             size: slab_bytes,

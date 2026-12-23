@@ -120,9 +120,12 @@ let geometryKit = geometry(rustFFI)
 // (scripts/build-ffi.sh): the release that does adds its own check here (h3ckman/sampo-3d#72).
 func hasFieldModule() -> Bool {
     #if canImport(Darwin)
+    // The slices scripts/build-ffi.sh makes (SwiftPM's manifest sandbox allows fileExists, not
+    // listing a folder).
     let framework = Context.packageDirectory + "/rust/build/\(rustFFIName).xcframework"
-    let slices = (try? FileManager.default.contentsOfDirectory(atPath: framework)) ?? []
-    return slices.contains { FileManager.default.fileExists(atPath: "\(framework)/\($0)/Headers/sampo3d_field_ffiFFI") }
+    return ["macos-arm64", "ios-arm64-simulator", "ios-arm64"].contains {
+        FileManager.default.fileExists(atPath: "\(framework)/\($0)/Headers/sampo3d_field_ffiFFI")
+    }
     #else
     return false
     #endif
