@@ -662,6 +662,12 @@ mod tests {
     }
 
     #[test]
+    fn a_panic_while_listing_is_reported_not_an_empty_list() {
+        let listed = listing(|| panic!("listing broke"));
+        assert_ne!(listed, "[]", "a panic while listing became an empty list");
+    }
+
+    #[test]
     fn a_generator_without_a_preview_previews_its_exact_build() {
         let previewed = preview(
             selftest::ID.into(),

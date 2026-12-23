@@ -125,3 +125,35 @@ import Testing
         #expect(reason(error)?.hasPrefix("the core's entry for the registered font didn't decode: ") == true)
     }
 }
+
+/// The records the core hands Swift as plain arrays, a box and a mesh, fail loudly when they're
+/// malformed, naming what they belong to, rather than becoming no box or fewer positions.
+@Suite struct CoreRecords {
+    /// The reason of a `.panicked` error; `nil` for any other error, or none.
+    private func reason(_ error: GeneratorError?) -> String? {
+        if case .panicked(let reason)? = error { reason } else { nil }
+    }
+
+    @Test func aBoxWithoutThreeCoordinatesIsAnError() {
+        let error = #expect(throws: GeneratorError.self) {
+            try Generators.bounds(min: [0, 0], max: [1, 1, 1], of: "part body")
+        }
+        #expect(reason(error)?.hasPrefix("the core's box for part body") == true)
+    }
+
+    @Test func aMeshWithFloatsLeftOverIsAnError() {
+        let error = #expect(throws: GeneratorError.self) {
+            try Generators.mesh("body", flat: [0, 0, 0, 1, 1], indices: [])
+        }
+        #expect(reason(error)?.hasPrefix("the core's mesh for body") == true)
+    }
+
+    @Test func wellFormedRecordsStillRead() throws {
+        let box = try Generators.bounds(min: [0, 0, 0], max: [1, 2, 3], of: "part body")
+        #expect(box == GeneratorStats.Bounds(min: [0, 0, 0], max: [1, 2, 3]))
+        let mesh = try Generators.mesh("body", flat: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2])
+        #expect(mesh.parts.map(\.name) == ["body"])
+        #expect(mesh.parts.first?.positions == [[0, 0, 0], [1, 0, 0], [0, 1, 0]])
+        #expect(mesh.parts.first?.indices == [0, 1, 2])
+    }
+}
