@@ -28,7 +28,11 @@ public enum Generators {
     public static let coreVersion: String = Sampo3DGeneratorsRust.coreVersion()
 
     /// Every generator the core ships, in the core's order.
-    public static let all: [GeneratorManifest] = manifests(fromJSON: Sampo3DGeneratorsRust.manifests())
+    ///
+    /// A manifest that doesn't decode stops the process with a message naming it: the core and
+    /// these types disagree, which is a bug, and this list can't throw. The tests read every
+    /// manifest before a release.
+    public static let all: [GeneratorManifest] = orStop(coreManifests)
 
     /// The manifest of the generator with this id, when the core ships it.
     public static func manifest(_ id: String) -> GeneratorManifest? {
@@ -38,8 +42,35 @@ public enum Generators {
     /// Every font the text generators can draw, in picker order: the bundled fonts first, then
     /// those registered with ``registerFont(id:data:)`` in the order they came. Read it again after
     /// registering a font.
+    ///
+    /// A list that doesn't decode stops the process with a message naming the font, as for
+    /// ``all``.
     public static var fonts: [GeneratorFont] {
-        GeneratorFont.fonts(fromJSON: Sampo3DGeneratorsRust.fonts())
+        orStop(coreFonts)
+    }
+
+    /// The core's manifests.
+    ///
+    /// - Throws: ``GeneratorError/panicked(_:)`` naming the manifest that doesn't decode.
+    static func coreManifests() throws -> [GeneratorManifest] {
+        try manifests(fromJSON: Sampo3DGeneratorsRust.manifests())
+    }
+
+    /// The core's fonts.
+    ///
+    /// - Throws: ``GeneratorError/panicked(_:)`` naming the font that doesn't decode.
+    static func coreFonts() throws -> [GeneratorFont] {
+        try GeneratorFont.fonts(fromJSON: Sampo3DGeneratorsRust.fonts())
+    }
+
+    /// What `read` returns; when it throws, the process stops with the error's description. For
+    /// the lists that can't throw, whose only error is a bug.
+    private static func orStop<Value>(_ read: () throws -> Value) -> Value {
+        do {
+            return try read()
+        } catch {
+            fatalError("Sampo3DGeometry: \(error.localizedDescription)")
+        }
     }
 
     /// Adds a font file, such as one of the device's own fonts, so a text generator's `font`
@@ -65,11 +96,14 @@ public enum Generators {
         } catch let error as GeneratorsError {
             throw translate(error)
         }
-        do {
-            return try JSONDecoder().decode(GeneratorFont.self, from: Data(json.utf8))
-        } catch {
-            throw GeneratorError.panicked("unreadable font entry: \(error)")
-        }
+        return try registeredFont(fromJSON: json)
+    }
+
+    /// The core's entry for a font it just registered.
+    ///
+    /// - Throws: ``GeneratorError/panicked(_:)`` when it doesn't decode.
+    static func registeredFont(fromJSON json: String) throws -> GeneratorFont {
+        try decode(GeneratorFont.self, "entry for the registered font", fromJSON: json)
     }
 
     /// The problems with these values: their own errors (unknown, missing, mistyped or out of
@@ -85,7 +119,8 @@ public enum Generators {
     ///   - values: Setting id to value; a setting left out takes its default.
     ///   - context: The printer and preferences, which fill settings that default from them.
     /// - Returns: Errors and warnings; empty when the values are fine. An unknown id is one
-    ///   `generator.unknown` error.
+    ///   `generator.unknown` error; findings from the core that don't decode are one
+    ///   `generator.panicked` error whose `reason` names them, as the core reports its own bugs.
     public static func check(_ id: String, values: GeneratorValues = [:],
                              context: GeneratorContext = GeneratorContext()) -> [GeneratorFinding] {
         checkNow(id, values: values, context: context)
@@ -105,7 +140,8 @@ public enum Generators {
     ///   - values: Setting id to value; a setting left out takes its default.
     ///   - context: The printer and preferences, which fill settings that default from them.
     /// - Returns: Errors and warnings; empty when the values are fine. An unknown id is one
-    ///   `generator.unknown` error.
+    ///   `generator.unknown` error; findings from the core that don't decode are one
+    ///   `generator.panicked` error whose `reason` names them, as the core reports its own bugs.
     public static func check(_ id: String, values: GeneratorValues = [:],
                              context: GeneratorContext = GeneratorContext()) async -> [GeneratorFinding] {
         await withCheckedContinuation { continuation in
@@ -119,11 +155,17 @@ public enum Generators {
                                  context: GeneratorContext) -> [GeneratorFinding] {
         let json = Sampo3DGeneratorsRust.check(id: id, valuesJson: GeneratorValue.object(values).jsonString,
                                                    contextJson: context.json.jsonString)
+        return checkFindings(fromJSON: json)
+    }
+
+    /// The findings the core's check returns; when they don't decode, one `generator.panicked`
+    /// error whose `reason` names them and why, as the core reports a panic in a check.
+    static func checkFindings(fromJSON json: String) -> [GeneratorFinding] {
         do {
             return try JSONDecoder().decode([GeneratorFinding].self, from: Data(json.utf8))
         } catch {
             return [GeneratorFinding(severity: .error, key: "generator.panicked",
-                                     arguments: ["reason": .string("\(error)")])]
+                                     arguments: ["reason": .string(undecodable("findings from check", error))])]
         }
     }
 
@@ -279,7 +321,7 @@ public enum Generators {
         } catch let error as GeneratorsError {
             throw translate(error)
         }
-        return result(built)
+        return try result(built, from: "build")
     }
 
     private static func runPreview(_ id: String, valuesJSON: String, contextJSON: String,
@@ -298,42 +340,63 @@ public enum Generators {
                                      bounds: bounds(part.bounds))
             })
         case .exact(let built):
-            .exact(result(built))
+            .exact(try result(built, from: "preview"))
         }
-        return GeneratorPreview(content: content, findings: findings(previewed.findingsJson),
-                                bounds: bounds(previewed.bounds), values: values(previewed.valuesJson))
+        let (findings, values) = try findingsAndValues(findingsJSON: previewed.findingsJson,
+                                                       valuesJSON: previewed.valuesJson, from: "preview")
+        return GeneratorPreview(content: content, findings: findings, bounds: bounds(previewed.bounds),
+                                values: values)
     }
 
-    private static func result(_ built: BuiltParts) -> GeneratorResult {
-        GeneratorResult(parts: built.parts.map(part), findings: findings(built.findingsJson),
-                        values: values(built.valuesJson))
+    private static func result(_ built: BuiltParts, from call: String) throws -> GeneratorResult {
+        let (findings, values) = try findingsAndValues(findingsJSON: built.findingsJson,
+                                                       valuesJSON: built.valuesJson, from: call)
+        return GeneratorResult(parts: built.parts.map(part), findings: findings, values: values)
     }
 
-    private static func findings(_ json: String) -> [GeneratorFinding] {
-        (try? JSONDecoder().decode([GeneratorFinding].self, from: Data(json.utf8))) ?? []
-    }
-
-    private static func values(_ json: String) -> GeneratorValues {
-        (try? JSONDecoder().decode(GeneratorValues.self, from: Data(json.utf8))) ?? [:]
+    /// The findings and the filled values that a build or a preview (`call`) returns as JSON.
+    ///
+    /// - Throws: ``GeneratorError/panicked(_:)`` naming the one that doesn't decode, and the call.
+    static func findingsAndValues(findingsJSON: String, valuesJSON: String,
+                                  from call: String) throws -> ([GeneratorFinding], GeneratorValues) {
+        try (decode([GeneratorFinding].self, "findings from \(call)", fromJSON: findingsJSON),
+             decode(GeneratorValues.self, "values from \(call)", fromJSON: valuesJSON))
     }
 
     private static func translate(_ error: GeneratorsError) -> any Error {
-        let decoder = JSONDecoder()
         switch error {
         case .Cancelled:
             return CancellationError()
         case .Invalid(let json):
-            return GeneratorError.invalid((try? decoder.decode([GeneratorFinding].self, from: Data(json.utf8))) ?? [])
+            return invalidError(findingsJSON: json)
         case .UnknownGenerator(let id):
             return GeneratorError.unknownGenerator(id)
         case .Failed(let json):
-            let finding = (try? decoder.decode(GeneratorFinding.self, from: Data(json.utf8)))
-                ?? GeneratorFinding(severity: .error, key: "geometry.failed")
-            return GeneratorError.failed(finding)
+            return failedError(findingJSON: json)
         case .BadJson(let what, let reason):
             return GeneratorError.notJSON(what: what, reason: reason)
         case .Panicked(let reason):
             return GeneratorError.panicked(reason)
+        }
+    }
+
+    /// ``GeneratorError/invalid(_:)`` with the findings the core returns for values it refuses;
+    /// ``GeneratorError/panicked(_:)`` naming them when they don't decode.
+    static func invalidError(findingsJSON json: String) -> GeneratorError {
+        do {
+            return .invalid(try JSONDecoder().decode([GeneratorFinding].self, from: Data(json.utf8)))
+        } catch {
+            return .panicked(undecodable("findings for invalid values", error))
+        }
+    }
+
+    /// ``GeneratorError/failed(_:)`` with the finding the core returns for geometry that failed;
+    /// ``GeneratorError/panicked(_:)`` naming it when it doesn't decode.
+    static func failedError(findingJSON json: String) -> GeneratorError {
+        do {
+            return .failed(try JSONDecoder().decode(GeneratorFinding.self, from: Data(json.utf8)))
+        } catch {
+            return .panicked(undecodable("finding for failed geometry", error))
         }
     }
 
@@ -358,13 +421,58 @@ public enum Generators {
         return GeneratorStats.Bounds(min: SIMD3(b.min[0], b.min[1], b.min[2]), max: SIMD3(b.max[0], b.max[1], b.max[2]))
     }
 
-    static func manifests(fromJSON json: String) -> [GeneratorManifest] {
-        guard let list = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [Any] else { return [] }
-        return list.compactMap { element in
-            guard let data = try? JSONSerialization.data(withJSONObject: element, options: [.sortedKeys]) else {
-                return nil
-            }
-            return try? GeneratorManifest(json: data)
+    /// Reads the core's JSON array of manifests, in its order.
+    ///
+    /// - Throws: ``GeneratorError/panicked(_:)`` naming what doesn't decode: the list, or a
+    ///   manifest by its id and index.
+    static func manifests(fromJSON json: String) throws -> [GeneratorManifest] {
+        try entries("manifest", fromJSON: json, read: GeneratorManifest.init(json:))
+    }
+
+    /// The core's answer `json`, read as `T`.
+    ///
+    /// - Throws: ``GeneratorError/panicked(_:)`` naming `what` and why when it doesn't decode:
+    ///   the core and these types disagree, a bug like a panic in the core.
+    static func decode<T: Decodable>(_ type: T.Type, _ what: String, fromJSON json: String) throws -> T {
+        do {
+            return try JSONDecoder().decode(type, from: Data(json.utf8))
+        } catch {
+            throw GeneratorError.panicked(undecodable(what, error))
         }
+    }
+
+    /// The core's JSON array `json` of `what` objects, each read by `read` from its own JSON, keys
+    /// sorted, so each keeps its whole JSON.
+    ///
+    /// - Throws: ``GeneratorError/panicked(_:)`` naming what doesn't decode: the list, or an entry
+    ///   by its id and index.
+    static func entries<Entry>(_ what: String, fromJSON json: String,
+                               read: (Data) throws -> Entry) throws -> [Entry] {
+        let list: Any
+        do {
+            list = try JSONSerialization.jsonObject(with: Data(json.utf8))
+        } catch {
+            throw GeneratorError.panicked(undecodable("\(what) list", error))
+        }
+        guard let entries = list as? [Any] else {
+            throw GeneratorError.panicked("the core's \(what) list isn't a JSON array")
+        }
+        return try entries.enumerated().map { index, entry in
+            guard let object = entry as? [String: Any] else {
+                throw GeneratorError.panicked("the core's \(what) at index \(index) isn't a JSON object")
+            }
+            let id = object["id"] as? String
+            let name = id.map { "\(what) \($0) (index \(index))" } ?? "\(what) at index \(index)"
+            do {
+                return try read(JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]))
+            } catch {
+                throw GeneratorError.panicked(undecodable(name, error))
+            }
+        }
+    }
+
+    /// Why the core's `what` didn't decode: the reason for ``GeneratorError/panicked(_:)``.
+    private static func undecodable(_ what: String, _ error: any Error) -> String {
+        "the core's \(what) didn't decode: \(error)"
     }
 }

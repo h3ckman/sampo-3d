@@ -64,13 +64,13 @@ public struct GeneratorFont: Hashable, Sendable, Identifiable, Codable {
 }
 
 extension GeneratorFont {
-    /// Reads the core's JSON array of fonts, skipping any entry this version can't read.
-    static func fonts(fromJSON json: String) -> [GeneratorFont] {
-        guard let list = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [Any] else { return [] }
+    /// Reads the core's JSON array of fonts, in picker order.
+    ///
+    /// - Throws: ``GeneratorError/panicked(_:)`` naming what doesn't decode: the list, or a font
+    ///   by its id and index. The core and these types ship together, so a font this version
+    ///   can't read is a bug, never a newer core's.
+    static func fonts(fromJSON json: String) throws -> [GeneratorFont] {
         let decoder = JSONDecoder()
-        return list.compactMap { element in
-            guard let data = try? JSONSerialization.data(withJSONObject: element) else { return nil }
-            return try? decoder.decode(GeneratorFont.self, from: data)
-        }
+        return try Generators.entries("font", fromJSON: json) { try decoder.decode(GeneratorFont.self, from: $0) }
     }
 }
