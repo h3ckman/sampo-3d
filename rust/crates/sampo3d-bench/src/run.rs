@@ -62,6 +62,9 @@ pub fn environment() -> Value {
             "cpu": cpu,
         },
         "versions": { "sampo-3d": env!("CARGO_PKG_VERSION"), "commit": commit },
+        // The machine's load when the run started (1, 5 and 15 minutes): numbers taken under
+        // other work's load aren't comparable.
+        "loadAverage": output("sysctl", &["-n", "vm.loadavg"]).unwrap_or_else(|| "unknown".into()),
         "thermal": "unknown",
         "lowPower": "unknown",
         "charging": "unknown",
