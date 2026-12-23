@@ -104,8 +104,6 @@ Sampo3D's one native library (`sampo3d-ffi`, shipped as `Sampo3DFFI.xcframework`
 | naga v31.0.1 | MIT OR Apache-2.0 |
 | naga-types v31.0.1 | MIT OR Apache-2.0 |
 | num-traits v0.2.19 | MIT OR Apache-2.0 |
-| rayon v1.12.0 | MIT OR Apache-2.0 |
-| rayon-core v1.13.0 | MIT OR Apache-2.0 |
 | objc2 v0.6.5 | MIT |
 | objc2-core-foundation v0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-core-graphics v0.3.2 | Zlib OR Apache-2.0 OR MIT |
@@ -192,6 +190,8 @@ The generators' manifests are built by our own derive rather than schemars, whic
 | manifold-rust v0.19.9 (git, h3ckman fork) | Apache-2.0 |
 | num-modular v0.6.5 | Apache-2.0 |
 | num-traits v0.2.19 | MIT OR Apache-2.0 |
+| rayon v1.12.0 | MIT OR Apache-2.0 |
+| rayon-core v1.13.0 | MIT OR Apache-2.0 |
 | rustc-hash v2.1.5 | Apache-2.0 OR MIT |
 | rustversion v1.0.23 | MIT OR Apache-2.0 |
 | static_assertions v1.1.0 | MIT OR Apache-2.0 |
