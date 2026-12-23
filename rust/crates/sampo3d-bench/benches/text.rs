@@ -11,7 +11,8 @@
 //! through the generator registry. Then the build's steps, run the way the generators run them
 //! with the same public calls: shaping alone (rustybuzz on the font's bytes); layout (shaping
 //! plus outline flattening, so flattening is layout less shaping); the glyph union (the
-//! outline filled, unioned and welded into one shape); the plate outline; and the extrusion
+//! outline filled, unioned and welded into one shape); the plate outline with both shapes
+//! placed where the generator places them; and the extrusion
 //! with the 3D union to a mesh. The registry's build runs the generator's check first
 //! (`sampo3d-generators/src/registry.rs`, `build_entry`), so the steps' sum plus one check is
 //! reported beside the real build, and a replica that drifts from the generator shows.
@@ -27,7 +28,9 @@ use sampo3d_geometry::Shape;
 use sampo3d_text::{LayoutOptions, sha256_hex};
 use serde_json::{Value, json};
 
-const VERSION: u32 = 1;
+/// Version 2: the replica places the letters as the generators do (Name Plate's were left
+/// uncentered in version 1), and the plate step is now its outline and that placement.
+const VERSION: u32 = 2;
 /// The committed input: its first 5, 20 and 40 characters are the strings typed.
 const TEXT: &str = "Ilmarinen forged the Sampo for the north";
 /// The generators' default font (Latin), and a connected script whose letters overlap, the
@@ -92,7 +95,9 @@ fn steps(generator: &str, text: &str, font: &str) -> Vec<(&'static str, f64, Vec
     out.push(("glyphUnion", cold, warm));
 
     let letters = outline.to_shape().check().expect("one shape");
-    let plate = || -> Shape {
+    // The plate, and both shapes placed where the generator places them: Keychain centers
+    // plate and letters on the plate, Name Plate centers both on the letters' ink.
+    let outlines = || -> (Shape, Shape) {
         if generator == "text-keychain" {
             // Keychain's defaults: border 2.5, a 4 mm ring hole on the left with its tab.
             let (border, hole) = (2.5, 4.0);
@@ -105,24 +110,36 @@ fn steps(generator: &str, text: &str, font: &str) -> Vec<(&'static str, f64, Vec
                 .translate([bounds.min[0], bounds.min[1] - 1.0]);
             let end = plate.intersection(&strip);
             let tab = Shape::hull_all(&[Shape::circle(r_ring).translate([x, y]), end]);
-            plate
+            let plate = plate
                 .union(&tab)
                 .difference(&Shape::circle(r_hole).translate([x, y]))
+                .check()
+                .expect("a plate");
+            let b = plate.bounds().expect("a plate");
+            let centre = [-(b.min[0] + b.max[0]) / 2.0, -(b.min[1] + b.max[1]) / 2.0];
+            (plate.translate(centre), letters.translate(centre))
         } else {
-            // Name Plate's defaults: a rounded rectangle, margin 5, around the letters' ink.
+            // Name Plate's defaults: a rounded rectangle, margin 5, around the letters' ink,
+            // the letters centered on it.
             let ink = letters.bounds().expect("ink");
+            let centre = [
+                -(ink.min[0] + ink.max[0]) / 2.0,
+                -(ink.min[1] + ink.max[1]) / 2.0,
+            ];
+            let placed = letters.translate(centre).check().expect("letters");
             let [tw, th] = ink.size();
             let m = 5.0;
             let (w, h) = (tw + 2.0 * m, th + 2.0 * m);
-            Shape::rounded_rectangle([w, h], m).translate([-w / 2.0, -h / 2.0])
+            let plate = Shape::rounded_rectangle([w, h], m).translate([-w / 2.0, -h / 2.0]);
+            (plate.check().expect("a plate"), placed)
         }
     };
     let (cold, warm) = time(|| {
-        std::hint::black_box(plate().check().expect("a plate"));
+        std::hint::black_box(outlines());
     });
-    out.push(("plateOutline", cold, warm));
+    out.push(("plateOutlineAndPlacement", cold, warm));
 
-    let plate = plate().check().expect("a plate");
+    let (plate, letters) = outlines();
     let (thickness, raised) = if generator == "text-keychain" {
         (2.4, 1.2)
     } else {
@@ -233,9 +250,7 @@ fn main() {
     eprintln!("run file: {}", path.display());
 }
 
-/// The `q` quantile of `values` (nearest rank).
+/// The `q` quantile of `values`, by the same interpolation as every summary in the run file.
 fn percentile(values: &[f64], q: f64) -> f64 {
-    let mut sorted = values.to_vec();
-    sorted.sort_by(f64::total_cmp);
-    sorted[((q * sorted.len() as f64).ceil() as usize).clamp(1, sorted.len()) - 1]
+    sampo3d_bench::stats::quantile_of(values, q)
 }

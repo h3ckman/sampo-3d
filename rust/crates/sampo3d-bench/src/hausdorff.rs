@@ -230,12 +230,32 @@ fn one_way(from: &Mesh, to: &Mesh) -> (f64, f64) {
     (far, mean)
 }
 
-/// The sampled Hausdorff distance between `a` and `b`, and the mean distance from the
-/// simplified mesh `b`'s samples back to the input `a`.
-pub fn distance(a: &Mesh, b: &Mesh) -> (f64, f64) {
+/// How far apart an input and its simplified mesh are, sampled at both meshes' vertices and
+/// triangle centroids, in the meshes' units.
+#[derive(Clone, Copy, Debug)]
+pub struct Distances {
+    /// The Hausdorff distance: the larger of the two directions.
+    pub hausdorff: f64,
+    /// The farthest the input's samples lie from the simplified surface: what simplifying lost.
+    pub input_to_simplified: f64,
+    /// The farthest the simplified mesh's samples lie from the input's surface. A simplifier
+    /// that keeps the input's vertices scores 0 at those, so this direction favors it.
+    pub simplified_to_input: f64,
+    /// The mean distance from the simplified mesh's samples to the input's surface; biased the
+    /// same way.
+    pub simplified_to_input_mean: f64,
+}
+
+/// The distances between the input `a` and the simplified `b`.
+pub fn distance(a: &Mesh, b: &Mesh) -> Distances {
     let (ab, _) = one_way(a, b);
     let (ba, mean) = one_way(b, a);
-    (ab.max(ba), mean)
+    Distances {
+        hausdorff: ab.max(ba),
+        input_to_simplified: ab,
+        simplified_to_input: ba,
+        simplified_to_input_mean: mean,
+    }
 }
 
 #[cfg(test)]
@@ -246,9 +266,9 @@ mod tests {
     fn a_box_and_a_shifted_box() {
         let a = Mesh::axis_box([0.0; 3], [10.0; 3]);
         let b = Mesh::axis_box([0.5, 0.0, 0.0], [10.5, 10.0, 10.0]);
-        let (h, _) = distance(&a, &b);
+        let h = distance(&a, &b).hausdorff;
         assert!((h - 0.5).abs() < 1e-9, "{h}");
-        assert!(distance(&a, &a).0 < 1e-12);
+        assert!(distance(&a, &a).hausdorff < 1e-12);
     }
 
     #[test]

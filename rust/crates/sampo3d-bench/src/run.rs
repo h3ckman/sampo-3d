@@ -32,8 +32,8 @@ fn output(program: &str, args: &[&str]) -> Option<String> {
 }
 
 /// The environment block: the fingerprint (model, OS, runtime, arch, build), versions and the
-/// commit. Thermal state, low power and charging aren't read on a Mac host: they're recorded
-/// as unknown.
+/// commit, with `-dirty` for uncommitted changes (it panics when git can't say). Thermal state,
+/// low power and charging aren't read on a Mac host: they're recorded as unknown.
 pub fn environment() -> Value {
     let model = output("sysctl", &["-n", "hw.model"]).unwrap_or_else(|| "unknown".into());
     let os = match output("sw_vers", &["-productVersion"]) {
@@ -42,10 +42,13 @@ pub fn environment() -> Value {
     };
     let cpu =
         output("sysctl", &["-n", "machdep.cpu.brand_string"]).unwrap_or_else(|| "unknown".into());
-    let mut commit =
-        output("git", &["rev-parse", "--short", "HEAD"]).unwrap_or_else(|| "unknown".into());
-    // Uncommitted changes in the checkout: the numbers aren't that commit's alone.
-    if output("git", &["status", "--porcelain"]).is_some_and(|s| !s.is_empty()) {
+    // The commit the numbers belong to, and whether the checkout had changes on top of it. A run
+    // file that can't say is refused: git must answer.
+    let mut commit = output("git", &["rev-parse", "--short", "HEAD"])
+        .expect("git rev-parse HEAD failed: a run file must name its commit");
+    let status = output("git", &["status", "--porcelain"])
+        .expect("git status failed: a run file must say whether the checkout was clean");
+    if !status.is_empty() {
         commit.push_str("-dirty");
     }
     json!({

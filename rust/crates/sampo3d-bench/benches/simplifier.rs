@@ -17,15 +17,17 @@ use sampo3d_mesh::{Mesh, RepairOptions};
 use serde_json::json;
 
 /// The benchmark's version: bump it when the work or the inputs change.
-const VERSION: u32 = 1;
+/// Version 2: three warm runs for the generated blobs, the previous result dropped before each
+/// run, and both directions of the Hausdorff distance recorded.
+const VERSION: u32 = 2;
 const TARGETS: [u32; 3] = [50, 10, 1];
 const SIMPLIFIERS: [&str; 2] = ["decimate", "meshoptimizer-rs"];
 
 /// Warm runs after the cold one, by input size.
 fn warm_runs(input: &str) -> u32 {
     match input {
-        "blob-5m" => 1,
-        "blob-1m" => 2,
+        "blob-5m" => 3,
+        "blob-1m" => 3,
         _ => 4,
     }
 }
@@ -67,20 +69,25 @@ fn simplified(mesh: &Mesh, simplifier: &str, target: usize) -> Mesh {
 fn case(input: &str, simplifier: &str, percent: u32) {
     let mesh = meshes::input(input).unwrap_or_else(|e| panic!("{e}"));
     let target = (mesh.triangle_count() as u64 * u64::from(percent) / 100) as usize;
+    // ru_maxrss only rises, and loading the input may already have set it: so the growth past
+    // that is a lower bound on what simplifying holds at its peak.
     let before = run::peak_memory_bytes();
     let mut times = Vec::new();
     let mut result = Mesh::default();
     for _ in 0..=warm_runs(input) {
+        // The previous result is dropped first, so it isn't counted in this run's peak.
+        drop(std::mem::take(&mut result));
         let start = Instant::now();
         result = simplified(&mesh, simplifier, target);
         times.push(start.elapsed().as_secs_f64());
     }
-    let peak_growth = run::peak_memory_bytes().saturating_sub(before);
+    let peak = run::peak_memory_bytes();
+    let peak_growth = peak.saturating_sub(before);
     let health = result.health();
     let closed = health.is_watertight();
     let (repaired, report) = result.repaired(&RepairOptions::default());
     let repaired_health = repaired.health();
-    let (hausdorff, mean) = hausdorff::distance(&mesh, &result);
+    let distances = hausdorff::distance(&mesh, &result);
     let extent = mesh
         .bounds()
         .map(|b| b.size().iter().copied().fold(0.0f32, f32::max))
@@ -95,7 +102,8 @@ fn case(input: &str, simplifier: &str, percent: u32) {
             "targetTriangles": target,
             "triangles": result.triangle_count(),
             "times": times,
-            "peakGrowthBytes": peak_growth,
+            "peakGrowthAtLeastBytes": peak_growth,
+            "peakBytes": peak,
             "closed": closed,
             "health": {
                 "boundaryEdges": health.boundary_edges,
@@ -111,8 +119,10 @@ fn case(input: &str, simplifier: &str, percent: u32) {
                 "pieces": repaired_health.components,
             },
             "repairFilledHoles": report.filled_holes,
-            "hausdorffMM": hausdorff,
-            "meanDistanceMM": mean,
+            "hausdorffMM": distances.hausdorff,
+            "inputToSimplifiedMaxMM": distances.input_to_simplified,
+            "simplifiedToInputMaxMM": distances.simplified_to_input,
+            "simplifiedToInputMeanMM": distances.simplified_to_input_mean,
             "inputExtentMM": extent,
         })
     );
@@ -155,7 +165,7 @@ fn main() {
                 eprintln!(
                     "{input:<11} {simplifier:<17} {percent:>4}%  {:>9}  {summary_median:>9.3}  {:>8.1}  {:<6}  {:<8}  {:.4}",
                     r["triangles"],
-                    r["peakGrowthBytes"].as_f64().unwrap() / 1e6,
+                    r["peakGrowthAtLeastBytes"].as_f64().unwrap() / 1e6,
                     r["closed"],
                     r["closedAfterRepair"],
                     r["hausdorffMM"].as_f64().unwrap(),
