@@ -1,0 +1,48 @@
+{
+  "format": "sampo3d-device-profile",
+  "version": 1,
+  "measuredAt": "2026-12-23T09:30:00Z",
+  "probeVersion": 1,
+  "device": {
+    "model": "iPhone18,1",
+    "os": "iOS",
+    "osVersion": "27.2",
+    "osBuild": "24B91",
+    "runtime": "device",
+    "physicalMemoryBytes": 8589934592
+  },
+  "launch": {
+    "footprintBytes": 41943040,
+    "availableBytes": 3502243840
+  },
+  "limit": {
+    "lastFootprintBytes": 3556769792,
+    "steps": 53,
+    "stepBytes": 67108864,
+    "ended": "killed",
+    "firstWarningFootprintBytes": 2885681152,
+    "launchEstimateBytes": 3544186880,
+    "launchEstimateError": -0.0035
+  },
+  "gpu": {
+    "name": "Apple A19 Pro GPU",
+    "metal": {
+      "recommendedMaxWorkingSetSize": 5726797824,
+      "maxBufferLength": 4294967296,
+      "hasUnifiedMemory": true,
+      "families": [
+        "apple7",
+        "apple8",
+        "apple9"
+      ]
+    },
+    "wgpu": {
+      "adapter": "Apple A19 Pro GPU",
+      "backend": "metal",
+      "maxBufferSize": 4294967296,
+      "maxStorageBufferBindingSize": 4294967295,
+      "supportsShaderF16": true
+    }
+  },
+  "increasedMemoryLimit": false
+}

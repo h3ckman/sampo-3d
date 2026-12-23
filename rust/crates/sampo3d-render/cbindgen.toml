@@ -28,6 +28,7 @@ exclude = ["SELECTED", "HOVERED", "HIDDEN"]
 "Scene" = "VKRScene"
 "Target" = "VKRTarget"
 "FrameInput" = "VKRFrame"
+"VkrGpuFacts" = "VKRGpuFacts"
 "Pick" = "VKRPick"
 "VkrHandle" = "VKRHandle"
 "VkrBedStyle" = "VKRBedStyle"

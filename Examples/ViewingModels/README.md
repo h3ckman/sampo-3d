@@ -87,6 +87,47 @@ moved off the main actor), building RealityKit's meshes, and the first frame, pl
 the main actor was busy. RealityKit's first scene in the app is timed on its own row; it costs
 about a second whatever is shown. Results are kept in Documents as JSON.
 
+## Measure this device's memory limit
+
+In Debug builds, `MemoryProbe.swift` measures how much memory iOS gives the app
+(h3ckman/sampo-3d#81). Launched with `-MemoryProbe run`, it logs the device, its memory and its
+GPU, then allocates 64 MiB at a time, writing to every page, and records the footprint before
+each step until iOS ends the app. The next launch turns that log into a device profile
+(`spec/memory/device-profile.schema.json`) and a PerfKit run file, in the app's
+`Documents/MemoryProbe/<date>-<model>/`. A simulator isn't killed for memory, so there the probe
+stops itself at 4 GiB; only a device gives a real limit.
+
+The probe reads wgpu's limits through `RenderContext.gpuFacts()`, which no release carries
+yet, so it builds against the local XCFramework (with a release's library, its profile says
+wgpu's facts weren't measured, and why).
+
+**Before you start:** `Configuration/Team.local.xcconfig` with your team, as above; Xcode signed
+in to that team (Settings › Accounts); the device paired with this Mac, unlocked, with
+Developer Mode on (Settings › Privacy & Security). The first build may ask for your login
+keychain's password, to sign.
+
+With the device's name in place of `<device>` and your team in place of `<TEAM>`, from the
+repository's root:
+
+1. `scripts/build-ffi.sh --slice ios --slice ios-simulator --slice macos`
+2. `xcodebuild build -project Examples/ViewingModels/ViewingModels.xcodeproj -scheme ViewingModels -configuration Debug -destination "platform=iOS,name=<device>" -derivedDataPath .build/memory-probe -allowProvisioningUpdates`
+3. `xcrun devicectl device install app --device "<device>" .build/memory-probe/Build/Products/Debug-iphoneos/ViewingModels.app`
+4. `xcrun devicectl device process launch --console --device "<device>" org.sampo3d.samples.ViewingModels<TEAM> -- -MemoryProbe run` returns when iOS ends the app, after about a minute. The `--` passes `-MemoryProbe run` to the app rather than to devicectl.
+5. `xcrun devicectl device process launch --console --device "<device>" org.sampo3d.samples.ViewingModels<TEAM>` writes the profile; press Control-C once the app's window shows.
+6. `xcrun devicectl device copy from --device "<device>" --domain-type appDataContainer --domain-identifier org.sampo3d.samples.ViewingModels<TEAM> --source Documents/MemoryProbe --destination ~/Desktop/memory-probe`
+
+Each run's folder holds `probe.log`,
+`<date>-<model>-<os><version>-entitlement-<on|off>.device-profile.json` and the matching
+`.run.json`. If step 6 copies only part of the folder (devicectl's help speaks of copying a
+file, and this wasn't tried on a device), list the files with `xcrun devicectl device info files --device "<device>" --domain-type appDataContainer --domain-identifier org.sampo3d.samples.ViewingModels<TEAM> --subdirectory Documents/MemoryProbe`
+and copy each with step 6, its `--source` set to the file's path.
+
+To measure with the increased-memory-limit entitlement on, add
+`CODE_SIGN_ENTITLEMENTS=Configuration/MemoryProbe.entitlements` to step 2 and repeat steps 2 to 6;
+the profile's `increasedMemoryLimit` and its file name say which way it was signed. Apple's
+documentation doesn't say whether a free personal team may use the Increased Memory Limit
+capability; if step 2 then fails to sign, the team can't, and that run needs a paid team.
+
 ## Test
 
 `ViewingModelsUITests` opens every bundled model and checks that its 3D view appears, and the app

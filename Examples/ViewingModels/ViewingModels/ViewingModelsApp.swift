@@ -6,6 +6,14 @@ import Sampo3D
 /// and arrange its parts on a plate, then share a snapshot or a USDZ for AR Quick Look.
 @main
 struct ViewingModelsApp: App {
+    init() {
+        #if DEBUG
+        // Debug builds only: `-MemoryProbe run` measures this device's memory limit
+        // (MemoryProbe.swift, h3ckman/sampo-3d#81).
+        MemoryProbe.launch()
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()
