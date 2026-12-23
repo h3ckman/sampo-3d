@@ -4,8 +4,12 @@
 //! 256³ grid never needs one giant buffer. Where the adapter has `SHADER_F16`, weights and
 //! hidden values can be stored in 16 bits (sums stay 32-bit); elsewhere everything is 32-bit.
 //!
-//! It takes a device the caller passes in ([`GpuDecoder::with_device`]) or opens its own
-//! ([`GpuDecoder::new`]); it never touches the renderer's context.
+//! It takes a device the caller passes in ([`GpuDecoder::with_device`], such as the renderer's,
+//! so the decode counts against its memory budget) or opens its own ([`GpuDecoder::new`]).
+//!
+//! The triplane is the host's numbers as they came ([`TriplaneView`]), f32 or f16. On Apple
+//! platforms a triplane in the host's Metal buffer ([`TriplaneView::with_metal_buffer`]) is
+//! bound in place through wgpu's raw-buffer import; otherwise it's uploaded, the one copy.
 
 use std::sync::Mutex;
 
@@ -14,7 +18,7 @@ use wgpu::util::DeviceExt;
 
 use crate::decoder::{FeatureReduction, check_budget, check_resolution, resolve_level};
 use crate::safetensors::f32_to_f16;
-use crate::{DecodeOptions, Decoder, FieldError, FieldGrid, Inside, Triplane};
+use crate::{DecodeOptions, Decoder, FieldError, FieldGrid, Inside, Samples, TriplaneView};
 
 const SHADER: &str = include_str!("decode.wgsl");
 
@@ -59,6 +63,8 @@ pub struct GpuDecoder {
     precision: Precision,
     /// Whether 16-bit storage is on the table: asked for (or automatic) and the device has it.
     half: bool,
+    /// Whether the device has `SHADER_F16`, so a 16-bit triplane is read as it came.
+    device_half: bool,
     layout: wgpu::BindGroupLayout,
     pipeline_layout: wgpu::PipelineLayout,
     /// Compiled pipelines by their source: one per decoder shape.
@@ -102,16 +108,16 @@ impl GpuDecoder {
                     adapter.get_info().name
                 )));
             }
-            let features = if has_half && precision != Precision::F32 {
-                wgpu::Features::SHADER_F16
-            } else {
-                wgpu::Features::empty()
-            };
+            // Asked for wherever the adapter has it: a 16-bit triplane is read as it came, even
+            // at 32-bit precision.
+            let features = adapter.features() & wgpu::Features::SHADER_F16;
             let supported = adapter.limits();
             let limits = wgpu::Limits {
                 max_storage_buffer_binding_size: supported.max_storage_buffer_binding_size,
                 max_buffer_size: supported.max_buffer_size,
-                ..wgpu::Limits::downlevel_defaults().using_resolution(supported.clone())
+                ..wgpu::Limits::downlevel_defaults()
+                    .using_resolution(supported.clone())
+                    .using_alignment(supported.clone())
             };
             let (device, queue) = adapter
                 .request_device(&wgpu::DeviceDescriptor {
@@ -184,6 +190,7 @@ impl GpuDecoder {
             adapter,
             precision,
             half,
+            device_half: has_half,
             layout,
             pipeline_layout,
             pipelines: Mutex::new(Vec::new()),
@@ -206,15 +213,21 @@ impl GpuDecoder {
     /// supports it and every weight, bias and triplane value fits in 16 bits (at most 65504 in
     /// size, where larger values would become infinity). Automatic precision falls back to
     /// 32-bit when they don't fit; 16-bit precision fails with [`FieldError::Gpu`].
-    pub fn uses_half(&self, triplane: &Triplane, decoder: &Decoder) -> Result<bool, FieldError> {
+    pub fn uses_half<'t>(
+        &self,
+        triplane: impl Into<TriplaneView<'t>>,
+        decoder: &Decoder,
+    ) -> Result<bool, FieldError> {
+        let triplane = triplane.into();
         if !self.half {
             return Ok(false);
         }
-        let fits = |v: &f32| v.is_finite() && v.abs() <= 65504.0;
+        let fits = |v: f32| v.is_finite() && v.abs() <= 65504.0;
         let weights_fit = decoder.layers.iter().all(|l| {
-            l.weight.iter().all(fits) && l.bias.as_ref().is_none_or(|b| b.iter().all(fits))
+            l.weight.iter().all(|&w| fits(w))
+                && l.bias.as_ref().is_none_or(|b| b.iter().all(|&w| fits(w)))
         });
-        let fit = weights_fit && triplane.values().iter().all(fits);
+        let fit = weights_fit && triplane.samples().all(fits);
         match (fit, self.precision) {
             (true, _) => Ok(true),
             (false, Precision::F16) => Err(FieldError::Gpu(
@@ -249,12 +262,14 @@ impl GpuDecoder {
     /// The decode's peak memory for a `resolution`³ grid: the densities read back, the slab's
     /// buffer and its readback copy, the triplane and the weights (on Apple GPUs, all of it is
     /// the app's memory).
-    pub fn decode_peak_bytes(
+    /// A triplane bound from the host's Metal buffer adds nothing: it's the host's memory.
+    pub fn decode_peak_bytes<'t>(
         &self,
-        triplane: &Triplane,
+        triplane: impl Into<TriplaneView<'t>>,
         decoder: &Decoder,
         resolution: usize,
     ) -> Result<u64, FieldError> {
+        let triplane = triplane.into();
         let n = resolution as u64;
         let (_, slab_bytes) = self.slabs(resolution)?;
         let weights: u64 = decoder
@@ -262,7 +277,134 @@ impl GpuDecoder {
             .iter()
             .map(|l| ((l.inputs.div_ceil(4) * 4 + 1) * l.outputs.div_ceil(4) * 4) as u64 * 4)
             .sum();
-        Ok(n * n * n * 4 + 2 * slab_bytes + triplane.values().len() as u64 * 4 + weights)
+        Ok(n * n * n * 4 + 2 * slab_bytes + self.upload_bytes(&triplane) + weights)
+    }
+
+    /// Whether the shader reads the triplane as 16-bit: a 16-bit triplane on a device with
+    /// `SHADER_F16`. A 16-bit triplane in the host's Metal buffer on a device without it is
+    /// refused: reading it would need a copy.
+    fn reads_half_triplane(&self, triplane: &TriplaneView<'_>) -> Result<bool, FieldError> {
+        let half = matches!(triplane.samples(), Samples::F16(_));
+        if half && !self.device_half && Self::bound_in_place(triplane) {
+            return Err(FieldError::HostBuffer(
+                "a 16-bit triplane in a Metal buffer needs a device with SHADER_F16".into(),
+            ));
+        }
+        Ok(half && self.device_half)
+    }
+
+    #[cfg(target_vendor = "apple")]
+    fn bound_in_place(triplane: &TriplaneView<'_>) -> bool {
+        triplane.metal().is_some()
+    }
+
+    #[cfg(not(target_vendor = "apple"))]
+    fn bound_in_place(_: &TriplaneView<'_>) -> bool {
+        false
+    }
+
+    /// Bytes the shader binds for the triplane: its numbers as it reads them, in whole 4 bytes.
+    fn binding_bytes(&self, triplane: &TriplaneView<'_>, half: bool) -> u64 {
+        let count = triplane.samples().count().0 as u64;
+        (count * if half { 2 } else { 4 }).next_multiple_of(4)
+    }
+
+    /// Bytes the triplane's upload takes: none when the host's Metal buffer is bound in place.
+    fn upload_bytes(&self, triplane: &TriplaneView<'_>) -> u64 {
+        if Self::bound_in_place(triplane) {
+            return 0;
+        }
+        let half = matches!(triplane.samples(), Samples::F16(_)) && self.device_half;
+        self.binding_bytes(triplane, half)
+    }
+
+    /// The buffer the shader reads the triplane from, and where in it: the host's Metal buffer
+    /// in place, or an upload of the host's numbers (16-bit widened where the device can't read
+    /// them as they are).
+    fn triplane_buffer(
+        &self,
+        triplane: &TriplaneView<'_>,
+        half: bool,
+    ) -> Result<(wgpu::Buffer, u64), FieldError> {
+        #[cfg(target_vendor = "apple")]
+        if let Some(metal) = triplane.metal() {
+            return self.import(metal);
+        }
+        let bytes: Vec<u8> = match triplane.samples() {
+            Samples::F32(values) => bytemuck::cast_slice(values).to_vec(),
+            Samples::F16(values) if half => values
+                .iter()
+                .flat_map(|h| h.0.to_le_bytes())
+                .chain(std::iter::repeat(0))
+                .take(self.binding_bytes(triplane, true) as usize)
+                .collect(),
+            Samples::F16(values) => values
+                .iter()
+                .flat_map(|h| h.to_f32().to_le_bytes())
+                .collect(),
+        };
+        let buffer = self
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("triplane"),
+                contents: &bytes,
+                usage: wgpu::BufferUsages::STORAGE,
+            });
+        Ok((buffer, 0))
+    }
+
+    /// The host's Metal buffer as a wgpu buffer, with no copy, after checking what wgpu can't:
+    /// that it's this device's, and that the binding fits it and its offset is aligned.
+    #[cfg(target_vendor = "apple")]
+    fn import(&self, metal: crate::MetalSamples<'_>) -> Result<(wgpu::Buffer, u64), FieldError> {
+        use objc2_metal::MTLDevice as _;
+        use wgpu::hal::api::Metal;
+        // SAFETY: the guard is only read (the device's registry ID) and destroys nothing.
+        let ours = unsafe { self.device.as_hal::<Metal>() }
+            .map(|hal| {
+                (
+                    hal.raw_device().registryID(),
+                    hal.raw_device().name().to_string(),
+                )
+            })
+            .ok_or_else(|| FieldError::HostBuffer("the decoder's device isn't Metal".into()))?;
+        if metal.device_registry_id() != ours.0 {
+            return Err(FieldError::HostBuffer(format!(
+                "the buffer is {}'s and the decoder runs on {}; set the model's \
+                 preferredMetalDevice to the decoder's device",
+                metal.device_name(),
+                ours.1
+            )));
+        }
+        let alignment = u64::from(self.device.limits().min_storage_buffer_offset_alignment);
+        let offset = metal.offset().0;
+        if !offset.is_multiple_of(alignment) {
+            return Err(FieldError::HostBuffer(format!(
+                "offset {offset} isn't a multiple of {alignment} bytes, as a GPU binding needs"
+            )));
+        }
+        let size = offset + metal.binding_length()?.0;
+        // SAFETY: wgpu_hal's `buffer_from_raw` only stores the handle: it takes the +1 retain
+        // `retained()` made, and releases it when the buffer is destroyed.
+        let raw = unsafe { wgpu::hal::metal::Device::buffer_from_raw(metal.retained()) };
+        // SAFETY: `create_buffer_from_hal` asks that the buffer (1) was made by this device: its
+        // registry ID matches the device's above; (2) respects the descriptor: `size` is a
+        // multiple of 4 (an aligned offset plus a whole-4 binding), not zero, and fits the
+        // buffer (`binding_length` checked); STORAGE is the only usage, so wgpu never maps or
+        // writes it; and (3) is initialized: it holds the host's numbers, which the caller of
+        // `MetalSamples::new` promised are written and stay unwritten while it's borrowed.
+        let buffer = unsafe {
+            self.device.create_buffer_from_hal::<Metal>(
+                raw,
+                &wgpu::BufferDescriptor {
+                    label: Some("triplane (the host's)"),
+                    size,
+                    usage: wgpu::BufferUsages::STORAGE,
+                    mapped_at_creation: false,
+                },
+            )
+        };
+        Ok((buffer, offset))
     }
 
     fn pipeline(&self, source: String) -> wgpu::ComputePipeline {
@@ -295,21 +437,23 @@ impl GpuDecoder {
     /// Every buffer is sized against the device's limits, and the whole against the budget,
     /// before anything is allocated: on Metal, wgpu 31 panics on an oversized buffer and can't
     /// report running out of memory.
-    pub fn decode(
+    pub fn decode<'t>(
         &self,
-        triplane: &Triplane,
+        triplane: impl Into<TriplaneView<'t>>,
         decoder: &Decoder,
         options: &DecodeOptions,
     ) -> Result<FieldGrid, FieldError> {
+        let triplane = &triplane.into();
         decoder.check_triplane(triplane)?;
         let level = resolve_level(decoder, options.iso_level)?;
         check_resolution(options.resolution)?;
         let resolution = options.resolution;
         let n = resolution as u64;
-        let half = self.uses_half(triplane, decoder)?;
+        let half = self.uses_half(*triplane, decoder)?;
+        let triplane_half = self.reads_half_triplane(triplane)?;
         let (slab_layers, slab_bytes) = self.slabs(resolution)?;
         check_budget(
-            self.decode_peak_bytes(triplane, decoder, resolution)?,
+            self.decode_peak_bytes(*triplane, decoder, resolution)?,
             options.memory_budget,
         )?;
         let (weights, source) = shader(
@@ -317,6 +461,7 @@ impl GpuDecoder {
             decoder.features(triplane),
             triplane.channels(),
             half,
+            triplane_half,
         );
         let weight_bytes: Vec<u8> = if half {
             let halves: Vec<u16> = weights.iter().map(|&w| f32_to_f16(w)).collect();
@@ -329,7 +474,7 @@ impl GpuDecoder {
             .max_storage_buffer_binding_size
             .min(limits.max_buffer_size);
         for (what, bytes) in [
-            ("the triplane", (triplane.values().len() * 4) as u64),
+            ("the triplane", self.binding_bytes(triplane, triplane_half)),
             ("the weights", weight_bytes.len() as u64),
         ] {
             if bytes > largest {
@@ -340,6 +485,10 @@ impl GpuDecoder {
         }
 
         let device = &self.device;
+        // On a device with a memory budget (the renderer's), a creation past it fails here,
+        // as an error rather than wgpu's panic.
+        let memory = device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
+        let validation = device.push_error_scope(wgpu::ErrorFilter::Validation);
         let storage = |label, contents: &[u8]| {
             device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
                 label: Some(label),
@@ -347,7 +496,8 @@ impl GpuDecoder {
                 usage: wgpu::BufferUsages::STORAGE,
             })
         };
-        let triplane_buffer = storage("triplane", bytemuck::cast_slice(triplane.values()));
+        let (triplane_buffer, triplane_offset) = self.triplane_buffer(triplane, triplane_half)?;
+        let triplane_size = wgpu::BufferSize::new(self.binding_bytes(triplane, triplane_half));
         let weight_buffer = storage("weights", &weight_bytes);
         let output = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("density"),
@@ -377,7 +527,11 @@ impl GpuDecoder {
                 },
                 wgpu::BindGroupEntry {
                     binding: 1,
-                    resource: triplane_buffer.as_entire_binding(),
+                    resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
+                        buffer: &triplane_buffer,
+                        offset: triplane_offset,
+                        size: triplane_size,
+                    }),
                 },
                 wgpu::BindGroupEntry {
                     binding: 2,
@@ -389,6 +543,13 @@ impl GpuDecoder {
                 },
             ],
         });
+        let validation = pollster::block_on(validation.pop());
+        if let Some(error) = pollster::block_on(memory.pop()) {
+            return Err(FieldError::Gpu(format!("out of GPU memory: {error}")));
+        }
+        if let Some(error) = validation {
+            return Err(FieldError::Gpu(error.to_string()));
+        }
         let pipeline = self.pipeline(source);
         let axes = triplane
             .planes()
@@ -449,6 +610,9 @@ impl GpuDecoder {
             readback.unmap();
             first += count;
         }
+        // Done with the host's buffer: wgpu lets go of it now, not at some later poll.
+        drop(bind_group);
+        triplane_buffer.destroy();
         let r = f64::from(decoder.radius);
         FieldGrid::new(
             [resolution; 3],
@@ -468,6 +632,7 @@ pub(crate) fn shader(
     features: usize,
     channels: usize,
     half: bool,
+    triplane_half: bool,
 ) -> (Vec<f32>, String) {
     use std::fmt::Write;
     let fours = |n: usize| n.div_ceil(4);
@@ -530,7 +695,15 @@ pub(crate) fn shader(
     }
     let mean = decoder.reduction == FeatureReduction::Mean;
     let source = SHADER
-        .replace("__ENABLE_F16__", if half { "enable f16;" } else { "" })
+        .replace(
+            "__ENABLE_F16__",
+            if half || triplane_half {
+                "enable f16;"
+            } else {
+                ""
+            },
+        )
+        .replace("__TRIPLANE__", if triplane_half { "f16" } else { "f32" })
         .replace("__SCALAR__", if half { "f16" } else { "f32" })
         .replace("__MEAN__", if mean { "true" } else { "false" })
         .replace("__SUMS__", &format!("{}u", if mean { channels } else { 1 }))
@@ -572,13 +745,15 @@ mod tests {
     /// The shader parses and validates in both precisions and reductions, with no GPU needed.
     #[test]
     fn the_shader_validates() {
-        for (half, reduction, inputs) in [
-            (false, FeatureReduction::Concat, 120),
-            (true, FeatureReduction::Concat, 120),
-            (false, FeatureReduction::Mean, 40),
-            (true, FeatureReduction::Mean, 6),
+        for (half, triplane_half, reduction, inputs) in [
+            (false, false, FeatureReduction::Concat, 120),
+            (true, false, FeatureReduction::Concat, 120),
+            (false, true, FeatureReduction::Concat, 120),
+            (true, true, FeatureReduction::Mean, 6),
+            (false, false, FeatureReduction::Mean, 40),
         ] {
-            let (weights, source) = shader(&decoder(reduction, inputs), inputs, 40, half);
+            let (weights, source) =
+                shader(&decoder(reduction, inputs), inputs, 40, half, triplane_half);
             // Rows padded to whole fours: 64 rows of 120, 64 of 64, 4 of 64, and the biases.
             if !half && inputs == 120 {
                 assert_eq!(weights.len(), 64 * 120 + 64 + 64 * 64 + 64 + 4 * 64 + 4);

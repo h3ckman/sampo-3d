@@ -151,11 +151,11 @@ jobs:
       - name: Lint
         working-directory: rust
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - name: The renderer's C header matches the ABI
+      - name: The C headers match the ABIs
         run: |
           cargo install cbindgen --version "$CBINDGEN_VERSION" --locked
           scripts/render-header.sh
-          git diff --exit-code rust/crates/sampo3d-render/include
+          git diff --exit-code rust/crates/sampo3d-render/include rust/crates/sampo3d-field-ffi/include
       - name: Tests, with the renderer's scenes drawn, picked and compared on lavapipe
         working-directory: rust
         env:

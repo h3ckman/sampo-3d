@@ -84,6 +84,15 @@ module Sampo3DRenderFFI {
     export *
 }
 MAP
+# Photo to 3D's C calls on the host's own memory (h3ckman/sampo-3d#94), beside its UniFFI module.
+mkdir -p "$headers/Sampo3DFieldFFI"
+cp "$rust/crates/sampo3d-field-ffi/include/sampo3d_field.h" "$headers/Sampo3DFieldFFI/"
+cat > "$headers/Sampo3DFieldFFI/module.modulemap" <<MAP
+module Sampo3DFieldFFI {
+    header "sampo3d_field.h"
+    export *
+}
+MAP
 
 framework="$out/$name.xcframework"
 rm -rf "$framework"

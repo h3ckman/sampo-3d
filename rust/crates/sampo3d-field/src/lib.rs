@@ -14,6 +14,13 @@
 //! The inputs are files in Sampo3D's formats (`spec/formats/`, each a JSON manifest with a
 //! safetensors sidecar): [`Triplane::load`], [`Decoder::load`] and [`FieldGrid::load`].
 //!
+//! Or the host's own memory, borrowed for one call and read in place (h3ckman/sampo-3d#94):
+//! [`TriplaneView`] and [`FieldGridView`] over [`Samples`], 32-bit or 16-bit (widened exactly as
+//! they're read). On Apple platforms a triplane in the host's Metal buffer
+//! (`TriplaneView::with_metal_buffer`, with the `gpu` feature) is bound by the GPU decoder
+//! without a copy; it must be on the decoder's device, and a buffer the CPU can't read, too short
+//! or misaligned is refused ([`FieldError::HostBuffer`]), never copied instead.
+//!
 //! ```
 //! use sampo3d_field::{FieldGrid, Inside, PrintOptions, printable};
 //!
@@ -41,6 +48,8 @@ mod format;
 #[cfg(feature = "gpu")]
 mod gpu;
 mod grid;
+#[cfg(all(target_vendor = "apple", feature = "gpu"))]
+mod metal;
 mod printable;
 mod safetensors;
 mod triplane;
@@ -54,11 +63,13 @@ pub use format::{
 };
 #[cfg(feature = "gpu")]
 pub use gpu::{GpuDecoder, Precision};
-pub use grid::{FieldGrid, Quantity};
+pub use grid::{FieldGrid, FieldGridView, Quantity};
+#[cfg(all(target_vendor = "apple", feature = "gpu"))]
+pub use metal::{ByteOffset, MetalSamples};
 pub use printable::{BaseCut, PrintOptions, PrintableReport, printable};
 pub use safetensors::Dtype;
-pub use sampo3d_mesh::Inside;
-pub use triplane::{ModelAxis, PlaneAxes, Triplane};
+pub use sampo3d_mesh::{ByteLength, ElementCount, F16Bits, Inside, SampleType, Samples};
+pub use triplane::{ModelAxis, PlaneAxes, Triplane, TriplaneView};
 
 /// Why a field couldn't be read, decoded or meshed.
 #[derive(Clone, Debug, PartialEq)]
@@ -77,6 +88,9 @@ pub enum FieldError {
     NoSurface,
     /// The GPU couldn't be used, or failed.
     Gpu(String),
+    /// The host's buffer can't be read as given: not CPU-readable, too short, misaligned, or
+    /// made by another GPU than the decoder's. Nothing is copied to work around it.
+    HostBuffer(String),
     /// The work would take more memory than the caller's budget allows; nothing was allocated.
     OverMemoryBudget {
         /// Bytes the work would take at its peak.
@@ -96,6 +110,7 @@ impl std::fmt::Display for FieldError {
             FieldError::BadOption(r) => write!(f, "bad option: {r}"),
             FieldError::NoSurface => write!(f, "the grid never crosses its iso level"),
             FieldError::Gpu(r) => write!(f, "GPU: {r}"),
+            FieldError::HostBuffer(r) => write!(f, "the host's buffer: {r}"),
             FieldError::OverMemoryBudget { needed, budget } => write!(
                 f,
                 "needs {needed} bytes of memory at its peak, over the budget of {budget}"

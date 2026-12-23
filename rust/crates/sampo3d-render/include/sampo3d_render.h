@@ -412,6 +412,19 @@ void vkr_context_destroy(VKRContext *context);
  */
 size_t vkr_context_describe(const VKRContext *context, char *buffer, size_t capacity);
 
+#if defined(__APPLE__)
+/*
+ The context's Metal device, an `id<MTLDevice>`, unretained and alive as long as the context;
+ NULL where the backend isn't Metal. A host sets its Core ML model's `preferredMetalDevice` to
+ it, so the model's outputs are on the device the renderer and photo to 3D's decoder use
+ (h3ckman/sampo-3d#94).
+
+ # Safety
+ `context` came from `vkr_context_create`.
+ */
+const void *vkr_context_metal_device(const VKRContext *context);
+#endif
+
 /*
  # Safety
  `context` is valid.

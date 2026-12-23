@@ -7,15 +7,21 @@
 //! per triangle).
 //!
 //! No panic crosses the boundary: each call catches one and returns it as an error.
-#![forbid(unsafe_code)]
+//!
+//! UniFFI copies what crosses it, so the host's own memory (a model's output, borrowed rather
+//! than copied, h3ckman/sampo-3d#94) crosses a small C interface instead, [`c`], on the
+//! renderer's GPU context. Both call the same meshing below.
+#![deny(unsafe_code)]
+
+pub mod c;
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
 
 use sampo3d_field::{
-    BaseCut, DecodeOptions, Decoder, FieldError, FieldGrid, GpuDecoder, PlaneAxes, Precision,
-    PrintOptions, Triplane, decode, printable,
+    BaseCut, DecodeOptions, Decoder, FieldError, FieldGrid, FieldGridView, GpuDecoder, PlaneAxes,
+    Precision, PrintOptions, Triplane, TriplaneView, decode, printable,
 };
 
 uniffi::setup_scaffolding!();
@@ -141,7 +147,8 @@ impl From<FieldError> for FieldMeshError {
             FieldError::Manifest(r)
             | FieldError::Sidecar(r)
             | FieldError::Mismatch(r)
-            | FieldError::Io(r) => FieldMeshError::BadInput { reason: r },
+            | FieldError::Io(r)
+            | FieldError::HostBuffer(r) => FieldMeshError::BadInput { reason: r },
             FieldError::BadOption(r) => FieldMeshError::BadOption { reason: r },
             FieldError::NoSurface => FieldMeshError::NoSurface,
             FieldError::Gpu(r) => FieldMeshError::Gpu { reason: r },
@@ -152,7 +159,9 @@ impl From<FieldError> for FieldMeshError {
     }
 }
 
-fn guarded<T>(body: impl FnOnce() -> Result<T, FieldMeshError>) -> Result<T, FieldMeshError> {
+pub(crate) fn guarded<T>(
+    body: impl FnOnce() -> Result<T, FieldMeshError>,
+) -> Result<T, FieldMeshError> {
     catch_unwind(AssertUnwindSafe(body)).unwrap_or_else(|payload| {
         let reason = payload
             .downcast_ref::<&str>()
@@ -163,22 +172,44 @@ fn guarded<T>(body: impl FnOnce() -> Result<T, FieldMeshError>) -> Result<T, Fie
     })
 }
 
-/// The GPU decoders opened so far, one per precision, kept for the next call (opening one
-/// takes tens of milliseconds). A failure isn't kept: the next call tries again, since a GPU
-/// can be unavailable for a while (an iOS app in the background has no Metal).
-fn gpu(precision: Precision) -> Result<&'static GpuDecoder, FieldError> {
-    type Opened = Mutex<Vec<(Precision, &'static GpuDecoder)>>;
+/// A GPU to decode on: its own (opened on first use) or one the host shares, such as the
+/// renderer's, so the decode counts against its memory budget.
+#[derive(Clone, Copy)]
+pub(crate) enum Gpu<'a> {
+    /// The field's own device.
+    Own,
+    /// The host's device, queue and name.
+    Shared(&'a wgpu::Device, &'a wgpu::Queue, &'a str),
+}
+
+/// The GPU decoders opened so far, one per device and precision, kept for the next call
+/// (opening one, and compiling its shaders, takes tens of milliseconds). A failure isn't kept:
+/// the next call tries again, since a GPU can be unavailable for a while (an iOS app in the
+/// background has no Metal). A shared device's decoder holds a reference to it: a host shares
+/// one device for the life of the app (the renderer's).
+fn gpu(on: Gpu<'_>, precision: Precision) -> Result<&'static GpuDecoder, FieldError> {
+    type Opened = Mutex<Vec<(Option<wgpu::Device>, Precision, &'static GpuDecoder)>>;
     static OPENED: OnceLock<Opened> = OnceLock::new();
     let mut opened = OPENED
         .get_or_init(|| Mutex::new(Vec::new()))
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    if let Some((_, gpu)) = opened.iter().find(|(p, _)| *p == precision) {
+    let key = match on {
+        Gpu::Own => None,
+        Gpu::Shared(device, ..) => Some(device.clone()),
+    };
+    if let Some((.., gpu)) = opened.iter().find(|(d, p, _)| *d == key && *p == precision) {
         return Ok(gpu);
     }
-    // Leaked on purpose: one per precision for the life of the app.
-    let gpu: &'static GpuDecoder = Box::leak(Box::new(GpuDecoder::new(precision)?));
-    opened.push((precision, gpu));
+    let decoder = match on {
+        Gpu::Own => GpuDecoder::new(precision)?,
+        Gpu::Shared(device, queue, name) => {
+            GpuDecoder::with_device(device.clone(), queue.clone(), precision, name.into())?
+        }
+    };
+    // Leaked on purpose: one per device and precision for the life of the app.
+    let gpu: &'static GpuDecoder = Box::leak(Box::new(decoder));
+    opened.push((key, precision, gpu));
     Ok(gpu)
 }
 
@@ -206,9 +237,73 @@ fn milliseconds(since: Instant) -> f64 {
     since.elapsed().as_secs_f64() * 1e3
 }
 
+/// Decodes `triplane` with `decoder` on the GPU or CPU `options` choose, then meshes and makes
+/// it printable: what both the UniFFI and the C entry points run.
+pub(crate) fn mesh_triplane(
+    triplane: TriplaneView<'_>,
+    decoder: &Decoder,
+    options: &FieldMeshOptions,
+    on: Gpu<'_>,
+) -> Result<FieldMeshResult, FieldMeshError> {
+    let resolution = match options.resolution {
+        Some(r) => r as usize,
+        None => decoder
+            .meshing
+            .resolution
+            .ok_or_else(|| FieldMeshError::BadOption {
+                reason: "no resolution: the decoder's manifest has none, so pass one".into(),
+            })?,
+    };
+    let decode_options = DecodeOptions {
+        resolution,
+        iso_level: options.iso_level,
+        memory_budget: options.memory_budget,
+    };
+    let start = Instant::now();
+    let on_gpu = |precision| -> Result<(FieldGrid, String), FieldError> {
+        let gpu = gpu(on, precision)?;
+        let half = gpu.uses_half(triplane, decoder)?;
+        let grid = gpu.decode(triplane, decoder, &decode_options)?;
+        let bits = match (half, gpu.supports_half()) {
+            (true, _) => "16-bit",
+            (false, true) => "32-bit (values too large for 16-bit)",
+            (false, false) => "32-bit",
+        };
+        Ok((grid, format!("{} {bits}", gpu.adapter())))
+    };
+    let on_cpu = || -> Result<(FieldGrid, String), FieldError> {
+        Ok((decode(triplane, decoder, &decode_options)?, "CPU".into()))
+    };
+    let (grid, used) = match options.decoder {
+        FieldDecoderChoice::Gpu => on_gpu(Precision::F32)?,
+        FieldDecoderChoice::GpuHalf => on_gpu(Precision::F16)?,
+        FieldDecoderChoice::Cpu => on_cpu()?,
+        FieldDecoderChoice::Automatic => match gpu(on, Precision::Automatic) {
+            Ok(_) => on_gpu(Precision::Automatic)?,
+            // No usable GPU: the CPU, and the report's `decoder` says so.
+            Err(FieldError::Gpu(_)) => on_cpu()?,
+            Err(other) => return Err(other.into()),
+        },
+    };
+    let decode_ms = milliseconds(start);
+    finish(grid.view(), options, used, decode_ms)
+}
+
+/// Meshes `grid` at `options`' iso level, if it names one, and makes it printable.
+pub(crate) fn mesh_grid(
+    grid: FieldGridView<'_>,
+    options: &FieldMeshOptions,
+) -> Result<FieldMeshResult, FieldMeshError> {
+    let grid = match options.iso_level {
+        Some(level) => grid.with_iso_level(level)?,
+        None => grid,
+    };
+    finish(grid, options, "grid".into(), 0.0)
+}
+
 /// Meshes `grid` and makes it printable, filling in the result.
 fn finish(
-    grid: &FieldGrid,
+    grid: FieldGridView<'_>,
     options: &FieldMeshOptions,
     decoder: String,
     decode_ms: f64,
@@ -279,48 +374,7 @@ pub fn field_mesh_from_triplane(
     guarded(|| {
         let triplane = triplane_in(triplane)?;
         let decoder = Decoder::from_manifest(&decoder_json, &decoder_sidecar)?;
-        let resolution = match options.resolution {
-            Some(r) => r as usize,
-            None => decoder
-                .meshing
-                .resolution
-                .ok_or_else(|| FieldMeshError::BadOption {
-                    reason: "no resolution: the decoder's manifest has none, so pass one".into(),
-                })?,
-        };
-        let decode_options = DecodeOptions {
-            resolution,
-            iso_level: options.iso_level,
-            memory_budget: options.memory_budget,
-        };
-        let start = Instant::now();
-        let on_gpu = |precision| -> Result<(FieldGrid, String), FieldError> {
-            let gpu = gpu(precision)?;
-            let half = gpu.uses_half(&triplane, &decoder)?;
-            let grid = gpu.decode(&triplane, &decoder, &decode_options)?;
-            let bits = match (half, gpu.supports_half()) {
-                (true, _) => "16-bit",
-                (false, true) => "32-bit (values too large for 16-bit)",
-                (false, false) => "32-bit",
-            };
-            Ok((grid, format!("{} {bits}", gpu.adapter())))
-        };
-        let on_cpu = || -> Result<(FieldGrid, String), FieldError> {
-            Ok((decode(&triplane, &decoder, &decode_options)?, "CPU".into()))
-        };
-        let (grid, used) = match options.decoder {
-            FieldDecoderChoice::Gpu => on_gpu(Precision::F32)?,
-            FieldDecoderChoice::GpuHalf => on_gpu(Precision::F16)?,
-            FieldDecoderChoice::Cpu => on_cpu()?,
-            FieldDecoderChoice::Automatic => match gpu(Precision::Automatic) {
-                Ok(_) => on_gpu(Precision::Automatic)?,
-                // No usable GPU: the CPU, and the report's `decoder` says so.
-                Err(FieldError::Gpu(_)) => on_cpu()?,
-                Err(other) => return Err(other.into()),
-            },
-        };
-        let decode_ms = milliseconds(start);
-        finish(&grid, &options, used, decode_ms)
+        mesh_triplane(triplane.view(), &decoder, &options, Gpu::Own)
     })
 }
 
@@ -333,10 +387,7 @@ pub fn field_mesh_from_grid(
     options: FieldMeshOptions,
 ) -> Result<FieldMeshResult, FieldMeshError> {
     guarded(|| {
-        let mut grid = FieldGrid::from_manifest(&grid_json, &grid_sidecar)?;
-        if let Some(level) = options.iso_level {
-            grid = grid.with_iso_level(level)?;
-        }
-        finish(&grid, &options, "grid".into(), 0.0)
+        let grid = FieldGrid::from_manifest(&grid_json, &grid_sidecar)?;
+        mesh_grid(grid.view(), &options)
     })
 }

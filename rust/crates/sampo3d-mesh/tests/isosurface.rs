@@ -2,7 +2,7 @@
 //! Surface extraction on analytic fields: each surface comes out closed, oriented outward, and
 //! with the volume it should have (h3ckman/sampo-3d#72).
 
-use sampo3d_mesh::{Inside, IsoGrid, IsoGridError, Mesh};
+use sampo3d_mesh::{F16Bits, Inside, IsoGrid, IsoGridError, Mesh, Samples};
 
 /// Samples `f` on an n³ grid over [−extent, extent]³, z fastest.
 fn sample(n: usize, extent: f64, f: impl Fn(f64, f64, f64) -> f64) -> Vec<f32> {
@@ -20,7 +20,7 @@ fn sample(n: usize, extent: f64, f: impl Fn(f64, f64, f64) -> f64) -> Vec<f32> {
 
 fn mesh(values: &[f32], n: usize, extent: f64, level: f32, inside: Inside) -> Mesh {
     Mesh::isosurface(&IsoGrid {
-        values,
+        values: Samples::F32(values),
         shape: [n, n, n],
         min: [-extent; 3],
         max: [extent; 3],
@@ -169,7 +169,7 @@ fn nothing_inside_is_empty() {
 fn bad_grids_are_refused() {
     let values = vec![0.0f32; 8];
     let grid = |shape, min, max, level| IsoGrid {
-        values: &values,
+        values: Samples::F32(&values),
         shape,
         min,
         max,
@@ -206,4 +206,49 @@ fn bad_grids_are_refused() {
         Mesh::isosurface(&grid([2, 2, 2], [0.0; 3], [1.0; 3], f32::NAN)),
         Err(IsoGridError::BadLevel)
     );
+}
+
+/// `v`, already a multiple of 2⁻¹⁰ in −2..2, as the half it is exactly.
+fn half(v: f32) -> F16Bits {
+    if v == 0.0 {
+        return F16Bits(0);
+    }
+    let bits = v.to_bits();
+    let sign = ((bits >> 16) & 0x8000) as u16;
+    let exponent = ((bits >> 23) & 0xff) as i32 - 127 + 15;
+    assert!((1..31).contains(&exponent), "{v} isn't a normal half");
+    assert_eq!(bits & 0x1fff, 0, "{v} has more bits than a half");
+    F16Bits(sign | ((exponent as u16) << 10) | ((bits >> 13) & 0x3ff) as u16)
+}
+
+#[test]
+fn a_16_bit_grid_meshes_as_the_same_grid_widened_first() {
+    // A sphere's signed distance, kept to numbers a half holds exactly.
+    let n = 20;
+    let at = |i: usize| -1.0 + 2.0 * i as f32 / (n - 1) as f32;
+    let mut halves = Vec::new();
+    for i in 0..n {
+        for j in 0..n {
+            for k in 0..n {
+                let d = (at(i).powi(2) + at(j).powi(2) + at(k).powi(2)).sqrt() - 0.7;
+                halves.push(half((d * 1024.0).round() / 1024.0));
+            }
+        }
+    }
+    let widened: Vec<f32> = halves.iter().map(|h| h.to_f32()).collect();
+    let grid = |values| IsoGrid {
+        values,
+        shape: [n; 3],
+        min: [-1.0; 3],
+        max: [1.0; 3],
+        level: 0.0,
+        inside: Inside::Less,
+    };
+    let from_halves = Mesh::isosurface(&grid(Samples::F16(&halves))).unwrap();
+    let from_floats = Mesh::isosurface(&grid(Samples::F32(&widened))).unwrap();
+    assert!(!from_halves.is_empty());
+    assert_eq!(from_halves.triangles, from_floats.triangles);
+    let bits =
+        |m: &Mesh| -> Vec<u32> { m.positions.iter().flatten().map(|p| p.to_bits()).collect() };
+    assert_eq!(bits(&from_halves), bits(&from_floats));
 }

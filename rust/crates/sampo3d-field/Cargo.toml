@@ -12,7 +12,8 @@ publish.workspace = true
 [features]
 default = ["gpu"]
 # The decoder as a wgpu compute shader; without it, only the CPU reference.
-gpu = ["dep:wgpu", "dep:pollster", "dep:bytemuck"]
+# On Apple platforms it also binds the host's Metal buffers in place (h3ckman/sampo-3d#94).
+gpu = ["dep:wgpu", "dep:pollster", "dep:bytemuck", "dep:objc2", "dep:objc2-metal"]
 
 [dependencies]
 sampo3d-mesh.workspace = true
@@ -23,6 +24,10 @@ bytemuck = { workspace = true, optional = true }
 
 [target.'cfg(target_vendor = "apple")'.dependencies]
 wgpu = { workspace = true, features = ["metal"], optional = true }
+# The host's Metal buffer (src/metal.rs), in the versions wgpu-hal locks, so the lock holds one
+# copy of each.
+objc2 = { version = "0.6.5", optional = true }
+objc2-metal = { version = "0.3.2", default-features = false, features = ["std", "MTLAllocation", "MTLBuffer", "MTLDevice", "MTLResource"], optional = true }
 
 [target.'cfg(not(target_vendor = "apple"))'.dependencies]
 wgpu = { workspace = true, features = ["vulkan"], optional = true }

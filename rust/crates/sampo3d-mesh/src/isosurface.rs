@@ -14,7 +14,7 @@
 
 use std::sync::OnceLock;
 
-use crate::{Cancelled, Mesh, Stop};
+use crate::{Cancelled, Mesh, Samples, Stop};
 
 /// Which side of the level is inside the object.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -26,11 +26,13 @@ pub enum Inside {
 }
 
 /// A grid of samples to extract a surface from: `values[(i · ny + j) · nz + k]` is the sample at
-/// `min + (i, j, k) · step`, with `step = (max − min) / (shape − 1)`.
+/// `min + (i, j, k) · step`, with `step = (max − min) / (shape − 1)`. The samples are 32-bit or
+/// 16-bit floats, read in place; a 16-bit one is widened (exactly) as it's read, so meshing it
+/// gives the same mesh as meshing it widened first.
 #[derive(Clone, Copy, Debug)]
 pub struct IsoGrid<'a> {
     /// The samples, z fastest.
-    pub values: &'a [f32],
+    pub values: Samples<'a>,
     /// Samples along x, y and z; each at least 2.
     pub shape: [usize; 3],
     /// Where sample (0, 0, 0) sits.
@@ -99,10 +101,10 @@ impl IsoGrid<'_> {
         if padded.is_none_or(|v| u32::try_from(v).is_err()) {
             return Err(IsoGridError::BadShape(self.shape));
         }
-        if self.values.len() != count {
+        if self.values.count().0 != count {
             return Err(IsoGridError::WrongLength {
                 expected: count,
-                actual: self.values.len(),
+                actual: self.values.count().0,
             });
         }
         let bounded = (0..3).all(|a| {
@@ -269,7 +271,7 @@ impl Padded<'_> {
         }
         let (i, j, k) = (p[0] - 1, p[1] - 1, p[2] - 1);
         debug_assert!(i < nx && j < ny && k < nz);
-        let v = self.grid.values[(i * ny + j) * nz + k];
+        let v = self.grid.values.get((i * ny + j) * nz + k);
         Some(match self.grid.inside {
             Inside::Greater => v - self.grid.level,
             Inside::Less => self.grid.level - v,

@@ -5,7 +5,8 @@
 // values (f32 or f16; sums are always f32), the reduction, the first layer's inputs in fours,
 // and the layers, written out for this decoder's sizes so every loop has a constant bound and
 // the hidden values can stay in registers. Weights are rows of vec4s, padded with zeros to
-// whole fours.
+// whole fours. The triplane is the host's numbers as they came, f32 or f16 (the latter widened,
+// exactly, as it's read).
 __ENABLE_F16__
 
 alias S = __SCALAR__;
@@ -34,7 +35,7 @@ struct Params {
 }
 
 @group(0) @binding(0) var<uniform> params: Params;
-@group(0) @binding(1) var<storage, read> triplane: array<f32>;
+@group(0) @binding(1) var<storage, read> triplane: array<__TRIPLANE__>;
 @group(0) @binding(2) var<storage, read> weights: array<vec4<S>>;
 @group(0) @binding(3) var<storage, read_write> density: array<f32>;
 
@@ -94,7 +95,7 @@ fn texel(plane: u32, channel: u32, x: f32, y: f32) -> f32 {
     }
     let w = params.columns;
     let h = params.rows;
-    return triplane[((plane * params.channels + channel) * h + u32(y)) * w + u32(x)];
+    return f32(triplane[((plane * params.channels + channel) * h + u32(y)) * w + u32(x)]);
 }
 
 @compute @workgroup_size(64)
