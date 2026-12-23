@@ -1445,10 +1445,12 @@ dependencies = [
 name = "sampo3d-bench"
 version = "0.1.0"
 dependencies = [
+ "glam",
  "libc",
  "manifold-rust",
  "meshoptimizer-rs",
  "objc2-metal",
+ "png",
  "pollster",
  "rustybuzz",
  "sampo3d-catalog",
@@ -1456,6 +1458,7 @@ dependencies = [
  "sampo3d-generators",
  "sampo3d-geometry",
  "sampo3d-mesh",
+ "sampo3d-render",
  "sampo3d-text",
  "serde_json",
  "wgpu",

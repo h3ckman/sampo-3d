@@ -31,6 +31,11 @@ manifold-rust.workspace = true
 # host's Metal buffer.
 sampo3d-field = { path = "../sampo3d-field" }
 pollster.workspace = true
+# The preview picture (examples/preview_picture.rs, h3ckman/sampo-3d#84): the renderer, as is,
+# drawing offscreen, and the PNG it's written to.
+sampo3d-render = { path = "../sampo3d-render" }
+glam.workspace = true
+png.workspace = true
 
 [target.'cfg(target_vendor = "apple")'.dev-dependencies]
 wgpu = { workspace = true, features = ["metal"] }
