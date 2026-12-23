@@ -171,6 +171,64 @@ public struct RenderBedStyle: Sendable, Equatable {
     }
 }
 
+/// A mesh copied to the GPU (`VKRMesh`), ready to add to scenes in a cheap step.
+///
+/// Making one is the slow part of adding a mesh: checking the arrays, packing each
+/// `SIMD3<Float>` to 12 bytes straight into GPU memory, and the GPU's own copy. It needs only
+/// the context, so make it off the main actor, then hand it to ``RenderScene/addMesh(_:)`` on
+/// the main actor, which shares its buffers and copies nothing:
+///
+/// ```swift
+/// let mesh = try await Task.detached { try RenderMesh(context: context, positions: p, indices: i) }.value
+/// let id = try scene.addMesh(mesh)
+/// ```
+///
+/// On the GPU it costs 12 bytes a vertex of positions, 12 of normals when it has them, and
+/// 4 bytes an index. The buffers live until the mesh and every object added from it are gone.
+public final class RenderMesh: @unchecked Sendable {
+    // Unchecked: the `VKRMesh` never changes after it's made, and adding it to a scene only
+    // takes another reference to its buffers, which is safe from any thread.
+    public let context: RenderContext
+    nonisolated(unsafe) let handle: OpaquePointer
+
+    /// Copies a mesh to the GPU, on any thread. Without normals it's shaded flat, per triangle.
+    /// Throws a ``RenderError`` with `VKR_ERR_TOO_LARGE` when an array is bigger than the
+    /// device's largest buffer or there are more indices than 32 bits count, and
+    /// `VKR_ERR_INVALID_ARGUMENT` when the arrays don't describe a mesh (an index past the
+    /// last position, or a normal count that isn't the position count).
+    public init(context: RenderContext, positions: [SIMD3<Float>], normals: [SIMD3<Float>]? = nil,
+                indices: [UInt32]) throws {
+        if let normals, normals.count != positions.count {
+            throw RenderError(code: VKR_ERR_INVALID_ARGUMENT,
+                              message: "\(normals.count) normals for \(positions.count) positions")
+        }
+        var out: OpaquePointer?
+        // SIMD3<Float> is 16 bytes: four floats a vertex, read in place and packed in Rust.
+        let status = positions.withUnsafeBytes { p in
+            indices.withUnsafeBufferPointer { i in
+                guard let normals else {
+                    return vkr_mesh_prepare(context.handle, p.baseAddress?.assumingMemoryBound(to: Float.self), nil,
+                                            positions.count, 4, i.baseAddress, i.count, &out)
+                }
+                return normals.withUnsafeBytes { n in
+                    vkr_mesh_prepare(context.handle, p.baseAddress?.assumingMemoryBound(to: Float.self),
+                                     n.baseAddress?.assumingMemoryBound(to: Float.self), positions.count, 4,
+                                     i.baseAddress, i.count, &out)
+                }
+            }
+        }
+        try RenderError.check(status)
+        guard let out else { throw RenderError(code: VKR_ERR_INTERNAL, message: "no mesh") }
+        self.context = context
+        handle = out
+    }
+
+    deinit { vkr_mesh_destroy(handle) }
+
+    /// Bytes the mesh holds on the GPU.
+    public var gpuBytes: UInt64 { vkr_mesh_gpu_bytes(handle) }
+}
+
 /// What's drawn: meshes, the bed, highlights and handles, as the renderer's layers
 /// (`VKRScene`). Use it from one thread; views draw it on the main thread.
 @MainActor
@@ -194,24 +252,24 @@ public final class RenderScene {
     /// Bytes the scene holds on the GPU.
     public var gpuBytes: UInt64 { vkr_scene_gpu_bytes(handle) }
 
-    /// Copies a mesh to the GPU once. Without normals it's shaded flat, per triangle.
+    /// Copies a mesh to the GPU once, on the main actor, and adds it. Without normals (or with
+    /// a normal count that isn't the position count) it's shaded flat, per triangle. For a
+    /// large mesh, make a ``RenderMesh`` off the main actor and add that instead: this does
+    /// both steps here.
     public func addMesh(positions: [SIMD3<Float>], normals: [SIMD3<Float>]? = nil, indices: [UInt32]) throws -> MeshID {
-        var id: UInt32 = 0
-        // SIMD3<Float> is 16 bytes: four floats a vertex, read in place and packed in Rust.
-        let status = positions.withUnsafeBytes { p in
-            indices.withUnsafeBufferPointer { i in
-                if let normals, normals.count == positions.count {
-                    return normals.withUnsafeBytes { n in
-                        vkr_scene_add_mesh(context.handle, handle, p.baseAddress?.assumingMemoryBound(to: Float.self),
-                                           n.baseAddress?.assumingMemoryBound(to: Float.self), positions.count, 4,
-                                           i.baseAddress, i.count, &id)
-                    }
-                }
-                return vkr_scene_add_mesh(context.handle, handle, p.baseAddress?.assumingMemoryBound(to: Float.self), nil,
-                                          positions.count, 4, i.baseAddress, i.count, &id)
-            }
+        try addMesh(RenderMesh(context: context, positions: positions,
+                               normals: normals?.count == positions.count ? normals : nil, indices: indices))
+    }
+
+    /// Adds a mesh already on the GPU. Cheap enough for the main actor: the object shares the
+    /// mesh's buffers and nothing is copied. The mesh can be added again, here or to another
+    /// scene with the same context.
+    public func addMesh(_ mesh: RenderMesh) throws -> MeshID {
+        guard mesh.context === context else {
+            throw RenderError(code: VKR_ERR_INVALID_ARGUMENT, message: "the mesh was made with another context")
         }
-        try RenderError.check(status)
+        var id: UInt32 = 0
+        try RenderError.check(vkr_scene_add_prepared_mesh(handle, mesh.handle, &id))
         onChange?()
         return id
     }

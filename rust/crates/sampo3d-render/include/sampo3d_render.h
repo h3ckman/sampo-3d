@@ -118,6 +118,15 @@
 typedef struct VKRContext VKRContext;
 
 /*
+ A mesh's buffers on the GPU: positions (12 bytes a vertex), optional normals (12 bytes a
+ vertex), 32-bit indices (4 bytes each). Made on any thread, since it needs only the
+ [`Context`], and added to a scene's [`MeshLayer`] in a cheap step
+ ([`MeshLayer::add_prepared`]). The buffers are shared, not copied: a prepared mesh added to
+ several scenes is on the GPU once, and lives until it and every object made from it are gone.
+ */
+typedef struct VKRMesh VKRMesh;
+
+/*
  What's drawn: layers, each a [`Layer`], and the build volume shaders tint outside of.
 
  The common layers (meshes, the bed, handles) have shortcuts that make them on first use;
@@ -326,13 +335,11 @@ void vkr_scene_destroy(VKRScene *scene);
 void vkr_scene_remove_layer(VKRScene *scene, uint32_t layer);
 
 /*
- Adds a mesh to the scene's mesh layer and returns its object id. `positions` (and
- `normals`, or null for flat shading) hold `vertex_count` vertices every `stride` floats
- (3, or 4 for `SIMD3<Float>`), copied once into GPU memory. A mesh over the device's largest
- buffer, or of more indices than 32 bits count, fails with `VKR_ERR_TOO_LARGE`.
+ Adds a mesh to the scene's mesh layer and returns its object id: `vkr_mesh_prepare` and
+ `vkr_scene_add_prepared_mesh` in one call, on the scene's thread.
 
  # Safety
- The arrays hold what the counts say; `out_id` is valid.
+ As `vkr_mesh_prepare`; `scene` and `out_id` are valid.
  */
 int32_t vkr_scene_add_mesh(const VKRContext *context,
                            VKRScene *scene,
@@ -343,6 +350,52 @@ int32_t vkr_scene_add_mesh(const VKRContext *context,
                            const uint32_t *indices,
                            size_t index_count,
                            uint32_t *out_id);
+
+/*
+ Copies a mesh to the GPU without a scene, on any thread: the slow part of adding a mesh
+ (checking the arrays, packing them, the GPU's copy), so a caller can keep it off the
+ thread that draws. `positions` (and `normals`, or null for flat shading) hold `vertex_count`
+ vertices every `stride` floats (3, or 4 for `SIMD3<Float>`), packed straight into GPU
+ memory. A mesh over the device's largest buffer, or of more indices than 32 bits count,
+ fails with `VKR_ERR_TOO_LARGE`. Free it with `vkr_mesh_destroy`; objects made from it keep
+ its buffers.
+
+ # Safety
+ The arrays hold what the counts say; `out` is valid.
+ */
+int32_t vkr_mesh_prepare(const VKRContext *context,
+                         const float *positions,
+                         const float *normals,
+                         size_t vertex_count,
+                         size_t stride,
+                         const uint32_t *indices,
+                         size_t index_count,
+                         VKRMesh **out);
+
+/*
+ Bytes a prepared mesh holds on the GPU.
+
+ # Safety
+ `mesh` came from `vkr_mesh_prepare`, or is null.
+ */
+uint64_t vkr_mesh_gpu_bytes(const VKRMesh *mesh);
+
+/*
+ Frees a prepared mesh; objects added from it keep its buffers.
+
+ # Safety
+ `mesh` came from `vkr_mesh_prepare` and isn't used again, or is null.
+ */
+void vkr_mesh_destroy(VKRMesh *mesh);
+
+/*
+ Adds a prepared mesh to the scene's mesh layer and returns its object id. Cheap: the
+ object shares the mesh's GPU buffers, and nothing is copied. The mesh stays the caller's.
+
+ # Safety
+ `scene`, `mesh` and `out_id` are valid.
+ */
+int32_t vkr_scene_add_prepared_mesh(VKRScene *scene, const VKRMesh *mesh, uint32_t *out_id);
 
 /*
  The mesh layer's id (what `VKRPick.layer` says for a mesh), or 0 before the first mesh.

@@ -11,7 +11,7 @@ pub use bed::BedLayer;
 pub use gcode::GCodeLayer;
 pub use handles::{HandleLayer, HandleShape};
 pub use highlights::HighlightLayer;
-pub use meshes::MeshLayer;
+pub use meshes::{MeshLayer, PreparedMesh};
 
 use bytemuck::{Pod, Zeroable};
 use glam::Mat4;

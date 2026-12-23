@@ -24,6 +24,7 @@ exclude = ["SELECTED", "HOVERED", "HIDDEN"]
 
 [export.rename]
 "Context" = "VKRContext"
+"PreparedMesh" = "VKRMesh"
 "Scene" = "VKRScene"
 "Target" = "VKRTarget"
 "FrameInput" = "VKRFrame"
