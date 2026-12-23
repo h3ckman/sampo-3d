@@ -21,8 +21,8 @@ use std::any::Any;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, OnceLock};
 
-use sampo3d_generators::{BuildError, CancelFlag, Context, Finding, Registry};
-use sampo3d_mesh::Stats;
+use sampo3d_generators::{BuildError, Built, CancelFlag, Context, Finding, Preview, Registry};
+use sampo3d_mesh::{Bounds, Stats};
 use serde_json::Value;
 
 pub mod mesh_tools;
@@ -124,6 +124,42 @@ pub struct BuiltParts {
     pub findings_json: String,
     /// The values filled from the context and defaults, a JSON object: what a saved run records.
     pub values_json: String,
+}
+
+/// One output as a preview draws it: its pieces (a plate, each letter) as separate closed shells
+/// in one mesh, not one solid. For the screen only: never saved, printed or exported.
+#[derive(uniffi::Record, Clone, Debug, PartialEq)]
+pub struct PreviewPart {
+    /// One of the manifest's `outputs`, the one this previews.
+    pub id: String,
+    /// x, y, z per position, millimeters, Z up.
+    pub positions: Vec<f32>,
+    /// Three per triangle, counter-clockwise seen from outside.
+    pub indices: Vec<u32>,
+    /// `None` for a part without positions.
+    pub bounds: Option<PartBounds>,
+}
+
+/// What a preview draws.
+#[derive(uniffi::Enum, Clone, Debug, PartialEq)]
+pub enum PreviewContent {
+    /// Each output's pieces as separate shells, without the booleans that join them.
+    Separate { parts: Vec<PreviewPart> },
+    /// The exact build: this generator has no faster preview, so this is what Save builds.
+    Exact { built: BuiltParts },
+}
+
+/// A finished preview.
+#[derive(uniffi::Record, Clone, Debug, PartialEq)]
+pub struct PreviewedParts {
+    pub content: PreviewContent,
+    /// The check's warnings, with `parts.larger_than_bed` as a build adds it: a JSON array of
+    /// findings.
+    pub findings_json: String,
+    /// The values filled from the context and defaults, a JSON object.
+    pub values_json: String,
+    /// The box around everything drawn; for a separate preview, the exact build's.
+    pub bounds: Option<PartBounds>,
 }
 
 /// Why a build made nothing.
@@ -277,30 +313,98 @@ pub fn build(
     })
 }
 
+/// Checks the values once and returns what to draw while they're being edited: a generator's
+/// separate parts, or its exact build when it has no faster preview, said in
+/// [`PreviewContent`]. Stops early once `cancel` is cancelled. For the screen only: Save, Print
+/// and export call [`build`].
+#[uniffi::export]
+pub fn preview(
+    id: String,
+    values_json: String,
+    context_json: String,
+    cancel: Arc<CancelHandle>,
+) -> Result<PreviewedParts, GeneratorsError> {
+    catch_unwind(AssertUnwindSafe(|| {
+        let (values, context) = call_inputs(&values_json, &context_json, &cancel)?;
+        let previewed = registry_for(&id)
+            .preview(&id, &values, &context)
+            .map_err(error)?;
+        let content = match &previewed.preview {
+            Preview::Separate(parts) => PreviewContent::Separate {
+                parts: parts
+                    .iter()
+                    .map(|part| PreviewPart {
+                        id: part.id.clone(),
+                        positions: part.mesh.positions.iter().flatten().copied().collect(),
+                        indices: part.mesh.flat_indices(),
+                        bounds: part.mesh.bounds().map(part_bounds),
+                    })
+                    .collect(),
+            },
+            Preview::Exact(parts) => PreviewContent::Exact {
+                built: built_parts(&Built {
+                    parts: parts.clone(),
+                    findings: previewed.findings.clone(),
+                    values: previewed.values.clone(),
+                }),
+            },
+        };
+        Ok(PreviewedParts {
+            content,
+            findings_json: to_json(&previewed.findings),
+            values_json: to_json(&previewed.values),
+            bounds: previewed.bounds.map(part_bounds),
+        })
+    }))
+    .unwrap_or_else(|payload| {
+        Err(GeneratorsError::Panicked {
+            reason: panic_reason(payload),
+        })
+    })
+}
+
+/// A call's values and context, the context carrying `cancel`'s flag; `Cancelled` already when
+/// it is.
+fn call_inputs(
+    values_json: &str,
+    context_json: &str,
+    cancel: &CancelHandle,
+) -> Result<(Value, Context), GeneratorsError> {
+    if cancel.is_cancelled() {
+        return Err(GeneratorsError::Cancelled);
+    }
+    let (values, context) = inputs(values_json, context_json)?;
+    Ok((values, context.with_cancel(cancel.flag.clone())))
+}
+
+fn error(e: BuildError) -> GeneratorsError {
+    match e {
+        BuildError::Invalid { findings } => GeneratorsError::Invalid {
+            findings_json: to_json(&findings),
+        },
+        BuildError::Cancelled => GeneratorsError::Cancelled,
+        BuildError::UnknownGenerator { id } => GeneratorsError::UnknownGenerator { id },
+        BuildError::Failed { finding } => GeneratorsError::Failed {
+            finding_json: to_json(&finding),
+        },
+    }
+}
+
 fn build_inner(
     id: &str,
     values_json: &str,
     context_json: &str,
     cancel: &CancelHandle,
 ) -> Result<BuiltParts, GeneratorsError> {
-    if cancel.is_cancelled() {
-        return Err(GeneratorsError::Cancelled);
-    }
-    let (values, context) = inputs(values_json, context_json)?;
-    let context = context.with_cancel(cancel.flag.clone());
+    let (values, context) = call_inputs(values_json, context_json, cancel)?;
     let built = registry_for(id)
         .build(id, &values, &context)
-        .map_err(|e| match e {
-            BuildError::Invalid { findings } => GeneratorsError::Invalid {
-                findings_json: to_json(&findings),
-            },
-            BuildError::Cancelled => GeneratorsError::Cancelled,
-            BuildError::UnknownGenerator { id } => GeneratorsError::UnknownGenerator { id },
-            BuildError::Failed { finding } => GeneratorsError::Failed {
-                finding_json: to_json(&finding),
-            },
-        })?;
-    Ok(BuiltParts {
+        .map_err(error)?;
+    Ok(built_parts(&built))
+}
+
+fn built_parts(built: &Built) -> BuiltParts {
+    BuiltParts {
         parts: built
             .parts
             .iter()
@@ -313,17 +417,21 @@ fn build_inner(
             .collect(),
         findings_json: to_json(&built.findings),
         values_json: to_json(&built.values),
-    })
+    }
+}
+
+fn part_bounds(b: Bounds) -> PartBounds {
+    PartBounds {
+        min: b.min.to_vec(),
+        max: b.max.to_vec(),
+    }
 }
 
 fn stats(stats: Stats) -> PartStats {
     PartStats {
         volume: stats.volume,
         area: stats.area,
-        bounds: stats.bounds.map(|b| PartBounds {
-            min: b.min.to_vec(),
-            max: b.max.to_vec(),
-        }),
+        bounds: stats.bounds.map(part_bounds),
         pieces: stats.pieces as u64,
         triangles: stats.triangles as u64,
         watertight: stats.watertight,
@@ -544,5 +652,98 @@ mod tests {
     fn panics_become_reasons() {
         let payload = catch_unwind(|| panic!("boom")).unwrap_err();
         assert_eq!(panic_reason(payload), "boom");
+    }
+
+    #[test]
+    fn a_generator_without_a_preview_previews_its_exact_build() {
+        let previewed = preview(
+            selftest::ID.into(),
+            "{}".into(),
+            "".into(),
+            CancelHandle::new(),
+        )
+        .unwrap();
+        let built = build(
+            selftest::ID.into(),
+            "{}".into(),
+            "".into(),
+            CancelHandle::new(),
+        )
+        .unwrap();
+        assert_eq!(previewed.findings_json, built.findings_json);
+        assert_eq!(previewed.bounds, built.parts[0].stats.bounds);
+        assert_eq!(previewed.content, PreviewContent::Exact { built });
+    }
+
+    #[test]
+    fn a_keychain_previews_its_parts_separately_with_the_builds_measures() {
+        let values = r#"{"text": "Mia"}"#;
+        let context = r#"{"printer": {"bed": {"width": 20, "depth": 20, "height": 20}}}"#;
+        let previewed = preview(
+            "text-keychain".into(),
+            values.into(),
+            context.into(),
+            CancelHandle::new(),
+        )
+        .unwrap();
+        let built = build(
+            "text-keychain".into(),
+            values.into(),
+            context.into(),
+            CancelHandle::new(),
+        )
+        .unwrap();
+        let PreviewContent::Separate { parts } = &previewed.content else {
+            panic!("not separate: {:?}", previewed.content);
+        };
+        assert_eq!(parts.len(), 1);
+        assert_eq!(parts[0].id, "keychain");
+        assert_eq!(parts[0].positions.len() % 3, 0);
+        assert_eq!(parts[0].indices.len() % 3, 0);
+        assert_eq!(parts[0].bounds, previewed.bounds);
+        let exact = built.parts[0].stats.bounds.clone().unwrap();
+        let drawn = previewed.bounds.clone().unwrap();
+        for k in 0..3 {
+            assert!((exact.min[k] - drawn.min[k]).abs() < 1e-3);
+            assert!((exact.max[k] - drawn.max[k]).abs() < 1e-3);
+        }
+        assert_eq!(
+            findings(&previewed.findings_json),
+            findings(&built.findings_json)
+        );
+        assert!(previewed.findings_json.contains("parts.larger_than_bed"));
+        assert_eq!(previewed.values_json, built.values_json);
+    }
+
+    #[test]
+    fn a_preview_fails_and_stops_as_a_build_does() {
+        let cancel = CancelHandle::new();
+        cancel.cancel();
+        assert_eq!(
+            preview(selftest::ID.into(), "{}".into(), "".into(), cancel),
+            Err(GeneratorsError::Cancelled)
+        );
+        assert!(matches!(
+            preview(
+                "text-keychain".into(),
+                r#"{"text": 7}"#.into(),
+                "".into(),
+                CancelHandle::new()
+            ),
+            Err(GeneratorsError::Invalid { .. })
+        ));
+        assert!(matches!(
+            preview("nope".into(), "{}".into(), "".into(), CancelHandle::new()),
+            Err(GeneratorsError::UnknownGenerator { .. })
+        ));
+        assert!(matches!(
+            preview(
+                "text-keychain".into(),
+                "{".into(),
+                "".into(),
+                CancelHandle::new()
+            ),
+            Err(GeneratorsError::BadJson { .. })
+        ));
     }
 }
