@@ -102,8 +102,9 @@ pub trait Build {
     ///
     /// The default is the exact build, said in the type: [`Preview::Exact`]. A generator whose
     /// build joins pieces with booleans can return them unjoined instead,
-    /// [`Preview::Separate`], whose bounds must be the exact build's, so the size shown and the
-    /// bed-fit warning don't change on Save. It skips only booleans, never a check, calls
+    /// [`Preview::Separate`]. Its box must match the exact build's (the tests allow 0.001 mm):
+    /// the size shown and the bed-fit warning come from the preview's own box, so they don't
+    /// change on Save. It skips only booleans, never a check, calls
     /// `cx.checkpoint()?` between steps as `build` does, and gives the same preview for the same
     /// values.
     fn preview(&self, cx: &Context) -> Result<Preview, BuildError> {

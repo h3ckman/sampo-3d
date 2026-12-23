@@ -129,8 +129,8 @@ pub struct Built {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Preview {
     /// Each output's pieces (a plate, each letter) as separate closed shells that may touch or
-    /// overlap, without the booleans that join them: for the screen only. Their bounds are the
-    /// exact build's.
+    /// overlap, without the booleans that join them: for the screen only. Their box matches the
+    /// exact build's, as [`crate::Build::preview`] requires of the generator.
     Separate(Vec<PreviewPart>),
     /// The exact parts: this generator has no faster preview, so what it draws while editing is
     /// what Save builds.
@@ -159,6 +159,8 @@ pub struct PreviewPart {
     /// One of the manifest's `outputs`, the one this previews: its title and color are that
     /// output's.
     pub id: String,
+    /// The output's pieces (a plate, each letter) appended into one mesh, in millimeters, Z up:
+    /// closed shells that may touch or overlap, so not one solid. Drawn, never written.
     pub mesh: Mesh,
 }
 
@@ -185,7 +187,10 @@ impl PreviewPart {
 pub struct Previewed {
     pub preview: Preview,
     pub findings: Vec<Finding>,
-    /// The box around everything drawn; for a separate preview, the exact build's.
+    /// The box around the preview's own meshes ([`Preview::bounds`]), which
+    /// `parts.larger_than_bed` is judged by. For a separate preview it matches the exact build's
+    /// box because the generator guarantees that ([`crate::Build::preview`]); the tests allow
+    /// 0.001 mm.
     pub bounds: Option<Bounds>,
     pub values: Value,
 }

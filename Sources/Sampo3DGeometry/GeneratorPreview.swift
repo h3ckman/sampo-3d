@@ -23,8 +23,9 @@ public struct GeneratorPreview: Hashable, Sendable {
     public var content: Content
     /// Warnings to show beside the preview, such as `parts.larger_than_bed`; never errors.
     public var findings: [GeneratorFinding]
-    /// The box around everything drawn, the exact build's for a separate preview too: the size
-    /// to show.
+    /// The box around the preview's own meshes: the size to show, and the box
+    /// `parts.larger_than_bed` is judged by. For a separate preview it matches the exact build's
+    /// box because the generator guarantees that; the tests allow 0.001 mm.
     public var bounds: GeneratorStats.Bounds?
     /// The values filled from the context and the defaults, every setting present.
     public var values: GeneratorValues
@@ -39,6 +40,9 @@ public struct GeneratorPreview: Hashable, Sendable {
     }
 
     /// Everything to draw as one mesh, a `ViewportMesh.Part` per output, named by its id.
+    ///
+    /// A separate preview's mesh is tagged `.threeMF` only because `ViewportMesh` needs a
+    /// format: it's for the screen and is never written to a file.
     public var mesh: ViewportMesh {
         switch content {
         case .separate(let parts): ViewportMesh(parts: parts.flatMap(\.mesh.parts), format: .threeMF)
@@ -53,7 +57,9 @@ public struct GeneratorPreviewPart: Hashable, Sendable, Identifiable {
     /// One of the manifest's `outputs`, the one this previews, such as `keychain`: its title and
     /// color are that output's.
     public var id: String
-    /// The output's pieces in millimeters, Z up: one `ViewportMesh.Part` named `id`.
+    /// The output's pieces in millimeters, Z up: one `ViewportMesh.Part` named `id`. Tagged
+    /// `.threeMF` only because `ViewportMesh` needs a format: it's for the screen and is never
+    /// written to a file.
     public var mesh: ViewportMesh
     /// The box around them; `nil` when there are no positions.
     public var bounds: GeneratorStats.Bounds?

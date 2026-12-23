@@ -158,7 +158,9 @@ pub struct PreviewedParts {
     pub findings_json: String,
     /// The values filled from the context and defaults, a JSON object.
     pub values_json: String,
-    /// The box around everything drawn; for a separate preview, the exact build's.
+    /// The box around the preview's own meshes, which `parts.larger_than_bed` is judged by. For a
+    /// separate preview it matches the exact build's box because the generator guarantees that;
+    /// the tests allow 0.001 mm.
     pub bounds: Option<PartBounds>,
 }
 

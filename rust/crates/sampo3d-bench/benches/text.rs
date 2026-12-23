@@ -17,10 +17,11 @@
 //! (`sampo3d-generators/src/registry.rs`, `build_entry`), so the steps' sum plus one check is
 //! reported beside the real build, and a replica that drifts from the generator shows.
 //!
-//! And the editor's keystroke since h3ckman/sampo-3d#84: one `preview` call through the registry,
-//! which checks once and draws the pieces without the 3D union, against the pass mark: 150 ms at
-//! the 95th percentile for 20 characters, in Fredoka and Pacifico alike. Today's keystroke was
-//! the check plus the build, whose own check makes two.
+//! And the editor's keystroke: one `preview` call through the registry, which checks once and
+//! draws the pieces without the 3D union, judged against the pass mark (`PASS_MARK_SECONDS`:
+//! 150 ms at the 95th percentile for 20 characters, in Fredoka and Pacifico alike). Beside it,
+//! the check plus the build, summed run by run: a keystroke without the preview, which checks
+//! twice.
 //!
 //! Measured only: no fixes.
 
@@ -33,7 +34,7 @@ use sampo3d_geometry::Shape;
 use sampo3d_text::{LayoutOptions, sha256_hex};
 use serde_json::{Value, json};
 
-/// Version 3: the preview, the editor's keystroke since h3ckman/sampo-3d#84. Version 2: the
+/// Version 3 adds the preview and the check plus the build beside it. Version 2: the
 /// replica places the letters as the generators do (Name Plate's were left uncentered in version
 /// 1), and the plate step is now its outline and that placement.
 const VERSION: u32 = 3;
@@ -200,7 +201,8 @@ fn main() {
                             .expect("it previews"),
                     );
                 });
-                // Today's keystroke, run by run: the check, then the build (which checks again).
+                // A keystroke without the preview, run by run: the check, then the build (which
+                // checks again).
                 let check_and_build: Vec<f64> =
                     check.iter().zip(&build).map(|(c, b)| c + b).collect();
                 let steps = steps(generator, &text, font);
