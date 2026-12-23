@@ -18,7 +18,7 @@
 #![forbid(unsafe_code)]
 
 use std::any::Any;
-use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::panic::{AssertUnwindSafe, UnwindSafe, catch_unwind};
 use std::sync::{Arc, OnceLock};
 
 use sampo3d_generators::{BuildError, Built, CancelFlag, Context, Finding, Preview, Registry};
@@ -245,7 +245,7 @@ pub fn core_version() -> String {
 /// array in the registry's order. Hidden generators aren't listed.
 #[uniffi::export]
 pub fn manifests() -> String {
-    catch_unwind(|| to_json(&shipped().all())).unwrap_or_else(|_| "[]".to_owned())
+    listing(|| to_json(&shipped().all()))
 }
 
 /// Every font the text generators can use, as a JSON array in picker order (bundled fonts first,
@@ -253,7 +253,12 @@ pub fn manifests() -> String {
 /// license, sha256}`, `group` and `license` `null` for a registered font.
 #[uniffi::export]
 pub fn fonts() -> String {
-    catch_unwind(|| to_json(&sampo3d_catalog::fonts())).unwrap_or_else(|_| "[]".to_owned())
+    listing(|| to_json(&sampo3d_catalog::fonts()))
+}
+
+/// A list as JSON, from `list`; a panic while listing lists nothing.
+fn listing(list: impl FnOnce() -> String + UnwindSafe) -> String {
+    catch_unwind(list).unwrap_or_else(|_| "[]".to_owned())
 }
 
 /// Adds a font file (TrueType or OpenType), such as one of the device's own, under `id`, so a

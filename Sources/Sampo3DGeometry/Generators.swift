@@ -337,14 +337,14 @@ public enum Generators {
         case .separate(let parts):
             .separate(parts.map { part in
                 GeneratorPreviewPart(id: part.id, mesh: mesh(part.id, flat: part.positions, indices: part.indices),
-                                     bounds: bounds(part.bounds))
+                                     bounds: bounds(part.bounds, of: "preview part \(part.id)"))
             })
         case .exact(let built):
             .exact(try result(built, from: "preview"))
         }
         let (findings, values) = try findingsAndValues(findingsJSON: previewed.findingsJson,
                                                        valuesJSON: previewed.valuesJson, from: "preview")
-        return GeneratorPreview(content: content, findings: findings, bounds: bounds(previewed.bounds),
+        return GeneratorPreview(content: content, findings: findings, bounds: bounds(previewed.bounds, of: "preview"),
                                 values: values)
     }
 
@@ -402,7 +402,7 @@ public enum Generators {
 
     private static func part(_ part: BuiltPart) -> GeneratorPart {
         let s = part.stats
-        let stats = GeneratorStats(volume: s.volume, area: s.area, bounds: bounds(s.bounds),
+        let stats = GeneratorStats(volume: s.volume, area: s.area, bounds: bounds(s.bounds, of: "part \(part.id)"),
                                    pieceCount: Int(clamping: s.pieces), triangleCount: Int(clamping: s.triangles),
                                    isWatertight: s.watertight)
         return GeneratorPart(id: part.id, mesh: mesh(part.id, flat: part.positions, indices: part.indices),
@@ -410,15 +410,20 @@ public enum Generators {
     }
 
     /// One `ViewportMesh.Part` named `id`, from three floats per position.
-    private static func mesh(_ id: String, flat: [Float], indices: [UInt32]) -> ViewportMesh {
+    static func mesh(_ id: String, flat: [Float], indices: [UInt32]) -> ViewportMesh {
         let positions = stride(from: 0, to: flat.count - 2, by: 3).map { SIMD3(flat[$0], flat[$0 + 1], flat[$0 + 2]) }
         return ViewportMesh(parts: [ViewportMesh.Part(name: id, positions: positions, indices: indices)],
                             format: .threeMF)
     }
 
-    private static func bounds(_ b: PartBounds?) -> GeneratorStats.Bounds? {
-        guard let b, b.min.count == 3, b.max.count == 3 else { return nil }
-        return GeneratorStats.Bounds(min: SIMD3(b.min[0], b.min[1], b.min[2]), max: SIMD3(b.max[0], b.max[1], b.max[2]))
+    private static func bounds(_ b: PartBounds?, of what: String) -> GeneratorStats.Bounds? {
+        b.flatMap { bounds(min: $0.min, max: $0.max, of: what) }
+    }
+
+    /// A box from the core's two corners; `what` is what it bounds, such as `part body`.
+    static func bounds(min: [Float], max: [Float], of what: String) -> GeneratorStats.Bounds? {
+        guard min.count == 3, max.count == 3 else { return nil }
+        return GeneratorStats.Bounds(min: SIMD3(min[0], min[1], min[2]), max: SIMD3(max[0], max[1], max[2]))
     }
 
     /// Reads the core's JSON array of manifests, in its order.
