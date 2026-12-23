@@ -1401,6 +1401,7 @@ dependencies = [
 name = "sampo3d-ffi"
 version = "0.1.0"
 dependencies = [
+ "sampo3d-field-ffi",
  "sampo3d-formats-ffi",
  "sampo3d-generators-ffi",
  "sampo3d-render",
@@ -1418,6 +1419,15 @@ dependencies = [
  "serde",
  "serde_json",
  "wgpu",
+]
+
+[[package]]
+name = "sampo3d-field-ffi"
+version = "0.1.0"
+dependencies = [
+ "sampo3d-field",
+ "sampo3d-mesh",
+ "uniffi",
 ]
 
 [[package]]

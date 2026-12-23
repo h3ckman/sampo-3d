@@ -4,7 +4,8 @@
 # Builds Sampo3D's one native library (rust/crates/sampo3d-ffi, VK-14: the readers, the
 # renderer and the generators with the geometry core) into rust/build/Sampo3DFFI.xcframework,
 # and regenerates the Swift bindings of each crate with UniFFI exports: the readers' in
-# Sources/Sampo3DFormatsRust/, the generators' in Sources/Sampo3DGeneratorsRust/.
+# Sources/Sampo3DFormatsRust/, the generators' in Sources/Sampo3DGeneratorsRust/, photo to 3D's
+# meshing in Sources/Sampo3DFieldRust/.
 # Package.swift uses the local XCFramework when it exists.
 #
 #   scripts/build-ffi.sh                                   # iOS, iOS Simulator and macOS
@@ -58,7 +59,7 @@ cargo run --locked -q -p sampo3d-formats-ffi --features bindgen --bin uniffi-bin
 
 # Each crate's bindings (crate:Swift target), and its C module's header in a folder named after
 # the module, with its module map, so Swift imports each module from the one framework.
-uniffi_crates=(sampo3d_formats_ffi:Sampo3DFormatsRust sampo3d_generators_ffi:Sampo3DGeneratorsRust)
+uniffi_crates=(sampo3d_formats_ffi:Sampo3DFormatsRust sampo3d_generators_ffi:Sampo3DGeneratorsRust sampo3d_field_ffi:Sampo3DFieldRust)
 headers="$out/ffi-headers"
 rm -rf "$headers" && mkdir -p "$headers/Sampo3DRenderFFI"
 for entry in "${uniffi_crates[@]}"; do
