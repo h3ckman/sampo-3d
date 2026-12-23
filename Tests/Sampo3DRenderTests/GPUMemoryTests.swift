@@ -10,15 +10,21 @@ struct GPUMemoryTests {
         #expect(ProcessMemoryLimit(bytes: 1)?.bytes == 1)
     }
 
+    #if SAMPO3D_RENDER_MEMORY_BUDGET
     /// Without a process limit (the tests configure none), the shared context's budget is
-    /// Metal's own figure, with wgpu's thresholds at 90 % and 96 %.
+    /// Metal's own figure, with wgpu's thresholds at 90 % and 96 %. The iOS Simulator's Metal
+    /// reports no working set, so there the context opens without a budget.
     @Test func theSharedContextOpensAtNinetyAndNinetySixPercentOfMetalsFigure() throws {
         guard let context = RenderContext.shared else { return }
+        #if targetEnvironment(simulator)
+        #expect(throws: RenderError.self) { try context.memoryBudget() }
+        #else
         let budget = try context.memoryBudget()
         #expect(budget.workingSetBytes > 0)
         #expect(budget.capBytes == budget.workingSetBytes)
         #expect(budget.resourceCreationPercent == 90)
         #expect(budget.deviceLossPercent == 96)
+        #endif
     }
 
     /// Once the shared context is made, a limit can't change it.
@@ -46,4 +52,5 @@ struct GPUMemoryTests {
         #expect(after.bufferBytes >= before.bufferBytes + UInt64(positions.count * 12))
         withExtendedLifetime(mesh) {}
     }
+    #endif
 }

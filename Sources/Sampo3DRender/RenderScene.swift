@@ -44,8 +44,13 @@ public final class RenderContext: @unchecked Sendable {
     /// (<doc:GPUMemoryBudget>). Pass nil on the Mac, where the cap is Metal's figure.
     ///
     /// Call it once, early in launch, before anything uses ``shared``; afterwards it throws a
-    /// `RenderError` (`VKR_ERR_INVALID_ARGUMENT`) and changes nothing.
+    /// `RenderError` (`VKR_ERR_INVALID_ARGUMENT`) and changes nothing. With a renderer library
+    /// from before the budget, a limit throws at once (`VKR_ERR_UNAVAILABLE`), rather than
+    /// leaving ``shared`` nil.
     public static func configureShared(processMemoryLimit: ProcessMemoryLimit?) throws {
+        #if !SAMPO3D_RENDER_MEMORY_BUDGET
+        guard processMemoryLimit == nil else { throw RenderError.withoutMemoryBudget }
+        #endif
         try sharedSetup.withLock { setup in
             guard !setup.made else {
                 throw RenderError(code: VKR_ERR_INVALID_ARGUMENT,

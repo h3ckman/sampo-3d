@@ -88,7 +88,8 @@ func wgpuRenderer(_ ffi: Target?) -> (products: [Product], targets: [Target]) {
             [.target(name: "Sampo3DRender", dependencies: [.target(name: binary)],
                      swiftSettings: rendererSwiftSettings(),
                      linkerSettings: rustLinker()),
-             .testTarget(name: "Sampo3DRenderTests", dependencies: ["Sampo3DRender"]),
+             .testTarget(name: "Sampo3DRenderTests", dependencies: ["Sampo3DRender"],
+                         swiftSettings: rendererSwiftSettings()),
              .target(name: "Sampo3DWGPU",
                      dependencies: ["Sampo3D", "Sampo3DFormats", "Sampo3DRealityKit", "Sampo3DRender",
                                     .target(name: binary)])])

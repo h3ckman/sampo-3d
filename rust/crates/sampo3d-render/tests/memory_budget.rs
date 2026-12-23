@@ -71,13 +71,16 @@ fn on_every_measured_iphone_the_budget_stops_below_where_ios_ended_the_app() {
         assert!(launch_estimate < working_set, "{name}");
         let creation = wgpu_bytes(working_set, budget.thresholds.for_resource_creation);
         let loss = wgpu_bytes(working_set, budget.thresholds.for_device_loss);
-        // Never past 90 % and 96 % of the cap, and within one percent of the working set below.
+        // Never past 90 % and 96 % of the cap, and within one percent of the working set below
+        // 90 % (plus wgpu's own rounding of the working set to whole hundredths, under 100
+        // bytes a percent).
         assert!(creation * 100 <= budget.cap * 90, "{name}: {creation}");
         assert!(loss * 100 <= budget.cap * 96, "{name}: {loss}");
         assert!(
-            creation + working_set / 100 * 2 > budget.cap * 90 / 100,
+            creation + working_set / 100 + 100 * 90 > budget.cap * 90 / 100,
             "{name}: {creation}"
         );
+        assert!(loss > creation, "{name}: {loss} <= {creation}");
         // And below the footprint at which iOS ended the probe.
         assert!(
             loss < ended_at,

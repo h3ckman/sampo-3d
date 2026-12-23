@@ -31,8 +31,9 @@ pub struct VkrGpuMemory {
     pub texture_bytes: u64,
 }
 
-/// Fills `out` with the budget the context's device was opened with.
-/// `VKR_ERR_UNAVAILABLE` on a backend other than Metal, whose budget Sampo3D doesn't read.
+/// Fills `out` with the budget the context's device was opened with. `VKR_ERR_UNAVAILABLE` on
+/// a backend other than Metal, whose budget Sampo3D doesn't read, and where Metal reports no
+/// working set (the iOS Simulator), where the device opens with wgpu's default thresholds.
 ///
 /// # Safety
 /// `context` came from `vkr_context_create`; `out` is a valid pointer.
@@ -45,7 +46,11 @@ pub unsafe extern "C" fn vkr_context_memory_budget(
         let context = unsafe { context.as_ref() }.ok_or_else(|| invalid("no context"))?;
         let out = unsafe { out.as_mut() }.ok_or_else(|| invalid("no out pointer"))?;
         let budget = context.memory_budget().ok_or_else(|| {
-            Error::Unavailable("a memory budget: Sampo3D reads Metal's only".into())
+            Error::Unavailable(
+                "no memory budget: the backend isn't Metal, or Metal reports no working set \
+                 (the iOS Simulator)"
+                    .into(),
+            )
         })?;
         let percent = |p: Option<u8>| {
             p.ok_or_else(|| Error::Gpu("the memory budget has no threshold".into()))

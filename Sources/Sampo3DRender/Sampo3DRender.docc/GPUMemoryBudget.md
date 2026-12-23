@@ -17,6 +17,9 @@ on the CPU, the host's own work) is the host's to budget.
 
 - **On the Mac,** the cap is Metal's `recommendedMaxWorkingSetSize`.
 - **On iOS,** it's the smaller of Metal's figure and the app's process limit at launch.
+- **On the iOS Simulator,** Metal reports a working set of 0, so there's no cap: the device
+  opens with wgpu's default thresholds, and ``RenderContext/memoryBudget()`` throws
+  (`VKR_ERR_UNAVAILABLE`). A process limit there is refused.
 
 On an iPhone, Metal's figure is well above what iOS lets the app use. The sample app's memory
 probe measured an iPhone 18 Pro (iPhone19,2) on iOS 27.2.1 on 2026-12-23:
@@ -38,7 +41,8 @@ and the discussion in
 ### How the percents are scaled
 
 wgpu takes whole percents of Metal's figure, so a smaller cap scales them: 90 × cap ÷ Metal's
-figure, rounded down, and never below 1. With the entitlement off above, that's 37 % and
+figure, rounded down, and never below 1. Device loss stays at least one percent above
+creation, so a creation is refused before the device is lost. With the entitlement off above, that's 37 % and
 39 % of 8.59 GB: 3.18 GB for creations and 3.35 GB for device loss, both below the 3.51 GB
 where iOS ended the app; with it on, 67 % and 71 %, 5.76 GB and 6.10 GB, below 6.40 GB.
 ``RenderContext/memoryBudget()`` reports the cap and the percents the device was opened with.
@@ -49,7 +53,7 @@ Sampo3D never asks the OS for the limit: the host measures it once, early in lau
 passes it in before anything uses ``RenderContext/shared``.
 
 ```swift
-#if os(iOS)
+#if os(iOS) && !targetEnvironment(simulator) && !targetEnvironment(macCatalyst)
 import os
 
 var info = task_vm_info_data_t()
@@ -59,14 +63,17 @@ let status = withUnsafeMutablePointer(to: &info) {
         task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
     }
 }
-if status == KERN_SUCCESS,
-   let limit = ProcessMemoryLimit(bytes: UInt64(os_proc_available_memory()) + info.phys_footprint) {
+let available = UInt64(os_proc_available_memory())
+// 0 means iOS gave no figure: pass no limit rather than a footprint-sized one.
+if status == KERN_SUCCESS, available > 0,
+   let limit = ProcessMemoryLimit(bytes: available + info.phys_footprint) {
     try RenderContext.configureShared(processMemoryLimit: limit)
 }
 #endif
 ```
 
-On the Mac, pass nothing. Through the C ABI, `vkr_context_create` takes a pointer to the limit
+On the Mac, the Simulator and Mac Catalyst, pass nothing: `os_proc_available_memory()` returns 0
+there. Through the C ABI, `vkr_context_create` takes a pointer to the limit
 in bytes, or NULL for none.
 
 ### What the device holds

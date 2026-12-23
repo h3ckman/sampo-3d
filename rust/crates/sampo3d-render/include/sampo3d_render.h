@@ -255,44 +255,6 @@ typedef struct {
 } VKRGpuFacts;
 
 /*
- The GPU memory budget the renderer's device was opened with, on Metal.
- */
-typedef struct {
-  /*
-   Metal's `recommendedMaxWorkingSetSize` for the device, in bytes.
-   */
-  uint64_t working_set_bytes;
-  /*
-   The cap, in bytes: the smaller of the working set and the host's process limit.
-   */
-  uint64_t cap_bytes;
-  /*
-   The whole percent of the working set past which a creation fails with
-   `VKR_ERR_OUT_OF_MEMORY`: 90 % of the cap, rounded down.
-   */
-  uint8_t resource_creation_percent;
-  /*
-   The whole percent of the working set past which wgpu loses the device: 96 % of the cap,
-   rounded down.
-   */
-  uint8_t device_loss_percent;
-} VKRMemoryBudget;
-
-/*
- What the renderer's device holds in GPU memory, in bytes, from wgpu's counters.
- */
-typedef struct {
-  /*
-   Bytes held by buffers.
-   */
-  uint64_t buffer_bytes;
-  /*
-   Bytes held by textures.
-   */
-  uint64_t texture_bytes;
-} VKRGpuMemory;
-
-/*
  One move's 16 bytes beside its 12-byte end point (`VKRGCodeSegment`).
  */
 typedef struct {
@@ -370,6 +332,44 @@ typedef struct {
    */
   uint8_t visible[256];
 } VKRGCodePalette;
+
+/*
+ The GPU memory budget the renderer's device was opened with, on Metal.
+ */
+typedef struct {
+  /*
+   Metal's `recommendedMaxWorkingSetSize` for the device, in bytes.
+   */
+  uint64_t working_set_bytes;
+  /*
+   The cap, in bytes: the smaller of the working set and the host's process limit.
+   */
+  uint64_t cap_bytes;
+  /*
+   The whole percent of the working set past which a creation fails with
+   `VKR_ERR_OUT_OF_MEMORY`: 90 % of the cap, rounded down.
+   */
+  uint8_t resource_creation_percent;
+  /*
+   The whole percent of the working set past which wgpu loses the device: 96 % of the cap,
+   rounded down.
+   */
+  uint8_t device_loss_percent;
+} VKRMemoryBudget;
+
+/*
+ What the renderer's device holds in GPU memory, in bytes, from wgpu's counters.
+ */
+typedef struct {
+  /*
+   Bytes held by buffers.
+   */
+  uint64_t buffer_bytes;
+  /*
+   Bytes held by textures.
+   */
+  uint64_t texture_bytes;
+} VKRGpuMemory;
 
 #ifdef __cplusplus
 extern "C" {
@@ -693,24 +693,6 @@ void vkr_frame_init(VKRFrame *frame);
 int32_t vkr_context_gpu_facts(const VKRContext *context, VKRGpuFacts *out);
 
 /*
- Fills `out` with the budget the context's device was opened with.
- `VKR_ERR_UNAVAILABLE` on a backend other than Metal, whose budget Sampo3D doesn't read.
-
- # Safety
- `context` came from `vkr_context_create`; `out` is a valid pointer.
- */
-int32_t vkr_context_memory_budget(const VKRContext *context, VKRMemoryBudget *out);
-
-/*
- Fills `out` with what the context's buffers and textures hold now.
- `VKR_ERR_UNAVAILABLE` in a library built without the `memory-counters` feature.
-
- # Safety
- `context` came from `vkr_context_create`; `out` is a valid pointer.
- */
-int32_t vkr_context_gpu_memory(const VKRContext *context, VKRGpuMemory *out);
-
-/*
  The most moves one G-code layer can hold on this device.
 
  # Safety
@@ -764,6 +746,25 @@ void vkr_gcode_palette_init(VKRGCodePalette *palette);
  `state` is valid or null.
  */
 void vkr_gcode_state_init(VKRGCodeState *state);
+
+/*
+ Fills `out` with the budget the context's device was opened with. `VKR_ERR_UNAVAILABLE` on
+ a backend other than Metal, whose budget Sampo3D doesn't read, and where Metal reports no
+ working set (the iOS Simulator), where the device opens with wgpu's default thresholds.
+
+ # Safety
+ `context` came from `vkr_context_create`; `out` is a valid pointer.
+ */
+int32_t vkr_context_memory_budget(const VKRContext *context, VKRMemoryBudget *out);
+
+/*
+ Fills `out` with what the context's buffers and textures hold now.
+ `VKR_ERR_UNAVAILABLE` in a library built without the `memory-counters` feature.
+
+ # Safety
+ `context` came from `vkr_context_create`; `out` is a valid pointer.
+ */
+int32_t vkr_context_gpu_memory(const VKRContext *context, VKRGpuMemory *out);
 
 #ifdef __cplusplus
 }  // extern "C"

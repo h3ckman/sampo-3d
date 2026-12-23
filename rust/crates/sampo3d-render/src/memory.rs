@@ -67,8 +67,13 @@ impl GpuMemoryBudget {
     /// `process_limit` if the host gave one.
     ///
     /// wgpu's thresholds are whole percents of the working set, so a smaller cap scales them:
-    /// 90 × cap ÷ working set, rounded down (never past 90 % of the cap) and never below 1
-    /// (0 would refuse every creation).
+    /// 90 × cap ÷ working set, rounded down, and never below 1 (0 would refuse every creation).
+    /// Rounding down keeps them within 90 % and 96 % of the cap, except at that floor: for a
+    /// cap under 1/90 of the working set, 1 % is past 90 % of the cap. Device loss is kept at
+    /// least one percent above creation (scaling alone makes them equal for a cap under about
+    /// 1/6 of the working set), so a creation is refused before the device is lost.
+    ///
+    /// A working set of 0 (the iOS Simulator's Metal) is refused: there's nothing to cap.
     pub fn new(
         working_set: u64,
         process_limit: Option<ProcessMemoryLimit>,
@@ -84,15 +89,32 @@ impl GpuMemoryBudget {
             // cap <= working_set, so scaled <= percent and fits a u8.
             (scaled as u8).max(1)
         };
+        let creation = scale(RESOURCE_CREATION_PERCENT);
+        // creation <= 90, so creation + 1 <= DEVICE_LOSS_PERCENT.
+        let loss = scale(DEVICE_LOSS_PERCENT).max(creation + 1);
         Ok(GpuMemoryBudget {
             working_set,
             cap,
             thresholds: wgpu::MemoryBudgetThresholds {
-                for_resource_creation: Some(scale(RESOURCE_CREATION_PERCENT)),
-                for_device_loss: Some(scale(DEVICE_LOSS_PERCENT)),
+                for_resource_creation: Some(creation),
+                for_device_loss: Some(loss),
             },
         })
     }
+}
+
+/// The budget to open a Metal device with, if any: none when Metal reports a working set of 0
+/// (the iOS Simulator) and the host passed no limit, so the device opens with wgpu's default
+/// thresholds; a limit against a working set of 0 is refused.
+#[cfg_attr(not(target_vendor = "apple"), allow(dead_code))]
+pub(crate) fn metal_budget(
+    working_set: u64,
+    process_limit: Option<ProcessMemoryLimit>,
+) -> Result<Option<GpuMemoryBudget>, Error> {
+    if working_set == 0 && process_limit.is_none() {
+        return Ok(None);
+    }
+    GpuMemoryBudget::new(working_set, process_limit).map(Some)
 }
 
 /// The thresholds on a backend whose budget Sampo3D doesn't read (Vulkan): 90 % and 96 % of
@@ -184,7 +206,37 @@ mod tests {
     fn a_tiny_process_limit_never_scales_to_zero() {
         let limit = ProcessMemoryLimit::from_bytes(1);
         let budget = GpuMemoryBudget::new(IPHONE_WORKING_SET, limit).unwrap();
-        assert_eq!(thresholds(&budget), (1, 1));
+        assert_eq!(thresholds(&budget), (1, 2));
+    }
+
+    #[test]
+    fn device_loss_stays_above_creation() {
+        // A tenth of the working set scales to 9 % and 9 %: loss moves to 10 %.
+        let tenth = ProcessMemoryLimit::from_bytes(100);
+        assert_eq!(
+            thresholds(&GpuMemoryBudget::new(1000, tenth).unwrap()),
+            (9, 10)
+        );
+        for cap in 1..=1000 {
+            let limit = ProcessMemoryLimit::from_bytes(cap);
+            let (creation, loss) = thresholds(&GpuMemoryBudget::new(1000, limit).unwrap());
+            assert!(
+                creation >= 1 && loss > creation && loss <= DEVICE_LOSS_PERCENT,
+                "{cap}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_simulators_zero_working_set_opens_without_a_budget() {
+        // spec/memory/examples/device-profile-simulator.json: Metal reports 0 there.
+        assert_eq!(metal_budget(0, None), Ok(None));
+        let limit = ProcessMemoryLimit::from_bytes(1 << 30);
+        assert!(matches!(metal_budget(0, limit), Err(Error::Unavailable(_))));
+        assert_eq!(
+            metal_budget(IPHONE_WORKING_SET, None),
+            GpuMemoryBudget::new(IPHONE_WORKING_SET, None).map(Some)
+        );
     }
 
     #[test]

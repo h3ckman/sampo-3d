@@ -180,7 +180,8 @@ impl Context {
     /// The GPU memory budget the device was opened with, on Metal: the cap, Metal's own
     /// figure, and the thresholds that put 90 % and 96 % at the cap ([`crate::memory`]).
     /// `None` on other backends, where the thresholds are 90 % and 96 % of the backend's own
-    /// budget.
+    /// budget, and on the iOS Simulator, whose Metal reports no working set (wgpu's default
+    /// thresholds, none).
     pub fn memory_budget(&self) -> Option<GpuMemoryBudget> {
         self.memory_budget
     }
@@ -278,20 +279,32 @@ async fn request_adapter(
 /// The instance and adapter on Metal, with thresholds at 90 % and 96 % of the cap. wgpu takes
 /// the thresholds when it makes the instance, and Metal's figure comes from the adapter's
 /// device, so a first adapter, without thresholds, reads the figure.
+///
+/// The iOS Simulator's Metal reports a working set of 0: with no process limit, its first
+/// adapter is the one opened, with wgpu's default thresholds and no budget
+/// ([`Context::memory_budget`] is `None`). A process limit there is refused, as there's no
+/// figure to scale it against.
 #[cfg(target_vendor = "apple")]
 async fn open_adapter(
     process_limit: Option<ProcessMemoryLimit>,
 ) -> Result<(wgpu::Instance, wgpu::Adapter, Option<GpuMemoryBudget>), Error> {
-    let working_set = {
-        let (_, probe) = request_adapter(wgpu::MemoryBudgetThresholds::default()).await?;
-        memory::metal_working_set(&probe)?
+    let (probe_instance, probe) = request_adapter(wgpu::MemoryBudgetThresholds::default()).await?;
+    let working_set = memory::metal_working_set(&probe)?;
+    let Some(budget) = memory::metal_budget(working_set, process_limit)? else {
+        return Ok((probe_instance, probe, None));
     };
-    let budget = GpuMemoryBudget::new(working_set, process_limit)?;
+    let probed = probe.get_info();
+    drop((probe, probe_instance));
     let (instance, adapter) = request_adapter(budget.thresholds).await?;
-    let opened = memory::metal_working_set(&adapter)?;
-    if opened != working_set {
+    let opened = adapter.get_info();
+    let opened_working_set = memory::metal_working_set(&adapter)?;
+    if (opened.vendor, opened.device, &opened.name) != (probed.vendor, probed.device, &probed.name)
+        || opened_working_set != working_set
+    {
         return Err(Error::Unavailable(format!(
-            "the GPU read as having a working set of {working_set} bytes opened with {opened}"
+            "the GPU read as {} with a working set of {working_set} bytes opened as {} with \
+             {opened_working_set}",
+            probed.name, opened.name
         )));
     }
     Ok((instance, adapter, Some(budget)))
