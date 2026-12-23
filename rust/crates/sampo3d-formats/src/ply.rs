@@ -264,5 +264,6 @@ pub fn read(data: &[u8], options: &ReadOptions) -> Result<Mesh> {
         parts: vec![part],
         source_unit: unit,
         format: Format::Ply,
+        reduced_from: None,
     })
 }

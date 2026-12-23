@@ -89,11 +89,16 @@ public struct ViewportMesh: Hashable, Sendable {
     public var sourceUnit: ViewportUnit
     /// The file's format.
     public var format: ViewportFileFormat
+    /// The file's own triangle count when the read reduced the mesh to
+    /// ``ViewportReadOptions/targetTriangleCount``; nil when the mesh is the file's.
+    public var reducedFrom: Int?
 
-    public init(parts: [Part], sourceUnit: ViewportUnit = .millimeters, format: ViewportFileFormat) {
+    public init(parts: [Part], sourceUnit: ViewportUnit = .millimeters, format: ViewportFileFormat,
+                reducedFrom: Int? = nil) {
         self.parts = parts
         self.sourceUnit = sourceUnit
         self.format = format
+        self.reducedFrom = reducedFrom
     }
 
     public var triangleCount: Int { parts.reduce(0) { $0 + $1.triangleCount } }
@@ -125,17 +130,34 @@ public struct ViewportMesh: Hashable, Sendable {
 
     /// Reads a file, choosing the reader from its extension (`stl`, `obj`, `ply`, `3mf`,
     /// `gltf`, `glb`, `usd`, `usda`, `usdc`, `usdz`).
+    ///
+    /// With the shared Rust readers, a binary STL streams from the file, so its bytes are never
+    /// held whole; other formats read the whole file first. What a read costs, and the options
+    /// that lower it: <doc:ReadingWithinAMemoryBudget>.
     public init(contentsOf url: URL, options: ViewportReadOptions = ViewportReadOptions()) throws {
         guard let format = ViewportFileFormat(pathExtension: url.pathExtension) else {
             throw ViewportFormatError.unsupportedFormat(url.pathExtension)
         }
         if format == .usd {
+            // Model I/O reads USD whole, and the clustering is the shared readers'.
+            guard options.targetTriangleCount == nil else { throw ViewportFormatError.unavailableOnThisPlatform }
             self = try USDReader.read(url: url, options: options)
+            if !options.readsNormals {
+                for i in parts.indices { parts[i].normals = nil }
+            }
         } else {
             let folder = url.deletingLastPathComponent()
-            self = try Self.read(try Data(contentsOf: url), format: format, options: options) { name in
+            let resource: @Sendable (String) -> Data? = { name in
                 try? Data(contentsOf: folder.appendingPathComponent(name))
             }
+            #if canImport(Sampo3DFormatsRust)
+            // Opened here first, so a missing or unreadable file throws Foundation's error.
+            let file = try FileHandle(forReadingFrom: url)
+            defer { try? file.close() }
+            self = try RustReaders.read(url, format: format, options: options, resource: resource)
+            #else
+            self = try Self.read(try Data(contentsOf: url), format: format, options: options, resource: resource)
+            #endif
         }
         if parts.isEmpty || triangleCount == 0 { throw ViewportFormatError.empty }
     }
@@ -154,14 +176,21 @@ public struct ViewportMesh: Hashable, Sendable {
         #if canImport(Sampo3DFormatsRust)
         return try RustReaders.read(data, format: format, options: options, resource: resource)
         #else
+        // Reducing needs the shared readers' clustering, which the Swift readers don't have.
+        guard options.targetTriangleCount == nil else { throw ViewportFormatError.unavailableOnThisPlatform }
+        var mesh: ViewportMesh
         switch format {
-        case .stl: return try STLReader.read(data, options: options)
-        case .obj: return try OBJReader.read(data, options: options, resource: resource)
-        case .ply: return try PLYReader.read(data, options: options)
-        case .threeMF: return try ThreeMFReader.read(data, options: options)
-        case .gltf: return try GLTFReader.read(data, options: options, resource: resource)
+        case .stl: mesh = try STLReader.read(data, options: options)
+        case .obj: mesh = try OBJReader.read(data, options: options, resource: resource)
+        case .ply: mesh = try PLYReader.read(data, options: options)
+        case .threeMF: mesh = try ThreeMFReader.read(data, options: options)
+        case .gltf: mesh = try GLTFReader.read(data, options: options, resource: resource)
         case .usd: throw ViewportFormatError.needsFile
         }
+        if !options.readsNormals {
+            for i in mesh.parts.indices { mesh.parts[i].normals = nil }
+        }
+        return mesh
         #endif
     }
 
@@ -234,6 +263,7 @@ public struct ViewportReadOptions: Hashable, Sendable {
     /// The up axis to assume, overriding the format's default and anything the file states.
     public var upAxis: ViewportUpAxis?
     /// The most triangles to read; a larger file throws ``ViewportFormatError/tooLarge(triangles:)``.
+    /// Counted before any reduction to ``targetTriangleCount``.
     public var maximumTriangleCount: Int
     /// 3MF only: whether each build item's transform is applied to its parts' positions (the
     /// default). Off, the parts stay in their object's own coordinates (component transforms
@@ -243,13 +273,28 @@ public struct ViewportReadOptions: Hashable, Sendable {
     /// parts, the triangles keep the object's winding, and a caller that applies a mirroring
     /// transform flips them itself.
     public var appliesBuildTransforms: Bool
+    /// Whether parts keep their normals (the default). Off, every part's normals are nil and
+    /// renderers shade it flat; with the shared Rust readers an STL's corners that are the same
+    /// point also become one vertex, about a quarter of the memory.
+    public var readsNormals: Bool
+    /// Reduce a mesh of more triangles than this to at most about this many, by vertex
+    /// clustering: every corner moves to the average of the corners in its cell of a grid over
+    /// the part, and triangles that collapse are dropped. A reduced part is indexed, with no
+    /// normals or vertex colors, and ``ViewportMesh/reducedFrom`` keeps the file's count. Read
+    /// from a URL, a binary STL is reduced as it streams, so only the reduced mesh is held;
+    /// other files are read whole first. Nil (the default) never reduces. Needs the shared
+    /// readers (``ViewportMesh/usesSharedReaders``); without them, and for USD, a read with a
+    /// target throws ``ViewportFormatError/unavailableOnThisPlatform``.
+    public var targetTriangleCount: Int?
 
     public init(unit: ViewportUnit? = nil, upAxis: ViewportUpAxis? = nil, maximumTriangleCount: Int = 20_000_000,
-                appliesBuildTransforms: Bool = true) {
+                appliesBuildTransforms: Bool = true, readsNormals: Bool = true, targetTriangleCount: Int? = nil) {
         self.unit = unit
         self.upAxis = upAxis
         self.maximumTriangleCount = maximumTriangleCount
         self.appliesBuildTransforms = appliesBuildTransforms
+        self.readsNormals = readsNormals
+        self.targetTriangleCount = targetTriangleCount
     }
 
     /// The file's numbers as they are: no scale to millimeters and no turn to Z up, whatever the

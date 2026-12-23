@@ -50,6 +50,33 @@ struct SnapshotTests {
         #expect(image[16, 16].x > 0 && image[16, 16].y == 0, "red, in front")
     }
 
+    @Test("Drawn in strips, the image is the same; one sample a pixel still draws the mesh")
+    func stripsAndSampling() {
+        var two = cube
+        two.parts.append(cube.parts[0])
+        two.parts[1].positions = two.parts[1].positions.map { $0 + SIMD3(4, 6, 3) }
+        two.parts[1].color = SIMD4(0.9, 0.3, 0.1, 1)
+        let whole = ViewportSnapshot.render(two, width: 61, height: 47)
+        for rows in [1, 7, 46, 47, 100] {
+            #expect(ViewportSnapshot.render(two, width: 61, height: 47, rowsPerStrip: rows) == whole, "\(rows) rows")
+        }
+        let single = ViewportSnapshot.render(two, width: 61, height: 47, sampling: .single)
+        #expect(single.width == 61 && single.height == 47)
+        #expect(single[30, 23].w == 255 && single[0, 0] == SIMD4(0, 0, 0, 0))
+        #expect(ViewportSnapshot.render(two, width: 61, height: 47, sampling: .single, rowsPerStrip: 5) == single)
+        #expect(single != whole, "edges aren't smoothed")
+    }
+
+    @Test("The drawing buffers: 80 bytes a pixel at 2×2, 20 at one sample, one strip's worth in strips")
+    func workingBytes() {
+        let image = 1200 * 1200 * 4
+        #expect(ViewportSnapshot.workingBytes(width: 1200, height: 1200) == 1200 * 1200 * 80 + image)
+        #expect(ViewportSnapshot.workingBytes(width: 1200, height: 1200, sampling: .single) == 1200 * 1200 * 20 + image)
+        #expect(ViewportSnapshot.workingBytes(width: 1200, height: 1200, rowsPerStrip: 64) == 1200 * 64 * 80 + image)
+        #expect(ViewportSnapshot.workingBytes(width: 1200, height: 1200, rowsPerStrip: 5_000)
+                == ViewportSnapshot.workingBytes(width: 1200, height: 1200))
+    }
+
     @Test("An empty mesh gives the background")
     func empty() {
         let image = ViewportSnapshot.render([], width: 4, height: 4)

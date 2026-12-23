@@ -189,6 +189,7 @@ pub fn read(data: &[u8], options: &ReadOptions, resources: &dyn Resources) -> Re
         parts,
         source_unit: unit,
         format: Format::Obj,
+        reduced_from: None,
     })
 }
 

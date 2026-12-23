@@ -19,6 +19,9 @@ enum STLReader {
             positions = try ascii(bytes, options)
         }
         positions = positions.map { ViewportMesh.convert($0, scale: scale, upAxis: up) }
+        if !options.readsNormals {
+            return ViewportMesh(parts: [welded(positions)], sourceUnit: options.unit ?? .millimeters, format: .stl)
+        }
         var normals: [SIMD3<Float>] = []
         normals.reserveCapacity(positions.count)
         var kept: [SIMD3<Float>] = []
@@ -33,6 +36,28 @@ enum STLReader {
         }
         let part = ViewportMesh.Part(positions: kept, normals: normals, indices: (0..<UInt32(kept.count)).map { $0 })
         return ViewportMesh(parts: [part], sourceUnit: options.unit ?? .millimeters, format: .stl)
+    }
+
+    /// Finite triangles with the corners that are the same point shared, and no normals.
+    static func welded(_ positions: [SIMD3<Float>]) -> ViewportMesh.Part {
+        var index: [SIMD3<UInt32>: UInt32] = [:]
+        var shared: [SIMD3<Float>] = [], indices: [UInt32] = []
+        for t in stride(from: 0, to: positions.count - 2, by: 3) {
+            let corners = [positions[t], positions[t + 1], positions[t + 2]]
+            guard corners.allSatisfy({ $0.x.isFinite && $0.y.isFinite && $0.z.isFinite }) else { continue }
+            for p in corners {
+                // + 0 makes -0 the same point as 0.
+                let key = SIMD3((p.x + 0).bitPattern, (p.y + 0).bitPattern, (p.z + 0).bitPattern)
+                if let i = index[key] {
+                    indices.append(i)
+                } else {
+                    index[key] = UInt32(shared.count)
+                    indices.append(UInt32(shared.count))
+                    shared.append(p)
+                }
+            }
+        }
+        return ViewportMesh.Part(positions: shared, indices: indices)
     }
 
     static func isBinary(_ bytes: [UInt8]) -> Bool {

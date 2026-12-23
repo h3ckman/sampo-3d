@@ -648,6 +648,211 @@ fileprivate struct FfiConverterData: FfiConverterRustBuffer {
 
 
 /**
+ * A mesh the readers made, handed over a piece at a time: each `take_` call moves up to a
+ * number of items off the end of one of a part's arrays and gives the memory back as the array
+ * shrinks, so the whole mesh is never on both sides at once. A part that doesn't exist, or an
+ * array already taken, gives an empty array.
+ */
+public protocol FfiReadMeshProtocol: AnyObject, Sendable {
+    
+    func info()  -> FfiMeshInfo
+    
+    /**
+     * The last `count` colours left, r, g, b, a each.
+     */
+    func takeColors(part: UInt64, count: UInt64)  -> [Float]
+    
+    /**
+     * The last `count` indices left.
+     */
+    func takeIndices(part: UInt64, count: UInt64)  -> [UInt32]
+    
+    /**
+     * The last `count` normals left, x, y, z each.
+     */
+    func takeNormals(part: UInt64, count: UInt64)  -> [Float]
+    
+    /**
+     * The last `count` positions left, x, y, z each.
+     */
+    func takePositions(part: UInt64, count: UInt64)  -> [Float]
+    
+}
+/**
+ * A mesh the readers made, handed over a piece at a time: each `take_` call moves up to a
+ * number of items off the end of one of a part's arrays and gives the memory back as the array
+ * shrinks, so the whole mesh is never on both sides at once. A part that doesn't exist, or an
+ * array already taken, gives an empty array.
+ */
+open class FfiReadMesh: FfiReadMeshProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_sampo3d_formats_ffi_fn_clone_ffireadmesh(self.handle, $0) }
+    }
+    // No primary constructor declared for this class.
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_sampo3d_formats_ffi_fn_free_ffireadmesh(handle, $0) }
+    }
+
+    
+
+    
+open func info() -> FfiMeshInfo  {
+    return try!  FfiConverterTypeFfiMeshInfo_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_sampo3d_formats_ffi_fn_method_ffireadmesh_info(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The last `count` colours left, r, g, b, a each.
+     */
+open func takeColors(part: UInt64, count: UInt64) -> [Float]  {
+    return try!  FfiConverterSequenceFloat.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_sampo3d_formats_ffi_fn_method_ffireadmesh_take_colors(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt64.lower(part),
+        FfiConverterUInt64.lower(count),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The last `count` indices left.
+     */
+open func takeIndices(part: UInt64, count: UInt64) -> [UInt32]  {
+    return try!  FfiConverterSequenceUInt32.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_sampo3d_formats_ffi_fn_method_ffireadmesh_take_indices(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt64.lower(part),
+        FfiConverterUInt64.lower(count),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The last `count` normals left, x, y, z each.
+     */
+open func takeNormals(part: UInt64, count: UInt64) -> [Float]  {
+    return try!  FfiConverterSequenceFloat.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_sampo3d_formats_ffi_fn_method_ffireadmesh_take_normals(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt64.lower(part),
+        FfiConverterUInt64.lower(count),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The last `count` positions left, x, y, z each.
+     */
+open func takePositions(part: UInt64, count: UInt64) -> [Float]  {
+    return try!  FfiConverterSequenceFloat.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_sampo3d_formats_ffi_fn_method_ffireadmesh_take_positions(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt64.lower(part),
+        FfiConverterUInt64.lower(count),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFfiReadMesh: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = FfiReadMesh
+
+    public static func lift(_ handle: UInt64) throws -> FfiReadMesh {
+        return FfiReadMesh(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: FfiReadMesh) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FfiReadMesh {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: FfiReadMesh, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFfiReadMesh_lift(_ handle: UInt64) throws -> FfiReadMesh {
+    return try FfiConverterTypeFfiReadMesh.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeFfiReadMesh_lower(_ value: FfiReadMesh) -> UInt64 {
+    return FfiConverterTypeFfiReadMesh.lower(value)
+}
+
+
+
+
+
+
+/**
  * Files a format refers to by name, loaded by the platform.
  */
 public protocol FfiResources: AnyObject, Sendable {
@@ -921,15 +1126,26 @@ public func FfiConverterTypeFfiBuildItem_lift(_ buf: RustBuffer) throws -> FfiBu
 }
 
 
-public struct FfiMesh: Equatable, Hashable {
-    public var parts: [FfiPart]
+/**
+ * What a mesh has besides its parts' arrays.
+ */
+public struct FfiMeshInfo: Equatable, Hashable {
+    public var parts: [FfiPartInfo]
     public var sourceUnit: FfiUnit
+    /**
+     * The file's triangle count when the read reduced the mesh.
+     */
+    public var reducedFrom: UInt64?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(parts: [FfiPart], sourceUnit: FfiUnit) {
+    public init(parts: [FfiPartInfo], sourceUnit: FfiUnit, 
+        /**
+         * The file's triangle count when the read reduced the mesh.
+         */reducedFrom: UInt64?) {
         self.parts = parts
         self.sourceUnit = sourceUnit
+        self.reducedFrom = reducedFrom
     }
 
     
@@ -938,24 +1154,26 @@ public struct FfiMesh: Equatable, Hashable {
 }
 
 #if compiler(>=6)
-extension FfiMesh: Sendable {}
+extension FfiMeshInfo: Sendable {}
 #endif
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public struct FfiConverterTypeFfiMesh: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FfiMesh {
+public struct FfiConverterTypeFfiMeshInfo: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FfiMeshInfo {
         return
-            try FfiMesh(
-                parts: FfiConverterSequenceTypeFfiPart.read(from: &buf), 
-                sourceUnit: FfiConverterTypeFfiUnit.read(from: &buf)
+            try FfiMeshInfo(
+                parts: FfiConverterSequenceTypeFfiPartInfo.read(from: &buf), 
+                sourceUnit: FfiConverterTypeFfiUnit.read(from: &buf), 
+                reducedFrom: FfiConverterOptionUInt64.read(from: &buf)
         )
     }
 
-    public static func write(_ value: FfiMesh, into buf: inout [UInt8]) {
-        FfiConverterSequenceTypeFfiPart.write(value.parts, into: &buf)
+    public static func write(_ value: FfiMeshInfo, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeFfiPartInfo.write(value.parts, into: &buf)
         FfiConverterTypeFfiUnit.write(value.sourceUnit, into: &buf)
+        FfiConverterOptionUInt64.write(value.reducedFrom, into: &buf)
     }
 }
 
@@ -963,55 +1181,52 @@ public struct FfiConverterTypeFfiMesh: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeFfiMesh_lift(_ buf: RustBuffer) throws -> FfiMesh {
-    return try FfiConverterTypeFfiMesh.lift(buf)
+public func FfiConverterTypeFfiMeshInfo_lift(_ buf: RustBuffer) throws -> FfiMeshInfo {
+    return try FfiConverterTypeFfiMeshInfo.lift(buf)
 }
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-@Sendable public func FfiConverterTypeFfiMesh_lower(_ value: FfiMesh) -> RustBuffer {
-    return FfiConverterTypeFfiMesh.lower(value)
+@Sendable public func FfiConverterTypeFfiMeshInfo_lower(_ value: FfiMeshInfo) -> RustBuffer {
+    return FfiConverterTypeFfiMeshInfo.lower(value)
 }
 
 
-public struct FfiPart: Equatable, Hashable {
+/**
+ * What a part has besides its arrays.
+ */
+public struct FfiPartInfo: Equatable, Hashable {
     public var name: String?
     /**
-     * x, y, z per vertex.
+     * r, g, b, a.
      */
-    public var positions: [Float]
-    public var normals: [Float]?
-    /**
-     * r, g, b, a per vertex.
-     */
-    public var colors: [Float]?
-    public var indices: [UInt32]
     public var color: [Float]?
     /**
      * 3MF: the part's build item.
      */
     public var buildItem: FfiBuildItem?
+    public var hasNormals: Bool
+    public var hasColors: Bool
+    public var vertexCount: UInt64
+    public var indexCount: UInt64
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
     public init(name: String?, 
         /**
-         * x, y, z per vertex.
-         */positions: [Float], normals: [Float]?, 
-        /**
-         * r, g, b, a per vertex.
-         */colors: [Float]?, indices: [UInt32], color: [Float]?, 
+         * r, g, b, a.
+         */color: [Float]?, 
         /**
          * 3MF: the part's build item.
-         */buildItem: FfiBuildItem?) {
+         */buildItem: FfiBuildItem?, hasNormals: Bool, hasColors: Bool, vertexCount: UInt64, indexCount: UInt64) {
         self.name = name
-        self.positions = positions
-        self.normals = normals
-        self.colors = colors
-        self.indices = indices
         self.color = color
         self.buildItem = buildItem
+        self.hasNormals = hasNormals
+        self.hasColors = hasColors
+        self.vertexCount = vertexCount
+        self.indexCount = indexCount
     }
 
     
@@ -1020,34 +1235,34 @@ public struct FfiPart: Equatable, Hashable {
 }
 
 #if compiler(>=6)
-extension FfiPart: Sendable {}
+extension FfiPartInfo: Sendable {}
 #endif
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public struct FfiConverterTypeFfiPart: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FfiPart {
+public struct FfiConverterTypeFfiPartInfo: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FfiPartInfo {
         return
-            try FfiPart(
+            try FfiPartInfo(
                 name: FfiConverterOptionString.read(from: &buf), 
-                positions: FfiConverterSequenceFloat.read(from: &buf), 
-                normals: FfiConverterOptionSequenceFloat.read(from: &buf), 
-                colors: FfiConverterOptionSequenceFloat.read(from: &buf), 
-                indices: FfiConverterSequenceUInt32.read(from: &buf), 
                 color: FfiConverterOptionSequenceFloat.read(from: &buf), 
-                buildItem: FfiConverterOptionTypeFfiBuildItem.read(from: &buf)
+                buildItem: FfiConverterOptionTypeFfiBuildItem.read(from: &buf), 
+                hasNormals: FfiConverterBool.read(from: &buf), 
+                hasColors: FfiConverterBool.read(from: &buf), 
+                vertexCount: FfiConverterUInt64.read(from: &buf), 
+                indexCount: FfiConverterUInt64.read(from: &buf)
         )
     }
 
-    public static func write(_ value: FfiPart, into buf: inout [UInt8]) {
+    public static func write(_ value: FfiPartInfo, into buf: inout [UInt8]) {
         FfiConverterOptionString.write(value.name, into: &buf)
-        FfiConverterSequenceFloat.write(value.positions, into: &buf)
-        FfiConverterOptionSequenceFloat.write(value.normals, into: &buf)
-        FfiConverterOptionSequenceFloat.write(value.colors, into: &buf)
-        FfiConverterSequenceUInt32.write(value.indices, into: &buf)
         FfiConverterOptionSequenceFloat.write(value.color, into: &buf)
         FfiConverterOptionTypeFfiBuildItem.write(value.buildItem, into: &buf)
+        FfiConverterBool.write(value.hasNormals, into: &buf)
+        FfiConverterBool.write(value.hasColors, into: &buf)
+        FfiConverterUInt64.write(value.vertexCount, into: &buf)
+        FfiConverterUInt64.write(value.indexCount, into: &buf)
     }
 }
 
@@ -1055,15 +1270,15 @@ public struct FfiConverterTypeFfiPart: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeFfiPart_lift(_ buf: RustBuffer) throws -> FfiPart {
-    return try FfiConverterTypeFfiPart.lift(buf)
+public func FfiConverterTypeFfiPartInfo_lift(_ buf: RustBuffer) throws -> FfiPartInfo {
+    return try FfiConverterTypeFfiPartInfo.lift(buf)
 }
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-@Sendable public func FfiConverterTypeFfiPart_lower(_ value: FfiPart) -> RustBuffer {
-    return FfiConverterTypeFfiPart.lower(value)
+@Sendable public func FfiConverterTypeFfiPartInfo_lower(_ value: FfiPartInfo) -> RustBuffer {
+    return FfiConverterTypeFfiPartInfo.lower(value)
 }
 
 
@@ -1075,17 +1290,33 @@ public struct FfiReadOptions: Equatable, Hashable {
      * 3MF: apply each build item's transform to its parts (else it's only beside them).
      */
     public var applyBuildTransforms: Bool
+    /**
+     * Keep normals; without them an STL's shared corners are one vertex.
+     */
+    public var readNormals: Bool
+    /**
+     * Reduce to at most about this many triangles by vertex clustering.
+     */
+    public var targetTriangles: UInt64?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
     public init(unit: FfiUnit?, upAxis: FfiUpAxis?, maximumTriangles: UInt64, 
         /**
          * 3MF: apply each build item's transform to its parts (else it's only beside them).
-         */applyBuildTransforms: Bool) {
+         */applyBuildTransforms: Bool, 
+        /**
+         * Keep normals; without them an STL's shared corners are one vertex.
+         */readNormals: Bool, 
+        /**
+         * Reduce to at most about this many triangles by vertex clustering.
+         */targetTriangles: UInt64?) {
         self.unit = unit
         self.upAxis = upAxis
         self.maximumTriangles = maximumTriangles
         self.applyBuildTransforms = applyBuildTransforms
+        self.readNormals = readNormals
+        self.targetTriangles = targetTriangles
     }
 
     
@@ -1107,7 +1338,9 @@ public struct FfiConverterTypeFfiReadOptions: FfiConverterRustBuffer {
                 unit: FfiConverterOptionTypeFfiUnit.read(from: &buf), 
                 upAxis: FfiConverterOptionTypeFfiUpAxis.read(from: &buf), 
                 maximumTriangles: FfiConverterUInt64.read(from: &buf), 
-                applyBuildTransforms: FfiConverterBool.read(from: &buf)
+                applyBuildTransforms: FfiConverterBool.read(from: &buf), 
+                readNormals: FfiConverterBool.read(from: &buf), 
+                targetTriangles: FfiConverterOptionUInt64.read(from: &buf)
         )
     }
 
@@ -1116,6 +1349,8 @@ public struct FfiConverterTypeFfiReadOptions: FfiConverterRustBuffer {
         FfiConverterOptionTypeFfiUpAxis.write(value.upAxis, into: &buf)
         FfiConverterUInt64.write(value.maximumTriangles, into: &buf)
         FfiConverterBool.write(value.applyBuildTransforms, into: &buf)
+        FfiConverterBool.write(value.readNormals, into: &buf)
+        FfiConverterOptionUInt64.write(value.targetTriangles, into: &buf)
     }
 }
 
@@ -1494,6 +1729,8 @@ enum FfiFormatError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError
     case Empty
     case TooLarge(triangles: UInt64
     )
+    case Unreadable(reason: String
+    )
 
     
 
@@ -1530,6 +1767,9 @@ public struct FfiConverterTypeFfiFormatError: FfiConverterRustBuffer {
         case 3: return .TooLarge(
             triangles: try FfiConverterUInt64.read(from: &buf)
             )
+        case 4: return .Unreadable(
+            reason: try FfiConverterString.read(from: &buf)
+            )
 
          default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -1554,6 +1794,11 @@ public struct FfiConverterTypeFfiFormatError: FfiConverterRustBuffer {
         case let .TooLarge(triangles):
             writeInt(&buf, Int32(3))
             FfiConverterUInt64.write(triangles, into: &buf)
+            
+        
+        case let .Unreadable(reason):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(reason, into: &buf)
             
         }
     }
@@ -1845,6 +2090,30 @@ public func FfiConverterTypeFfiWriteError_lift(_ buf: RustBuffer) throws -> FfiW
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionUInt64: FfiConverterRustBuffer {
+    typealias SwiftType = UInt64?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterUInt64.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterUInt64.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionString: FfiConverterRustBuffer {
     typealias SwiftType = String?
 
@@ -2088,23 +2357,23 @@ fileprivate struct FfiConverterSequenceDouble: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-fileprivate struct FfiConverterSequenceTypeFfiPart: FfiConverterRustBuffer {
-    typealias SwiftType = [FfiPart]
+fileprivate struct FfiConverterSequenceTypeFfiPartInfo: FfiConverterRustBuffer {
+    typealias SwiftType = [FfiPartInfo]
 
-    public static func write(_ value: [FfiPart], into buf: inout [UInt8]) {
+    public static func write(_ value: [FfiPartInfo], into buf: inout [UInt8]) {
         let len = Int32(value.count)
         writeInt(&buf, len)
         for item in value {
-            FfiConverterTypeFfiPart.write(item, into: &buf)
+            FfiConverterTypeFfiPartInfo.write(item, into: &buf)
         }
     }
 
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [FfiPart] {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [FfiPartInfo] {
         let len: Int32 = try readInt(&buf)
-        var seq = [FfiPart]()
+        var seq = [FfiPartInfo]()
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
-            seq.append(try FfiConverterTypeFfiPart.read(from: &buf))
+            seq.append(try FfiConverterTypeFfiPartInfo.read(from: &buf))
         }
         return seq
     }
@@ -2187,11 +2456,26 @@ fileprivate struct FfiConverterSequenceTypeFfiThreeMfObject: FfiConverterRustBuf
 /**
  * Reads a file's bytes into a mesh in millimetres with Z up.
  */
-public func readMesh(data: Data, format: FfiFormat, options: FfiReadOptions, resources: FfiResources?)throws  -> FfiMesh  {
-    return try  FfiConverterTypeFfiMesh_lift(try rustCallWithError(FfiConverterTypeFfiFormatError_lift) {
+public func readMesh(data: Data, format: FfiFormat, options: FfiReadOptions, resources: FfiResources?)throws  -> FfiReadMesh  {
+    return try  FfiConverterTypeFfiReadMesh_lift(try rustCallWithError(FfiConverterTypeFfiFormatError_lift) {
         uniffiCallStatus in
     uniffi_sampo3d_formats_ffi_fn_func_read_mesh(
         FfiConverterData.lower(data),
+        FfiConverterTypeFfiFormat_lower(format),
+        FfiConverterTypeFfiReadOptions_lower(options),
+        FfiConverterOptionTypeFfiResources.lower(resources),uniffiCallStatus
+    )
+})
+}
+/**
+ * Reads the file at `path` into a mesh in millimetres with Z up. A binary STL streams from the
+ * file, so its bytes are never held whole; other formats read the whole file first.
+ */
+public func readMeshFile(path: String, format: FfiFormat, options: FfiReadOptions, resources: FfiResources?)throws  -> FfiReadMesh  {
+    return try  FfiConverterTypeFfiReadMesh_lift(try rustCallWithError(FfiConverterTypeFfiFormatError_lift) {
+        uniffiCallStatus in
+    uniffi_sampo3d_formats_ffi_fn_func_read_mesh_file(
+        FfiConverterString.lower(path),
         FfiConverterTypeFfiFormat_lower(format),
         FfiConverterTypeFfiReadOptions_lower(options),
         FfiConverterOptionTypeFfiResources.lower(resources),uniffiCallStatus
@@ -2239,13 +2523,31 @@ private let initializationResult: InitializationResult = {
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
-    if (uniffi_sampo3d_formats_ffi_checksum_func_read_mesh() != 32453) {
+    if (uniffi_sampo3d_formats_ffi_checksum_func_read_mesh() != 55699) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sampo3d_formats_ffi_checksum_func_read_mesh_file() != 4139) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sampo3d_formats_ffi_checksum_func_write_3mf() != 26665) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sampo3d_formats_ffi_checksum_func_write_stl() != 18751) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sampo3d_formats_ffi_checksum_method_ffireadmesh_info() != 20395) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sampo3d_formats_ffi_checksum_method_ffireadmesh_take_colors() != 13530) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sampo3d_formats_ffi_checksum_method_ffireadmesh_take_indices() != 4998) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sampo3d_formats_ffi_checksum_method_ffireadmesh_take_normals() != 20134) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sampo3d_formats_ffi_checksum_method_ffireadmesh_take_positions() != 27312) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sampo3d_formats_ffi_checksum_method_ffiresources_load() != 42662) {

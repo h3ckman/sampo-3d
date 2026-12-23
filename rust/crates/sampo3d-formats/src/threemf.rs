@@ -454,6 +454,7 @@ pub fn read(data: &[u8], options: &ReadOptions) -> Result<Mesh> {
         parts: emitter.parts,
         source_unit: unit,
         format: Format::ThreeMf,
+        reduced_from: None,
     })
 }
 
