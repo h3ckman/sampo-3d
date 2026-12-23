@@ -9,7 +9,8 @@
 //!
 //! On one device, offscreen at 1024 × 1024 (no surface, no vsync), three parts:
 //! - **buffers:** 1,000 buffers of 64 KiB created, then released, in each of `BATCHES` batches;
-//!   a sample is one batch's time per buffer, in seconds;
+//!   a sample is one batch's time per buffer, in seconds, its release included (an empty
+//!   submission after the drop, since wgpu frees dropped resources when the queue submits);
 //! - **textures:** 100 textures of 512 × 512 RGBA8 created, then released, the same way;
 //! - **frames:** a UV sphere of 100,352 triangles that the bench makes itself, drawn `FRAMES`
 //!   times; a sample is one frame, drawn and waited for, in seconds.
@@ -121,6 +122,8 @@ fn batches<T>(
             peak.read(context);
             let start = Instant::now();
             drop(made);
+            // wgpu frees dropped resources when the queue next submits.
+            context.queue().submit([]);
             context.wait_idle().expect("the GPU idles");
             (created + start.elapsed()).as_secs_f64() / count as f64
         })
@@ -128,6 +131,7 @@ fn batches<T>(
 }
 
 fn main() {
+    let load_at_start = run::load_average();
     let context = match Context::new_blocking(None) {
         Ok(c) => c,
         Err(e) => {
@@ -227,6 +231,7 @@ fn main() {
 
     let mut file = run::run_file("cargo-bench", benchmarks);
     file["environment"]["renderer"] = json!(context.adapter_description());
+    file["environment"]["loadAverage"] = load_at_start;
     file["environment"]["loadAverageAtEnd"] = run::load_average();
     file["inputs"] = json!({
         "memoryCounters": counters,
