@@ -126,13 +126,12 @@ import Sampo3DFormats
                        "additionalProperties": false},
           "form": {"groups": []}, "outputs": [{"id": "spacer", "title": "Spacer"}]}]
         """
-        let manifests = Generators.manifests(fromJSON: json)
+        let manifests = try Generators.manifests(fromJSON: json)
         let manifest = try #require(manifests.first)
         #expect(manifest.id == "spacer" && manifest.version == 3 && manifest.core == "1.0")
         #expect(manifest.title == "Spacer" && manifest.summary == "A round spacer." && manifest.category == "parts")
         #expect(manifest.keywords == ["spacer", "washer"])
         #expect(manifest.value.object?["settings"]?.object?["properties"]?.object?["height"]?.object?["title"] == "Height")
-        #expect(Generators.manifests(fromJSON: "not json").isEmpty)
     }
 
     @Test func buildsANameKeychainWithItsDefaults() async throws {
@@ -347,20 +346,17 @@ import Sampo3DFormats
         #expect(!Generators.fonts.contains { $0.id == "my-font" })
     }
 
-    @Test func readsFontsFromJSON() {
+    @Test func readsFontsFromJSON() throws {
         let json = """
         [{"id": "a", "name": "A", "group": "mono", "joins_letters": false, "needs_big_sizes": true,
           "bundled": true, "license": "OFL-1.1", "sha256": "00"},
-         {"id": "b", "name": "B", "group": "someday", "joins_letters": false, "needs_big_sizes": false,
-          "bundled": true, "license": null, "sha256": "11"},
          {"id": "c", "name": "C", "group": null, "joins_letters": true, "needs_big_sizes": false,
           "bundled": false, "license": null, "sha256": "22"}]
         """
-        let fonts = GeneratorFont.fonts(fromJSON: json)
+        let fonts = try GeneratorFont.fonts(fromJSON: json)
         #expect(fonts.map(\.id) == ["a", "c"])
         #expect(fonts.first == GeneratorFont(id: "a", name: "A", group: .mono, joinsLetters: false,
                                              needsBigSizes: true, isBundled: true, license: "OFL-1.1", sha256: "00"))
-        #expect(GeneratorFont.fonts(fromJSON: "nope").isEmpty)
     }
 }
 

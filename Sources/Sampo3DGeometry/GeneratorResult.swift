@@ -103,7 +103,8 @@ public enum GeneratorError: Error, Hashable, Sendable, LocalizedError {
     /// The values or the context had no JSON form (`what` is `values` or `context`), such as a
     /// number that isn't finite.
     case notJSON(what: String, reason: String)
-    /// A bug in the core, never in the values.
+    /// A bug in the core or in its bridge to Swift, never in the values: the core panicked, or it
+    /// answered with JSON these types can't read (the reason names what, and why).
     case panicked(String)
 
     /// A description for logs; the app shows findings through its own localized messages.
