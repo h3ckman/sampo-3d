@@ -1448,6 +1448,8 @@ dependencies = [
  "libc",
  "manifold-rust",
  "meshoptimizer-rs",
+ "objc2-metal",
+ "pollster",
  "rustybuzz",
  "sampo3d-catalog",
  "sampo3d-field",
@@ -1456,6 +1458,7 @@ dependencies = [
  "sampo3d-mesh",
  "sampo3d-text",
  "serde_json",
+ "wgpu",
 ]
 
 [[package]]

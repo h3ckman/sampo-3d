@@ -27,6 +27,14 @@ sampo3d-text.workspace = true
 rustybuzz.workspace = true
 # The geometry benchmark: the kernel itself, for a boolean with a cancel token.
 manifold-rust.workspace = true
+# The zero-copy benchmark (h3ckman/sampo-3d#94): the GPU decoder on a device of its own, and the
+# host's Metal buffer.
+sampo3d-field = { path = "../sampo3d-field" }
+pollster.workspace = true
+
+[target.'cfg(target_vendor = "apple")'.dev-dependencies]
+wgpu = { workspace = true, features = ["metal"] }
+objc2-metal = { version = "0.3.2", default-features = false, features = ["std", "MTLAllocation", "MTLBuffer", "MTLDevice", "MTLResource"] }
 
 [[bench]]
 name = "simplifier"
@@ -38,6 +46,10 @@ harness = false
 
 [[bench]]
 name = "geometry"
+harness = false
+
+[[bench]]
+name = "zero_copy"
 harness = false
 
 # Binary size (scripts/simplifier-size.sh): tiny iOS libraries, compared stripped.

@@ -147,7 +147,7 @@ The G-code layer (`sampo3d-render`'s `layers::gcode`) adds no crates. It came fr
 
 ## Photo to 3D
 
-`sampo3d-field` and `sampo3d-field-ffi` (a triplane or grid to a printable mesh) add no crates: their dependencies (`serde`, `serde_json`, `wgpu`, `pollster`, `bytemuck`, `uniffi`) are listed above and below. Check with `cargo tree -p sampo3d-field-ffi -e normal,build --prefix none --format '{p} {l}' --target aarch64-apple-ios`. Tests only: `jsonschema` (MIT) checks `spec/formats`' examples against their schemas, and `naga` validates the decoder's shader. The decoder follows TripoSR's code (MIT, Stability AI and Tripo AI): its arithmetic is reimplemented, not copied. The marching-cubes case table is built from our own rule, not copied from any table.
+`sampo3d-field` and `sampo3d-field-ffi` (a triplane or grid to a printable mesh) add no crates: their dependencies (`serde`, `serde_json`, `wgpu`, `pollster`, `bytemuck`, `uniffi`, and on Apple platforms `objc2` and `objc2-metal` for the host's Metal buffers, [#94](https://github.com/h3ckman/sampo-3d/issues/94)) are listed above and below, and `sampo3d-field-ffi` links the renderer (`sampo3d-render`) for its GPU context. Check with `cargo tree -p sampo3d-field-ffi -e normal,build --prefix none --format '{p} {l}' --target aarch64-apple-ios`. Tests only: `jsonschema` (MIT) checks `spec/formats`' examples against their schemas, and `naga` validates the decoder's shader. The decoder follows TripoSR's code (MIT, Stability AI and Tripo AI): its arithmetic is reimplemented, not copied. The marching-cubes case table is built from our own rule, not copied from any table.
 
 ## Benchmarks (never shipped)
 
