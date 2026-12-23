@@ -1,8 +1,8 @@
 {
   "about": "The published Sampo3DFFI.xcframework that Package.swift uses when there is no local build (rust/build); written by scripts/release-binaries.sh.",
   "binary": {
-    "version": "0.8.0",
-    "url": "https://github.com/h3ckman/sampo-3d/releases/download/0.8.0/Sampo3DFFI.xcframework.zip",
-    "checksum": "c4fdeb742ecdc4c9513dec3fc2dcf71d333401cf0659755653c86b8313e74fd5"
+    "version": "0.9.0",
+    "url": "https://github.com/h3ckman/sampo-3d/releases/download/0.9.0/Sampo3DFFI.xcframework.zip",
+    "checksum": "c39164ef58ec55adb81ae3cfdadff9c1534346d5f7163540b6dbb78412b7c47b"
   }
 }
