@@ -16,13 +16,13 @@ crate-type = ["staticlib"]
 
 # Each part is a feature, on by default; a build without one leaves its crate out.
 [features]
-default = ["formats", "render", "generators", "field"]
+default = ["formats", "render", "generators", "field", "memory-counters"]
 formats = ["dep:sampo3d-formats-ffi"]
 render = ["dep:sampo3d-render"]
 generators = ["dep:sampo3d-generators-ffi"]
 field = ["dep:sampo3d-field-ffi"]
-# wgpu's memory counters in the renderer (vkr_context_gpu_memory); off until their cost is
-# weighed for release builds (h3ckman/sampo-3d#78).
+# wgpu's memory counters in the renderer (vkr_context_gpu_memory). Their cost on a Mac was within
+# the run-to-run noise (sampo3d-bench's render benchmark, h3ckman/sampo-3d#108).
 memory-counters = ["sampo3d-render?/memory-counters"]
 
 [dependencies]

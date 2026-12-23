@@ -67,8 +67,9 @@ pub unsafe extern "C" fn vkr_context_memory_budget(
     })
 }
 
-/// Fills `out` with what the context's buffers and textures hold now.
-/// `VKR_ERR_UNAVAILABLE` in a library built without the `memory-counters` feature.
+/// Fills `out` with what the context's buffers and textures hold now, from wgpu's counters,
+/// which the Apple library (`sampo3d-ffi`) builds in by default. `VKR_ERR_UNAVAILABLE` in a
+/// library built without `sampo3d-render`'s `memory-counters` feature.
 ///
 /// # Safety
 /// `context` came from `vkr_context_create`; `out` is a valid pointer.

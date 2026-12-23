@@ -17,7 +17,8 @@ crate-type = ["rlib"]
 
 [features]
 # wgpu's internal counters, so `Context::gpu_memory` can read what buffers and textures hold.
-# Off by default until its cost is weighed for release builds (h3ckman/sampo-3d#78).
+# Optional here, so the portable and WASM builds never count; sampo3d-ffi turns it on for the
+# Apple library (h3ckman/sampo-3d#108).
 memory-counters = ["wgpu/counters"]
 
 [dependencies]
