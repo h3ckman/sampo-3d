@@ -70,13 +70,15 @@
           }
         },
         "wgpu": {
-          "description": "wgpu's view of the same adapter, as Sampo3D's renderer would open it; or why it wasn't read.",
+          "description": "wgpu's view of the same GPU, from Sampo3D's render context (Sampo3DRender's GPUFacts); or why it couldn't be read.",
           "oneOf": [
             {
               "type": "object",
-              "required": ["maxBufferSize", "maxStorageBufferBindingSize", "shaderF16"],
+              "required": ["adapter", "backend", "maxBufferSize", "maxStorageBufferBindingSize", "shaderF16"],
               "additionalProperties": false,
               "properties": {
+                "adapter": { "type": "string", "description": "The adapter's name, as Sampo3DRender's GPUFacts gives it." },
+                "backend": { "enum": ["noop", "vulkan", "metal", "dx12", "gl", "browserWebGPU"] },
                 "maxBufferSize": { "type": "integer", "minimum": 0 },
                 "maxStorageBufferBindingSize": { "type": "integer", "minimum": 0 },
                 "shaderF16": { "type": "boolean" }

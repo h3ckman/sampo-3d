@@ -97,17 +97,20 @@ each step until iOS ends the app. The next launch turns that log into a device p
 `Documents/MemoryProbe/<date>-<model>/`. A simulator isn't killed for memory, so there the probe
 stops itself at 4 GiB; only a device gives a real limit.
 
-On a device, with `Configuration/Team.local.xcconfig` set up as above and the device's name in
-place of `<device>` and your team in place of `<TEAM>`, from the repository's root:
+The probe reads wgpu's limits through `RenderContext.gpuFacts()`, which no release carries
+yet, so it builds against the local XCFramework. On a device, with
+`Configuration/Team.local.xcconfig` set up as above and the device's name in place of
+`<device>` and your team in place of `<TEAM>`, from the repository's root:
 
-1. `xcodebuild build -project Examples/ViewingModels/ViewingModels.xcodeproj -scheme ViewingModels -configuration Debug -destination "platform=iOS,name=<device>" -derivedDataPath .build/memory-probe -allowProvisioningUpdates`
-2. `xcrun devicectl device install app --device "<device>" .build/memory-probe/Build/Products/Debug-iphoneos/ViewingModels.app`
-3. `xcrun devicectl device process launch --device "<device>" org.sampo3d.samples.ViewingModels<TEAM> -MemoryProbe run`, then wait until the app is gone (about a minute).
-4. `xcrun devicectl device process launch --device "<device>" org.sampo3d.samples.ViewingModels<TEAM>`, which writes the profile.
-5. `xcrun devicectl device copy from --device "<device>" --domain-type appDataContainer --domain-identifier org.sampo3d.samples.ViewingModels<TEAM> --source Documents/MemoryProbe --destination ~/Desktop/memory-probe`
+1. `scripts/build-ffi.sh --slice ios --slice ios-simulator --slice macos`
+2. `xcodebuild build -project Examples/ViewingModels/ViewingModels.xcodeproj -scheme ViewingModels -configuration Debug -destination "platform=iOS,name=<device>" -derivedDataPath .build/memory-probe -allowProvisioningUpdates`
+3. `xcrun devicectl device install app --device "<device>" .build/memory-probe/Build/Products/Debug-iphoneos/ViewingModels.app`
+4. `xcrun devicectl device process launch --device "<device>" org.sampo3d.samples.ViewingModels<TEAM> -MemoryProbe run`, then wait until the app is gone (about a minute).
+5. `xcrun devicectl device process launch --device "<device>" org.sampo3d.samples.ViewingModels<TEAM>`, which writes the profile.
+6. `xcrun devicectl device copy from --device "<device>" --domain-type appDataContainer --domain-identifier org.sampo3d.samples.ViewingModels<TEAM> --source Documents/MemoryProbe --destination ~/Desktop/memory-probe`
 
 To measure with the increased-memory-limit entitlement on, add
-`CODE_SIGN_ENTITLEMENTS=Configuration/MemoryProbe.entitlements` to step 1 and repeat the steps;
+`CODE_SIGN_ENTITLEMENTS=Configuration/MemoryProbe.entitlements` to step 2 and repeat steps 2 to 6;
 the profile's `increasedMemoryLimit` says which way it was signed.
 
 ## Test

@@ -18,6 +18,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use crate::layers::PreparedMesh;
 use crate::{BedStyle, Context, Error, FrameInput, HandleShape, Pick, Scene, Target};
 
+pub mod facts;
 pub mod gcode;
 
 pub const VKR_OK: i32 = 0;

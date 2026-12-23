@@ -87,6 +87,21 @@
 #define VKR_HANDLE_TORUS 6
 
 /*
+ The graphics API wgpu drives the GPU through, as `VkrGpuFacts.backend` names it.
+ */
+#define VKR_BACKEND_NOOP 0
+
+#define VKR_BACKEND_VULKAN 1
+
+#define VKR_BACKEND_METAL 2
+
+#define VKR_BACKEND_DX12 3
+
+#define VKR_BACKEND_GL 4
+
+#define VKR_BACKEND_BROWSER_WEBGPU 5
+
+/*
  `VKRGCodeState.coloring`: by line type, speed, fan, layer height, line width, volumetric
  flow, tool.
  */
@@ -200,6 +215,32 @@ typedef struct {
   uint32_t object;
   float point[3];
 } VKRPick;
+
+/*
+ What the GPU offers, as the renderer opened it.
+ */
+typedef struct {
+  /*
+   The adapter's name, NUL-terminated, cut at a character boundary to fit.
+   */
+  char adapter_name[128];
+  /*
+   A `VKR_BACKEND_*` value.
+   */
+  uint32_t backend;
+  /*
+   The largest buffer the renderer's device may make, in bytes.
+   */
+  uint64_t max_buffer_size;
+  /*
+   The largest storage buffer a shader may bind, in bytes.
+   */
+  uint64_t max_storage_buffer_binding_size;
+  /*
+   Whether the adapter supports 16-bit floats in shaders (`SHADER_F16`).
+   */
+  bool shader_f16;
+} VkrGpuFacts;
 
 /*
  One move's 16 bytes beside its 12-byte end point (`VKRGCodeSegment`).
@@ -585,6 +626,14 @@ void vkr_target_destroy(VKRTarget *target);
  `frame` is null or valid.
  */
 void vkr_frame_init(VKRFrame *frame);
+
+/*
+ Fills `out` with what the context's GPU offers.
+
+ # Safety
+ `context` came from `vkr_context_create`; `out` is a valid pointer.
+ */
+int32_t vkr_context_gpu_facts(const VKRContext *context, VkrGpuFacts *out);
 
 /*
  The most moves one G-code layer can hold on this device.

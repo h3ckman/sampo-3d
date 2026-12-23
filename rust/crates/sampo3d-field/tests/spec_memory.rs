@@ -6,7 +6,9 @@
 use std::path::PathBuf;
 
 fn spec(name: &str) -> serde_json::Value {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../spec/memory").join(name);
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../spec/memory")
+        .join(name);
     let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     serde_json::from_str(&text).unwrap()
 }
@@ -28,7 +30,10 @@ fn every_device_profile_example_matches_the_schema() {
     let validator = validator();
     for name in names {
         let example = spec(&format!("examples/{name}"));
-        let errors: Vec<String> = validator.iter_errors(&example).map(|e| e.to_string()).collect();
+        let errors: Vec<String> = validator
+            .iter_errors(&example)
+            .map(|e| e.to_string())
+            .collect();
         assert!(errors.is_empty(), "{name}: {errors:?}");
     }
 }

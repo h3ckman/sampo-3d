@@ -42,6 +42,21 @@ pub const PICK_ID_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::R32Uint;
 pub const PICK_POINT_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba32Float;
 const SAMPLE_COUNT: u32 = 4;
 
+/// What a GPU offers, as the renderer opened it: [`Context::gpu_facts`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GpuFacts {
+    /// The adapter's name, such as "Apple M3 Max".
+    pub adapter_name: String,
+    /// The graphics API wgpu drives it through.
+    pub backend: wgpu::Backend,
+    /// The largest buffer the renderer's device may make, in bytes.
+    pub max_buffer_size: u64,
+    /// The largest storage buffer a shader may bind, in bytes.
+    pub max_storage_buffer_binding_size: u64,
+    /// Whether the adapter supports 16-bit floats in shaders (`SHADER_F16`).
+    pub shader_f16: bool,
+}
+
 /// The device, the queue and the frame bind group layout every layer's pipelines start from.
 /// Make one per process and share it.
 pub struct Context {
@@ -148,6 +163,21 @@ impl Context {
     }
 
     /// The GPU and API, such as "Apple M3 Max (Metal)".
+    /// What this GPU offers, as the renderer opened it (forge's 3D memory plan, question 1's
+    /// `GPUFacts`): the buffer limits of the device the renderer holds, and whether the adapter
+    /// supports 16-bit floats in shaders.
+    pub fn gpu_facts(&self) -> GpuFacts {
+        let info = self.adapter.get_info();
+        let limits = self.device.limits();
+        GpuFacts {
+            adapter_name: info.name,
+            backend: info.backend,
+            max_buffer_size: limits.max_buffer_size,
+            max_storage_buffer_binding_size: limits.max_storage_buffer_binding_size,
+            shader_f16: self.adapter.features().contains(wgpu::Features::SHADER_F16),
+        }
+    }
+
     pub fn adapter_description(&self) -> String {
         let info = self.adapter.get_info();
         format!("{} ({:?})", info.name, info.backend)

@@ -30,9 +30,15 @@
       "recommendedMaxWorkingSetSize": 5726797824,
       "maxBufferLength": 4294967296,
       "hasUnifiedMemory": true,
-      "families": ["apple7", "apple8", "apple9"]
+      "families": [
+        "apple7",
+        "apple8",
+        "apple9"
+      ]
     },
     "wgpu": {
+      "adapter": "Apple A19 Pro GPU",
+      "backend": "metal",
       "maxBufferSize": 4294967296,
       "maxStorageBufferBindingSize": 4294967295,
       "shaderF16": true

@@ -2,6 +2,7 @@
 #if DEBUG
 import Foundation
 import Metal
+import Sampo3DRender
 import UIKit
 import os
 
@@ -92,7 +93,7 @@ enum MemoryProbe {
         guard let device = MTLCreateSystemDefaultDevice() else {
             return ["name": "none", "metal": ["recommendedMaxWorkingSetSize": 0, "maxBufferLength": 0,
                                                "hasUnifiedMemory": false],
-                    "wgpu": ["notMeasured": "no Metal device"]]
+                    "wgpu": wgpu()]
         }
         let families: [(MTLGPUFamily, String)] = [
             (.apple1, "apple1"), (.apple2, "apple2"), (.apple3, "apple3"), (.apple4, "apple4"),
@@ -107,8 +108,25 @@ enum MemoryProbe {
                 "hasUnifiedMemory": device.hasUnifiedMemory,
                 "families": families.filter { device.supportsFamily($0.0) }.map(\.1),
             ],
-            "wgpu": ["notMeasured": "the build doesn't expose wgpu's limits to Swift yet (h3ckman/sampo-3d#81)"],
+            "wgpu": wgpu(),
         ]
+    }
+
+    /// wgpu's view of the GPU, from Sampo3D's render context: its limits and SHADER_F16.
+    static func wgpu() -> [String: Any] {
+        guard let context = RenderContext.shared else { return ["notMeasured": "no wgpu render context"] }
+        do {
+            let facts = try context.gpuFacts()
+            return [
+                "adapter": facts.adapterName,
+                "backend": facts.backend.rawValue,
+                "maxBufferSize": facts.maxBufferSize,
+                "maxStorageBufferBindingSize": facts.maxStorageBufferBindingSize,
+                "shaderF16": facts.shaderF16,
+            ]
+        } catch {
+            return ["notMeasured": "the render context couldn't say: \(error)"]
+        }
     }
 
     /// Whether the app is signed with the increased-memory-limit entitlement, read from its own
