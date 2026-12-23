@@ -31,6 +31,8 @@ wgpu = { workspace = true, features = ["vulkan"], optional = true }
 # Checks spec/formats' examples against their schemas (tests only; MIT).
 jsonschema = { version = "0.67", default-features = false }
 naga.workspace = true
+# Reads the golden reference meshes (PLY) in tests/golden.rs.
+sampo3d-formats.workspace = true
 
 # Times the GPU decoder too, so it needs it.
 [[example]]

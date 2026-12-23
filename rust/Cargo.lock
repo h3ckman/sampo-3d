@@ -1415,6 +1415,7 @@ dependencies = [
  "jsonschema",
  "naga",
  "pollster",
+ "sampo3d-formats",
  "sampo3d-mesh",
  "serde",
  "serde_json",
