@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import Foundation
 import Sampo3DFormats
-import Sampo3DGeometry
+@testable import Sampo3DGeometry
 import Testing
 
 /// A box from `low` to `high`, outward faces, eight shared corners, as one part.
@@ -74,6 +74,21 @@ private func punchedAndSplit(_ mesh: ViewportMesh, drop: (SIMD3<Float>) -> Bool)
 
 /// forge-ios MeshKit's tools through the Swift API (the Rust tests carry every MeshKit case).
 @Suite struct MeshToolsTests {
+    @Test func aMeshFromTheCoreWithFloatsLeftOverIsAnError() {
+        let error = #expect(throws: MeshToolError.self) {
+            try box().like(positions: [0, 0, 0, 1, 1], indices: [], from: "repair")
+        }
+        #expect(error == .panicked("the core's mesh from repair has 5 position floats, not three per position"))
+    }
+
+    @Test func aMeshFromTheCoreKeepsTheSourcesUnitAndFormat() throws {
+        let source = ViewportMesh(parts: [], sourceUnit: .inches, format: .obj)
+        let mesh = try source.like(positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2], from: "repair")
+        #expect(mesh.parts.map(\.positions) == [[[0, 0, 0], [1, 0, 0], [0, 1, 0]]])
+        #expect(mesh.parts.map(\.indices) == [[0, 1, 2]])
+        #expect(mesh.sourceUnit == .inches && mesh.format == .obj)
+    }
+
     @Test func seamsWeldIntoOneWatertightPiece() async throws {
         let scan = split(box())
         #expect(try !scan.health.isWatertight)
