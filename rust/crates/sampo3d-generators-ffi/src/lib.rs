@@ -18,7 +18,7 @@
 #![forbid(unsafe_code)]
 
 use std::any::Any;
-use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::panic::{AssertUnwindSafe, UnwindSafe, catch_unwind};
 use std::sync::{Arc, OnceLock};
 
 use sampo3d_generators::{BuildError, Built, CancelFlag, Context, Finding, Preview, Registry};
@@ -242,18 +242,27 @@ pub fn core_version() -> String {
 }
 
 /// Every shipped generator's manifest (forge `spec/generator.schema.json`, format 2), as a JSON
-/// array in the registry's order. Hidden generators aren't listed.
+/// array in the registry's order. Hidden generators aren't listed. A panic while listing is a
+/// bug, reported as `Panicked`, never an empty list.
 #[uniffi::export]
-pub fn manifests() -> String {
-    catch_unwind(|| to_json(&shipped().all())).unwrap_or_else(|_| "[]".to_owned())
+pub fn manifests() -> Result<String, GeneratorsError> {
+    listing(|| to_json(&shipped().all()))
 }
 
 /// Every font the text generators can use, as a JSON array in picker order (bundled fonts first,
 /// then registered ones): each `{id, name, group, joins_letters, needs_big_sizes, bundled,
-/// license, sha256}`, `group` and `license` `null` for a registered font.
+/// license, sha256}`, `group` and `license` `null` for a registered font. A panic while listing
+/// is a bug, reported as `Panicked`, never an empty list.
 #[uniffi::export]
-pub fn fonts() -> String {
-    catch_unwind(|| to_json(&sampo3d_catalog::fonts())).unwrap_or_else(|_| "[]".to_owned())
+pub fn fonts() -> Result<String, GeneratorsError> {
+    listing(|| to_json(&sampo3d_catalog::fonts()))
+}
+
+/// A list as JSON, from `list`; a panic while listing is [`GeneratorsError::Panicked`].
+fn listing(list: impl FnOnce() -> String + UnwindSafe) -> Result<String, GeneratorsError> {
+    catch_unwind(list).map_err(|payload| GeneratorsError::Panicked {
+        reason: panic_reason(payload),
+    })
 }
 
 /// Adds a font file (TrueType or OpenType), such as one of the device's own, under `id`, so a
@@ -450,7 +459,7 @@ mod tests {
 
     #[test]
     fn the_self_test_is_hidden_but_buildable() {
-        let listed: Vec<Value> = serde_json::from_str(&manifests()).unwrap();
+        let listed: Vec<Value> = serde_json::from_str(&manifests().unwrap()).unwrap();
         assert!(listed.iter().all(|m| m["id"] != selftest::ID));
         assert_eq!(check(selftest::ID.into(), "{}".into(), "".into()), "[]");
         assert!(hidden().lint().is_empty(), "{:?}", hidden().lint());
@@ -568,7 +577,7 @@ mod tests {
 
     #[test]
     fn the_catalog_is_listed() {
-        let listed: Vec<Value> = serde_json::from_str(&manifests()).unwrap();
+        let listed: Vec<Value> = serde_json::from_str(&manifests().unwrap()).unwrap();
         let ids: Vec<&str> = listed.iter().map(|m| m["id"].as_str().unwrap()).collect();
         assert_eq!(
             ids,
@@ -595,7 +604,7 @@ mod tests {
 
     #[test]
     fn fonts_are_listed_and_registered() {
-        let listed: Vec<Value> = serde_json::from_str(&fonts()).unwrap();
+        let listed: Vec<Value> = serde_json::from_str(&fonts().unwrap()).unwrap();
         let fredoka = listed.iter().find(|f| f["id"] == "fredoka-bold").unwrap();
         for key in [
             "id",
@@ -654,6 +663,17 @@ mod tests {
     fn panics_become_reasons() {
         let payload = catch_unwind(|| panic!("boom")).unwrap_err();
         assert_eq!(panic_reason(payload), "boom");
+    }
+
+    #[test]
+    fn a_panic_while_listing_is_reported_not_an_empty_list() {
+        let listed = listing(|| panic!("listing broke"));
+        assert_eq!(
+            listed,
+            Err(GeneratorsError::Panicked {
+                reason: "listing broke".to_owned()
+            })
+        );
     }
 
     #[test]
