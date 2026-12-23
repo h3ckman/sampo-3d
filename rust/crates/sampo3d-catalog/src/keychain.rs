@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 //! `text-keychain`: Name Keychain.
 
-use sampo3d_generators::{Build, BuildError, Context, Finding, Generator, Parts, SettingEnum};
+use sampo3d_generators::{
+    Build, BuildError, Context, Finding, Generator, Parts, Preview, PreviewPart, SettingEnum,
+};
 use sampo3d_geometry::{Shape, Solid};
+use sampo3d_text::TextOutline;
 
-use crate::text::{lay_out, plate_outline, text_findings};
+use crate::text::{glyph_meshes, lay_out, plate_outline, text_findings};
 
 /// Which end of the keychain the ring hole is on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, SettingEnum)]
@@ -74,7 +77,7 @@ impl Keychain {
     }
 
     /// The plate and the letters in 2D, centered, and the ring hole's center when there is one.
-    fn outlines(&self) -> Result<(Shape, Shape, Option<[f64; 2]>), BuildError> {
+    fn outlines(&self) -> Result<Outlines, BuildError> {
         let laid = lay_out(&self.text, &self.font, self.letter_height)?;
         let letters = laid.shape.check()?;
         let bridge = (0.4 * self.letter_height).max(2.0);
@@ -108,17 +111,29 @@ impl Keychain {
             -(bounds.min[0] + bounds.max[0]) / 2.0,
             -(bounds.min[1] + bounds.max[1]) / 2.0,
         ];
-        Ok((
-            plate.translate(centre),
-            letters.translate(centre),
-            hole_centre.map(|h| [h[0] + centre[0], h[1] + centre[1]]),
-        ))
+        Ok(Outlines {
+            plate: plate.translate(centre),
+            letters: letters.translate(centre),
+            hole_centre: hole_centre.map(|h| [h[0] + centre[0], h[1] + centre[1]]),
+            text: laid.outline,
+            centre,
+        })
     }
 
     /// Where the ring hole's center lands in the built part, if it has one.
     pub fn hole_centre(&self) -> Result<Option<[f64; 2]>, BuildError> {
-        Ok(self.outlines()?.2)
+        Ok(self.outlines()?.hole_centre)
     }
+}
+
+/// A keychain in 2D, centered: what its build and its preview both extrude.
+struct Outlines {
+    plate: Shape,
+    letters: Shape,
+    hole_centre: Option<[f64; 2]>,
+    /// The laid-out text, each glyph on its own, before centering by `centre`.
+    text: TextOutline,
+    centre: [f64; 2],
 }
 
 fn empty() -> BuildError {
@@ -134,7 +149,7 @@ impl Build for Keychain {
 
     fn build(&self, cx: &Context) -> Result<Parts, BuildError> {
         cx.checkpoint()?;
-        let (plate, letters, _) = self.outlines()?;
+        let Outlines { plate, letters, .. } = self.outlines()?;
         cx.checkpoint()?;
         let base = plate.extrude(self.plate_thickness);
         let raised = letters
@@ -143,5 +158,30 @@ impl Build for Keychain {
         let body: Solid = base.union(&raised).check()?;
         cx.checkpoint()?;
         Ok(Parts::one("keychain", body.to_mesh()))
+    }
+
+    /// The build's plate (with its ring tab and hole) and each letter standing on it, as
+    /// separate shells: no 3D union. Its bounds are the build's, since the plate holds every
+    /// letter and the heights are the same.
+    fn preview(&self, cx: &Context) -> Result<Preview, BuildError> {
+        cx.checkpoint()?;
+        let outlines = self.outlines()?;
+        cx.checkpoint()?;
+        let base = outlines
+            .plate
+            .extrude(self.plate_thickness)
+            .check()?
+            .to_mesh();
+        let letters = glyph_meshes(
+            &outlines.text,
+            outlines.centre,
+            self.raised,
+            self.plate_thickness,
+        )?;
+        cx.checkpoint()?;
+        Ok(Preview::Separate(vec![PreviewPart::new(
+            "keychain",
+            std::iter::once(&base).chain(&letters),
+        )]))
     }
 }

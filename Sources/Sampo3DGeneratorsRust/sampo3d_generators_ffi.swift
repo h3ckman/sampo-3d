@@ -1165,6 +1165,185 @@ public func FfiConverterTypePartStats_lift(_ buf: RustBuffer) throws -> PartStat
 
 
 /**
+ * One output as a preview draws it: its pieces (a plate, each letter) as separate closed shells
+ * in one mesh, not one solid. For the screen only: never saved, printed or exported.
+ */
+public struct PreviewPart: Equatable, Hashable {
+    /**
+     * One of the manifest's `outputs`, the one this previews.
+     */
+    public var id: String
+    /**
+     * x, y, z per position, millimeters, Z up.
+     */
+    public var positions: [Float]
+    /**
+     * Three per triangle, counter-clockwise seen from outside.
+     */
+    public var indices: [UInt32]
+    /**
+     * `None` for a part without positions.
+     */
+    public var bounds: PartBounds?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * One of the manifest's `outputs`, the one this previews.
+         */id: String, 
+        /**
+         * x, y, z per position, millimeters, Z up.
+         */positions: [Float], 
+        /**
+         * Three per triangle, counter-clockwise seen from outside.
+         */indices: [UInt32], 
+        /**
+         * `None` for a part without positions.
+         */bounds: PartBounds?) {
+        self.id = id
+        self.positions = positions
+        self.indices = indices
+        self.bounds = bounds
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PreviewPart: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePreviewPart: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PreviewPart {
+        return
+            try PreviewPart(
+                id: FfiConverterString.read(from: &buf), 
+                positions: FfiConverterSequenceFloat.read(from: &buf), 
+                indices: FfiConverterSequenceUInt32.read(from: &buf), 
+                bounds: FfiConverterOptionTypePartBounds.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PreviewPart, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterSequenceFloat.write(value.positions, into: &buf)
+        FfiConverterSequenceUInt32.write(value.indices, into: &buf)
+        FfiConverterOptionTypePartBounds.write(value.bounds, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePreviewPart_lift(_ buf: RustBuffer) throws -> PreviewPart {
+    return try FfiConverterTypePreviewPart.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypePreviewPart_lower(_ value: PreviewPart) -> RustBuffer {
+    return FfiConverterTypePreviewPart.lower(value)
+}
+
+
+/**
+ * A finished preview.
+ */
+public struct PreviewedParts: Equatable, Hashable {
+    public var content: PreviewContent
+    /**
+     * The check's warnings, with `parts.larger_than_bed` as a build adds it: a JSON array of
+     * findings.
+     */
+    public var findingsJson: String
+    /**
+     * The values filled from the context and defaults, a JSON object.
+     */
+    public var valuesJson: String
+    /**
+     * The box around the preview's own meshes, which `parts.larger_than_bed` is judged by. For a
+     * separate preview it matches the exact build's box because the generator guarantees that;
+     * the tests allow 0.001 mm.
+     */
+    public var bounds: PartBounds?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(content: PreviewContent, 
+        /**
+         * The check's warnings, with `parts.larger_than_bed` as a build adds it: a JSON array of
+         * findings.
+         */findingsJson: String, 
+        /**
+         * The values filled from the context and defaults, a JSON object.
+         */valuesJson: String, 
+        /**
+         * The box around the preview's own meshes, which `parts.larger_than_bed` is judged by. For a
+         * separate preview it matches the exact build's box because the generator guarantees that;
+         * the tests allow 0.001 mm.
+         */bounds: PartBounds?) {
+        self.content = content
+        self.findingsJson = findingsJson
+        self.valuesJson = valuesJson
+        self.bounds = bounds
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PreviewedParts: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePreviewedParts: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PreviewedParts {
+        return
+            try PreviewedParts(
+                content: FfiConverterTypePreviewContent.read(from: &buf), 
+                findingsJson: FfiConverterString.read(from: &buf), 
+                valuesJson: FfiConverterString.read(from: &buf), 
+                bounds: FfiConverterOptionTypePartBounds.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PreviewedParts, into buf: inout [UInt8]) {
+        FfiConverterTypePreviewContent.write(value.content, into: &buf)
+        FfiConverterString.write(value.findingsJson, into: &buf)
+        FfiConverterString.write(value.valuesJson, into: &buf)
+        FfiConverterOptionTypePartBounds.write(value.bounds, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePreviewedParts_lift(_ buf: RustBuffer) throws -> PreviewedParts {
+    return try FfiConverterTypePreviewedParts.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypePreviewedParts_lower(_ value: PreviewedParts) -> RustBuffer {
+    return FfiConverterTypePreviewedParts.lower(value)
+}
+
+
+/**
  * A repaired mesh and what changed.
  */
 public struct RepairedMesh: Equatable, Hashable {
@@ -1874,6 +2053,87 @@ public func FfiConverterTypeMeshToolError_lift(_ buf: RustBuffer) throws -> Mesh
 
 
 /**
+ * What a preview draws.
+ */
+
+public enum PreviewContent: Equatable, Hashable {
+    
+    /**
+     * Each output's pieces as separate shells, without the booleans that join them.
+     */
+    case separate(parts: [PreviewPart]
+    )
+    /**
+     * The exact build: this generator has no faster preview, so this is what Save builds.
+     */
+    case exact(built: BuiltParts
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension PreviewContent: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePreviewContent: FfiConverterRustBuffer {
+    typealias SwiftType = PreviewContent
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PreviewContent {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .separate(parts: try FfiConverterSequenceTypePreviewPart.read(from: &buf)
+        )
+        
+        case 2: return .exact(built: try FfiConverterTypeBuiltParts.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: PreviewContent, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .separate(parts):
+            writeInt(&buf, Int32(1))
+            FfiConverterSequenceTypePreviewPart.write(parts, into: &buf)
+            
+        
+        case let .exact(built):
+            writeInt(&buf, Int32(2))
+            FfiConverterTypeBuiltParts.write(built, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePreviewContent_lift(_ buf: RustBuffer) throws -> PreviewContent {
+    return try FfiConverterTypePreviewContent.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypePreviewContent_lower(_ value: PreviewContent) -> RustBuffer {
+    return FfiConverterTypePreviewContent.lower(value)
+}
+
+
+
+/**
  * [`sampo3d_mesh::Axis`].
  */
 
@@ -2164,6 +2424,31 @@ fileprivate struct FfiConverterSequenceTypeBuiltPart: FfiConverterRustBuffer {
         return seq
     }
 }
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypePreviewPart: FfiConverterRustBuffer {
+    typealias SwiftType = [PreviewPart]
+
+    public static func write(_ value: [PreviewPart], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePreviewPart.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PreviewPart] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PreviewPart]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePreviewPart.read(from: &buf))
+        }
+        return seq
+    }
+}
 /**
  * Checks the values and builds the parts, stopping early once `cancel` is cancelled.
  */
@@ -2224,6 +2509,23 @@ public func manifests() -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
         uniffiCallStatus in
     uniffi_sampo3d_generators_ffi_fn_func_manifests(uniffiCallStatus
+    )
+})
+}
+/**
+ * Checks the values once and returns what to draw while they're being edited: a generator's
+ * separate parts, or its exact build when it has no faster preview, said in
+ * [`PreviewContent`]. Stops early once `cancel` is cancelled. For the screen only: Save, Print
+ * and export call [`build`].
+ */
+public func preview(id: String, valuesJson: String, contextJson: String, cancel: CancelHandle)throws  -> PreviewedParts  {
+    return try  FfiConverterTypePreviewedParts_lift(try rustCallWithError(FfiConverterTypeGeneratorsError_lift) {
+        uniffiCallStatus in
+    uniffi_sampo3d_generators_ffi_fn_func_preview(
+        FfiConverterString.lower(id),
+        FfiConverterString.lower(valuesJson),
+        FfiConverterString.lower(contextJson),
+        FfiConverterTypeCancelHandle_lower(cancel),uniffiCallStatus
     )
 })
 }
@@ -2398,6 +2700,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sampo3d_generators_ffi_checksum_func_manifests() != 31433) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_sampo3d_generators_ffi_checksum_func_preview() != 9860) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_sampo3d_generators_ffi_checksum_func_register_font() != 29189) {

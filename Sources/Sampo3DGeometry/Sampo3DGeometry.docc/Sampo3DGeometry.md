@@ -24,6 +24,19 @@ Builds run off the main actor on a thread of their own. Cancelling the task stop
 its next step, so an editor can drop a stale build as soon as a value changes. Every part the
 core makes is closed and manifold.
 
+While the values are being edited, an editor calls ``Generators/preview(_:values:context:)``
+instead, once per change: it checks the values once, as a build does, and returns what to draw
+with the same findings, size and bed-fit warning. Name Keychain and Name Plate draw their pieces
+unjoined, ``GeneratorPreview/Content/separate(_:)``, which skips the 3D union that makes a
+build slow; every other generator returns its exact build, ``GeneratorPreview/Content/exact(_:)``.
+Only ``Generators/build(_:values:context:)`` makes the parts that are saved, printed or exported.
+
+```swift
+let preview = try await Generators.preview("text-keychain", values: ["text": "Mia"])
+// … draw preview.mesh, show preview.findings and preview.bounds?.size …
+let part = try await Generators.build("text-keychain", values: ["text": "Mia"]) // on Save
+```
+
 The shipped generators: Name Keychain (`text-keychain`), Name Plate (`name-plate`), Spacer
 (`spacer`), Round Holder (`round-holder`), Box with Lid (`box-with-lid`, two parts: `box` and
 `lid`), Block (`block`) and Basic Shape (`basic-shape`: a box, cylinder, tube, hexagonal prism,
@@ -64,6 +77,8 @@ pinned to a release from before it) this module isn't there.
 
 ### Results
 
+- ``GeneratorPreview``
+- ``GeneratorPreviewPart``
 - ``GeneratorResult``
 - ``GeneratorPart``
 - ``GeneratorStats``

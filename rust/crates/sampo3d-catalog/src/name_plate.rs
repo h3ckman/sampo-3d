@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 //! `name-plate`: Name Plate.
 
-use sampo3d_generators::{Build, BuildError, Context, Finding, Generator, Parts, SettingEnum};
+use sampo3d_generators::{
+    Build, BuildError, Context, Finding, Generator, Parts, Preview, PreviewPart, SettingEnum,
+};
 use sampo3d_geometry::{Shape, Solid};
+use sampo3d_text::TextOutline;
 
-use crate::text::{lay_out, plate_outline, text_findings};
+use crate::text::{glyph_meshes, lay_out, plate_outline, text_findings};
 
 /// The plate's outline.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, SettingEnum)]
@@ -84,8 +87,9 @@ pub struct NamePlate {
 }
 
 impl NamePlate {
-    /// The plate and the letters in 2D, both centered on the letters' ink.
-    fn outlines(&self) -> Result<(Shape, Shape), BuildError> {
+    /// The plate and the letters in 2D, both centered on the letters' ink; and the laid-out text
+    /// with the offset that centers it, for a preview's glyphs.
+    fn outlines(&self) -> Result<(Shape, Shape, TextOutline, [f64; 2]), BuildError> {
         let laid = lay_out(&self.text, &self.font, self.letter_height)?;
         let ink = laid.shape.bounds().ok_or_else(|| BuildError::Failed {
             finding: Finding::error("text.empty").about("text"),
@@ -115,7 +119,7 @@ impl NamePlate {
                 plate_outline(&letters, m, (0.4 * self.letter_height).max(2.0))
             }
         };
-        Ok((plate.check()?, letters))
+        Ok((plate.check()?, letters, laid.outline, centre))
     }
 }
 
@@ -138,7 +142,7 @@ impl Build for NamePlate {
 
     fn build(&self, cx: &Context) -> Result<Parts, BuildError> {
         cx.checkpoint()?;
-        let (plate, letters) = self.outlines()?;
+        let (plate, letters, ..) = self.outlines()?;
         cx.checkpoint()?;
         let base = plate.extrude(self.thickness);
         let body: Solid = match self.text_style {
@@ -159,5 +163,35 @@ impl Build for NamePlate {
         .check()?;
         cx.checkpoint()?;
         Ok(Parts::one("plate", body.to_mesh()))
+    }
+
+    /// The build's plate and letters as separate shells, without a 3D boolean: raised letters
+    /// each stand on the plate; cut-in letters are two stacked layers, the whole plate up to the
+    /// floor and the plate less the letters (a 2D difference) above it, the same region the
+    /// build cuts. Its bounds are the build's, since the plate holds every letter.
+    fn preview(&self, cx: &Context) -> Result<Preview, BuildError> {
+        cx.checkpoint()?;
+        let (plate, letters, text, centre) = self.outlines()?;
+        cx.checkpoint()?;
+        let pieces = match self.text_style {
+            TextStyle::Raised => {
+                let mut pieces = vec![plate.extrude(self.thickness).check()?.to_mesh()];
+                pieces.extend(glyph_meshes(&text, centre, self.depth, self.thickness)?);
+                pieces
+            }
+            TextStyle::CutIn => {
+                let floor = self.thickness - self.depth;
+                let top = plate.difference(&letters).check()?;
+                vec![
+                    plate.extrude(floor).check()?.to_mesh(),
+                    top.extrude(self.depth)
+                        .translate([0.0, 0.0, floor])
+                        .check()?
+                        .to_mesh(),
+                ]
+            }
+        };
+        cx.checkpoint()?;
+        Ok(Preview::Separate(vec![PreviewPart::new("plate", &pieces)]))
     }
 }

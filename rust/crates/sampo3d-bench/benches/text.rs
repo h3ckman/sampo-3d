@@ -17,6 +17,12 @@
 //! (`sampo3d-generators/src/registry.rs`, `build_entry`), so the steps' sum plus one check is
 //! reported beside the real build, and a replica that drifts from the generator shows.
 //!
+//! And the editor's keystroke: one `preview` call through the registry, which checks once and
+//! draws the pieces without the 3D union, judged against the pass mark (`PASS_MARK_SECONDS`:
+//! 150 ms at the 95th percentile for 20 characters, in Fredoka and Pacifico alike). Beside it,
+//! the check plus the build, summed run by run: a keystroke without the preview, which checks
+//! twice.
+//!
 //! Measured only: no fixes.
 
 use std::time::Instant;
@@ -28,9 +34,14 @@ use sampo3d_geometry::Shape;
 use sampo3d_text::{LayoutOptions, sha256_hex};
 use serde_json::{Value, json};
 
-/// Version 2: the replica places the letters as the generators do (Name Plate's were left
-/// uncentered in version 1), and the plate step is now its outline and that placement.
-const VERSION: u32 = 2;
+/// Version 3 adds the preview and the check plus the build beside it. Version 2: the
+/// replica places the letters as the generators do (Name Plate's were left uncentered in version
+/// 1), and the plate step is now its outline and that placement.
+const VERSION: u32 = 3;
+/// The pass mark (Alex, 2026-12-23; forge's 3D memory plan, question 8): the preview updates
+/// within 300 ms of the last keystroke at the 95th percentile, for 20 characters, in Fredoka and
+/// Pacifico alike. With the app's 150 ms wait, that leaves 150 ms for the check and the preview.
+const PASS_MARK_SECONDS: f64 = 0.150;
 /// The committed input: its first 5, 20 and 40 characters are the strings typed.
 const TEXT: &str = "Ilmarinen forged the Sampo for the north";
 /// The generators' default font (Latin), and a connected script whose letters overlap, the
@@ -159,7 +170,7 @@ fn main() {
     let context = Context::new(Default::default(), Default::default());
     let mut benchmarks = Vec::new();
     eprintln!(
-        "generator      font          chars  check p50 ms  build p50 ms  build p95 ms  steps+check p50 ms"
+        "generator      font          chars  check p50 ms  build p50 ms  build p95 ms  steps+check p50 ms  check+build p95 ms  preview p95 ms"
     );
     for generator in ["text-keychain", "name-plate"] {
         for font in FONTS {
@@ -183,6 +194,17 @@ fn main() {
                             .expect("it builds"),
                     );
                 });
+                let (preview_cold, preview) = time(|| {
+                    std::hint::black_box(
+                        registry
+                            .preview(generator, &values, &context)
+                            .expect("it previews"),
+                    );
+                });
+                // A keystroke without the preview, run by run: the check, then the build (which
+                // checks again).
+                let check_and_build: Vec<f64> =
+                    check.iter().zip(&build).map(|(c, b)| c + b).collect();
                 let steps = steps(generator, &text, font);
                 let ms = |v: &[f64], q: &str| {
                     sampo3d_bench::stats::summary(v).unwrap()[q]
@@ -194,11 +216,13 @@ fn main() {
                 let step_sum: f64 = steps.iter().map(|(_, _, w)| ms(w, "median")).sum::<f64>()
                     + ms(&check, "median");
                 eprintln!(
-                    "{generator:<14} {font:<13} {n:>5}  {:>12.2}  {:>12.2}  {:>12.2}  {:>12.2}",
+                    "{generator:<14} {font:<13} {n:>5}  {:>12.2}  {:>12.2}  {:>12.2}  {:>18.2}  {:>18.2}  {:>14.2}",
                     ms(&check, "median"),
                     ms(&build, "median"),
                     percentile(&build, 0.95) * 1e3,
                     step_sum,
+                    percentile(&check_and_build, 0.95) * 1e3,
+                    percentile(&preview, 0.95) * 1e3,
                 );
                 let params = format!("font={font},chars={n}");
                 benchmarks.push(run::benchmark(
@@ -214,6 +238,18 @@ fn main() {
                     cold.push((name, *c));
                     samples.push((name, w.clone()));
                 }
+                benchmarks.push(run::benchmark(
+                    &format!("text.keystroke/{generator}.preview[{params}]"),
+                    VERSION,
+                    &[("wallClock", preview_cold)],
+                    &[("wallClock", preview.clone())],
+                    json!({
+                        "p95": percentile(&preview, 0.95),
+                        "checkPlusBuildP95": percentile(&check_and_build, 0.95),
+                        "passMarkSeconds": PASS_MARK_SECONDS,
+                        "withinPassMark": percentile(&preview, 0.95) <= PASS_MARK_SECONDS,
+                    }),
+                ));
                 benchmarks.push(run::benchmark(
                     &format!("text.keystroke/{generator}.build[{params}]"),
                     VERSION,

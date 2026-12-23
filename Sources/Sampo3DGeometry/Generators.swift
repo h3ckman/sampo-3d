@@ -155,6 +155,38 @@ public enum Generators {
         }
     }
 
+    /// Checks the values once, as ``build(_:values:context:)`` does, and returns what to draw
+    /// while they're being edited: an editor's one call per change, with the findings to show,
+    /// the size and the bed-fit warning. It runs on the build threads, at most
+    /// ``maxConcurrentBuilds`` at once, and cancelling the calling task stops it at its next
+    /// step, as for a build.
+    ///
+    /// A generator that has a faster preview (Name Keychain and Name Plate) returns its pieces
+    /// unjoined, ``GeneratorPreview/Content/separate(_:)``; any other returns its exact build,
+    /// ``GeneratorPreview/Content/exact(_:)``. A separate preview is for the screen only: Save,
+    /// Print and export call ``build(_:values:context:)``.
+    ///
+    /// ```swift
+    /// let preview = try await Generators.preview("text-keychain", values: ["text": "Mia"])
+    /// show(preview.mesh, findings: preview.findings, size: preview.bounds?.size)
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - id: The generator's id.
+    ///   - values: Setting id to value; a setting left out takes its default.
+    ///   - context: The printer and preferences, which fill settings that default from them.
+    /// - Returns: What to draw, with warnings such as `parts.larger_than_bed`.
+    /// - Throws: `CancellationError`, or a ``GeneratorError``, as ``build(_:values:context:)``
+    ///   does: ``GeneratorError/invalid(_:)`` with the findings when the values can't build.
+    public static func preview(_ id: String, values: GeneratorValues = [:],
+                               context: GeneratorContext = GeneratorContext()) async throws -> GeneratorPreview {
+        let valuesJSON = GeneratorValue.object(values).jsonString
+        let contextJSON = context.json.jsonString
+        return try await runOnBuildQueue { handle in
+            try runPreview(id, valuesJSON: valuesJSON, contextJSON: contextJSON, cancel: handle)
+        }
+    }
+
     /// Runs `work` on the build queue, at most ``maxConcurrentBuilds`` at once, handing it a
     /// handle that cancelling the calling task cancels. A task cancelled before the call, or
     /// while the work waits its turn, throws `CancellationError` without running it.
@@ -247,10 +279,42 @@ public enum Generators {
         } catch let error as GeneratorsError {
             throw translate(error)
         }
-        let decoder = JSONDecoder()
-        let findings = (try? decoder.decode([GeneratorFinding].self, from: Data(built.findingsJson.utf8))) ?? []
-        let values = (try? decoder.decode(GeneratorValues.self, from: Data(built.valuesJson.utf8))) ?? [:]
-        return GeneratorResult(parts: built.parts.map(part), findings: findings, values: values)
+        return result(built)
+    }
+
+    private static func runPreview(_ id: String, valuesJSON: String, contextJSON: String,
+                                   cancel: CancelHandle) throws -> GeneratorPreview {
+        let previewed: PreviewedParts
+        do {
+            previewed = try Sampo3DGeneratorsRust.preview(id: id, valuesJson: valuesJSON, contextJson: contextJSON,
+                                                              cancel: cancel)
+        } catch let error as GeneratorsError {
+            throw translate(error)
+        }
+        let content: GeneratorPreview.Content = switch previewed.content {
+        case .separate(let parts):
+            .separate(parts.map { part in
+                GeneratorPreviewPart(id: part.id, mesh: mesh(part.id, flat: part.positions, indices: part.indices),
+                                     bounds: bounds(part.bounds))
+            })
+        case .exact(let built):
+            .exact(result(built))
+        }
+        return GeneratorPreview(content: content, findings: findings(previewed.findingsJson),
+                                bounds: bounds(previewed.bounds), values: values(previewed.valuesJson))
+    }
+
+    private static func result(_ built: BuiltParts) -> GeneratorResult {
+        GeneratorResult(parts: built.parts.map(part), findings: findings(built.findingsJson),
+                        values: values(built.valuesJson))
+    }
+
+    private static func findings(_ json: String) -> [GeneratorFinding] {
+        (try? JSONDecoder().decode([GeneratorFinding].self, from: Data(json.utf8))) ?? []
+    }
+
+    private static func values(_ json: String) -> GeneratorValues {
+        (try? JSONDecoder().decode(GeneratorValues.self, from: Data(json.utf8))) ?? [:]
     }
 
     private static func translate(_ error: GeneratorsError) -> any Error {
@@ -274,18 +338,24 @@ public enum Generators {
     }
 
     private static func part(_ part: BuiltPart) -> GeneratorPart {
-        let flat = part.positions
-        let positions = stride(from: 0, to: flat.count - 2, by: 3).map { SIMD3(flat[$0], flat[$0 + 1], flat[$0 + 2]) }
-        let mesh = ViewportMesh(parts: [ViewportMesh.Part(name: part.id, positions: positions, indices: part.indices)],
-                                format: .threeMF)
         let s = part.stats
-        let bounds = s.bounds.flatMap { b -> GeneratorStats.Bounds? in
-            guard b.min.count == 3, b.max.count == 3 else { return nil }
-            return GeneratorStats.Bounds(min: SIMD3(b.min[0], b.min[1], b.min[2]), max: SIMD3(b.max[0], b.max[1], b.max[2]))
-        }
-        let stats = GeneratorStats(volume: s.volume, area: s.area, bounds: bounds, pieceCount: Int(clamping: s.pieces),
-                                   triangleCount: Int(clamping: s.triangles), isWatertight: s.watertight)
-        return GeneratorPart(id: part.id, mesh: mesh, stats: stats)
+        let stats = GeneratorStats(volume: s.volume, area: s.area, bounds: bounds(s.bounds),
+                                   pieceCount: Int(clamping: s.pieces), triangleCount: Int(clamping: s.triangles),
+                                   isWatertight: s.watertight)
+        return GeneratorPart(id: part.id, mesh: mesh(part.id, flat: part.positions, indices: part.indices),
+                             stats: stats)
+    }
+
+    /// One `ViewportMesh.Part` named `id`, from three floats per position.
+    private static func mesh(_ id: String, flat: [Float], indices: [UInt32]) -> ViewportMesh {
+        let positions = stride(from: 0, to: flat.count - 2, by: 3).map { SIMD3(flat[$0], flat[$0 + 1], flat[$0 + 2]) }
+        return ViewportMesh(parts: [ViewportMesh.Part(name: id, positions: positions, indices: indices)],
+                            format: .threeMF)
+    }
+
+    private static func bounds(_ b: PartBounds?) -> GeneratorStats.Bounds? {
+        guard let b, b.min.count == 3, b.max.count == 3 else { return nil }
+        return GeneratorStats.Bounds(min: SIMD3(b.min[0], b.min[1], b.min[2]), max: SIMD3(b.max[0], b.max[1], b.max[2]))
     }
 
     static func manifests(fromJSON json: String) -> [GeneratorManifest] {
