@@ -1,0 +1,732 @@
+{
+  "benchmarks": [
+    {
+      "cold": {
+        "booleanSeconds": 0.022493083
+      },
+      "id": "geometry.sphere-difference.256",
+      "measures": {
+        "cancels": [
+          {
+            "cancelAfterSeconds": 0.001778758,
+            "cancelled": true,
+            "latencySeconds": 0.000035166,
+            "shareOfMedian": 0.1,
+            "totalSeconds": 0.002696166
+          },
+          {
+            "cancelAfterSeconds": 0.001778758,
+            "cancelled": true,
+            "latencySeconds": 0.00003525,
+            "shareOfMedian": 0.1,
+            "totalSeconds": 0.002709417
+          },
+          {
+            "cancelAfterSeconds": 0.001778758,
+            "cancelled": true,
+            "latencySeconds": 0.000034834,
+            "shareOfMedian": 0.1,
+            "totalSeconds": 0.002708959
+          },
+          {
+            "cancelAfterSeconds": 0.004446896,
+            "cancelled": true,
+            "latencySeconds": 0.000059084,
+            "shareOfMedian": 0.25,
+            "totalSeconds": 0.006737459
+          },
+          {
+            "cancelAfterSeconds": 0.004446896,
+            "cancelled": true,
+            "latencySeconds": 2.209e-6,
+            "shareOfMedian": 0.25,
+            "totalSeconds": 0.006679
+          },
+          {
+            "cancelAfterSeconds": 0.004446896,
+            "cancelled": true,
+            "latencySeconds": 0.000064042,
+            "shareOfMedian": 0.25,
+            "totalSeconds": 0.006739125
+          },
+          {
+            "cancelAfterSeconds": 0.008893791,
+            "cancelled": true,
+            "latencySeconds": 0.004287875,
+            "shareOfMedian": 0.5,
+            "totalSeconds": 0.017631584
+          },
+          {
+            "cancelAfterSeconds": 0.008893791,
+            "cancelled": true,
+            "latencySeconds": 0.00709975,
+            "shareOfMedian": 0.5,
+            "totalSeconds": 0.01778625
+          },
+          {
+            "cancelAfterSeconds": 0.008893791,
+            "cancelled": true,
+            "latencySeconds": 0.004538875,
+            "shareOfMedian": 0.5,
+            "totalSeconds": 0.017885375
+          },
+          {
+            "cancelAfterSeconds": 0.013340687,
+            "cancelled": true,
+            "latencySeconds": 0.000083834,
+            "shareOfMedian": 0.75,
+            "totalSeconds": 0.017645542
+          },
+          {
+            "cancelAfterSeconds": 0.013340687,
+            "cancelled": false,
+            "latencySeconds": null,
+            "shareOfMedian": 0.75,
+            "totalSeconds": 0.017609875
+          },
+          {
+            "cancelAfterSeconds": 0.013340687,
+            "cancelled": false,
+            "latencySeconds": null,
+            "shareOfMedian": 0.75,
+            "totalSeconds": 0.017727666
+          },
+          {
+            "cancelAfterSeconds": 0.016008825,
+            "cancelled": false,
+            "latencySeconds": null,
+            "shareOfMedian": 0.9,
+            "totalSeconds": 0.017873375
+          },
+          {
+            "cancelAfterSeconds": 0.016008825,
+            "cancelled": false,
+            "latencySeconds": null,
+            "shareOfMedian": 0.9,
+            "totalSeconds": 0.017800416
+          },
+          {
+            "cancelAfterSeconds": 0.016008825,
+            "cancelled": false,
+            "latencySeconds": null,
+            "shareOfMedian": 0.9,
+            "totalSeconds": 0.017969084
+          }
+        ],
+        "engine": "exact",
+        "parallel": false,
+        "segments": 256,
+        "threadsAvailable": 14,
+        "trianglesIn": 65536,
+        "trianglesOut": 33640
+      },
+      "samples": {
+        "booleanSeconds": [
+          0.020268208,
+          0.018552,
+          0.017787583,
+          0.017699417,
+          0.017682333
+        ],
+        "cancelLatencySeconds": [
+          0.000035166,
+          0.00003525,
+          0.000034834,
+          0.000059084,
+          2.209e-6,
+          0.000064042,
+          0.004287875,
+          0.00709975,
+          0.004538875,
+          0.000083834
+        ]
+      },
+      "summary": {
+        "booleanSeconds": {
+          "ci95": [
+            0.017682333,
+            0.020268208
+          ],
+          "cv": 0.06012324692040878,
+          "mad": 0.0001052499999999977,
+          "max": 0.020268208,
+          "median": 0.017787583,
+          "min": 0.017682333,
+          "n": 5,
+          "noisy": false,
+          "p90": 0.0195817248
+        },
+        "cancelLatencySeconds": {
+          "ci95": [
+            0.000035166,
+            0.004287875
+          ],
+          "cv": 1.6295211155461284,
+          "mad": 0.000026562999999999993,
+          "max": 0.00709975,
+          "median": 0.00006156299999999999,
+          "min": 2.209e-6,
+          "n": 10,
+          "noisy": true,
+          "p90": 0.0047949625
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "booleanSeconds": 0.243127333
+      },
+      "id": "geometry.sphere-difference.1024",
+      "measures": {
+        "cancels": [
+          {
+            "cancelAfterSeconds": 0.023721058,
+            "cancelled": true,
+            "latencySeconds": 0.002181417,
+            "shareOfMedian": 0.1,
+            "totalSeconds": 0.032055583
+          },
+          {
+            "cancelAfterSeconds": 0.023721058,
+            "cancelled": true,
+            "latencySeconds": 0.001885542,
+            "shareOfMedian": 0.1,
+            "totalSeconds": 0.026308584
+          },
+          {
+            "cancelAfterSeconds": 0.023721058,
+            "cancelled": true,
+            "latencySeconds": 0.001833375,
+            "shareOfMedian": 0.1,
+            "totalSeconds": 0.033135333
+          },
+          {
+            "cancelAfterSeconds": 0.059302646,
+            "cancelled": true,
+            "latencySeconds": 0.001198875,
+            "shareOfMedian": 0.25,
+            "totalSeconds": 0.065854875
+          },
+          {
+            "cancelAfterSeconds": 0.059302646,
+            "cancelled": true,
+            "latencySeconds": 0.000999041,
+            "shareOfMedian": 0.25,
+            "totalSeconds": 0.066481
+          },
+          {
+            "cancelAfterSeconds": 0.059302646,
+            "cancelled": true,
+            "latencySeconds": 0.001769417,
+            "shareOfMedian": 0.25,
+            "totalSeconds": 0.067359292
+          },
+          {
+            "cancelAfterSeconds": 0.118605292,
+            "cancelled": true,
+            "latencySeconds": 0.000590083,
+            "shareOfMedian": 0.5,
+            "totalSeconds": 0.123613625
+          },
+          {
+            "cancelAfterSeconds": 0.118605292,
+            "cancelled": true,
+            "latencySeconds": 0.014020583,
+            "shareOfMedian": 0.5,
+            "totalSeconds": 0.138353625
+          },
+          {
+            "cancelAfterSeconds": 0.118605292,
+            "cancelled": true,
+            "latencySeconds": 0.0090765,
+            "shareOfMedian": 0.5,
+            "totalSeconds": 0.136747
+          },
+          {
+            "cancelAfterSeconds": 0.177907938,
+            "cancelled": true,
+            "latencySeconds": 0.079978667,
+            "shareOfMedian": 0.75,
+            "totalSeconds": 0.262841834
+          },
+          {
+            "cancelAfterSeconds": 0.177907938,
+            "cancelled": true,
+            "latencySeconds": 0.068990375,
+            "shareOfMedian": 0.75,
+            "totalSeconds": 0.255246
+          },
+          {
+            "cancelAfterSeconds": 0.177907938,
+            "cancelled": true,
+            "latencySeconds": 0.077752542,
+            "shareOfMedian": 0.75,
+            "totalSeconds": 0.258715584
+          },
+          {
+            "cancelAfterSeconds": 0.213489526,
+            "cancelled": true,
+            "latencySeconds": 0.041822125,
+            "shareOfMedian": 0.9,
+            "totalSeconds": 0.255809791
+          },
+          {
+            "cancelAfterSeconds": 0.213489526,
+            "cancelled": true,
+            "latencySeconds": 0.033468208,
+            "shareOfMedian": 0.9,
+            "totalSeconds": 0.256426333
+          },
+          {
+            "cancelAfterSeconds": 0.213489526,
+            "cancelled": true,
+            "latencySeconds": 0.042758583,
+            "shareOfMedian": 0.9,
+            "totalSeconds": 0.25701525
+          }
+        ],
+        "engine": "exact",
+        "parallel": false,
+        "segments": 1024,
+        "threadsAvailable": 14,
+        "trianglesIn": 1048576,
+        "trianglesOut": 527784
+      },
+      "samples": {
+        "booleanSeconds": [
+          0.247741334,
+          0.236574792,
+          0.237303417,
+          0.237210584,
+          0.234889959
+        ],
+        "cancelLatencySeconds": [
+          0.002181417,
+          0.001885542,
+          0.001833375,
+          0.001198875,
+          0.000999041,
+          0.001769417,
+          0.000590083,
+          0.014020583,
+          0.0090765,
+          0.079978667,
+          0.068990375,
+          0.077752542,
+          0.041822125,
+          0.033468208,
+          0.042758583
+        ]
+      },
+      "summary": {
+        "booleanSeconds": {
+          "ci95": [
+            0.234889959,
+            0.247741334
+          ],
+          "cv": 0.02145375905390063,
+          "mad": 0.0006357919999999961,
+          "max": 0.247741334,
+          "median": 0.237210584,
+          "min": 0.234889959,
+          "n": 5,
+          "noisy": false,
+          "p90": 0.2435661672
+        },
+        "cancelLatencySeconds": {
+          "ci95": [
+            0.001833375,
+            0.041822125
+          ],
+          "cv": 1.191987715254361,
+          "mad": 0.008077458999999999,
+          "max": 0.079978667,
+          "median": 0.0090765,
+          "min": 0.000590083,
+          "n": 15,
+          "noisy": true,
+          "p90": 0.0742476752
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "booleanSeconds": 1.013901417
+      },
+      "id": "geometry.sphere-difference.2048",
+      "measures": {
+        "cancels": [
+          {
+            "cancelAfterSeconds": 0.093383721,
+            "cancelled": true,
+            "latencySeconds": 0.008332667,
+            "shareOfMedian": 0.1,
+            "totalSeconds": 0.108652375
+          },
+          {
+            "cancelAfterSeconds": 0.093383721,
+            "cancelled": true,
+            "latencySeconds": 0.007991834,
+            "shareOfMedian": 0.1,
+            "totalSeconds": 0.110934084
+          },
+          {
+            "cancelAfterSeconds": 0.093383721,
+            "cancelled": true,
+            "latencySeconds": 0.0076885,
+            "shareOfMedian": 0.1,
+            "totalSeconds": 0.103642625
+          },
+          {
+            "cancelAfterSeconds": 0.233459302,
+            "cancelled": true,
+            "latencySeconds": 0.007722541,
+            "shareOfMedian": 0.25,
+            "totalSeconds": 0.242913875
+          },
+          {
+            "cancelAfterSeconds": 0.233459302,
+            "cancelled": true,
+            "latencySeconds": 0.007459791,
+            "shareOfMedian": 0.25,
+            "totalSeconds": 0.241354625
+          },
+          {
+            "cancelAfterSeconds": 0.233459302,
+            "cancelled": true,
+            "latencySeconds": 0.007700625,
+            "shareOfMedian": 0.25,
+            "totalSeconds": 0.241809417
+          },
+          {
+            "cancelAfterSeconds": 0.466918604,
+            "cancelled": true,
+            "latencySeconds": 0.0049325,
+            "shareOfMedian": 0.5,
+            "totalSeconds": 0.481865917
+          },
+          {
+            "cancelAfterSeconds": 0.466918604,
+            "cancelled": true,
+            "latencySeconds": 0.003027291,
+            "shareOfMedian": 0.5,
+            "totalSeconds": 0.470941708
+          },
+          {
+            "cancelAfterSeconds": 0.466918604,
+            "cancelled": true,
+            "latencySeconds": 0.071452625,
+            "shareOfMedian": 0.5,
+            "totalSeconds": 0.548381667
+          },
+          {
+            "cancelAfterSeconds": 0.700377906,
+            "cancelled": true,
+            "latencySeconds": 0.330169417,
+            "shareOfMedian": 0.75,
+            "totalSeconds": 1.0405664589999999
+          },
+          {
+            "cancelAfterSeconds": 0.700377906,
+            "cancelled": true,
+            "latencySeconds": 0.338586917,
+            "shareOfMedian": 0.75,
+            "totalSeconds": 1.047011583
+          },
+          {
+            "cancelAfterSeconds": 0.700377906,
+            "cancelled": true,
+            "latencySeconds": 0.330944958,
+            "shareOfMedian": 0.75,
+            "totalSeconds": 1.040602083
+          },
+          {
+            "cancelAfterSeconds": 0.840453487,
+            "cancelled": true,
+            "latencySeconds": 0.202118375,
+            "shareOfMedian": 0.9,
+            "totalSeconds": 1.0477955
+          },
+          {
+            "cancelAfterSeconds": 0.840453487,
+            "cancelled": true,
+            "latencySeconds": 0.20572275,
+            "shareOfMedian": 0.9,
+            "totalSeconds": 1.04720325
+          },
+          {
+            "cancelAfterSeconds": 0.840453487,
+            "cancelled": true,
+            "latencySeconds": 0.201734958,
+            "shareOfMedian": 0.9,
+            "totalSeconds": 1.050547167
+          }
+        ],
+        "engine": "exact",
+        "parallel": false,
+        "segments": 2048,
+        "threadsAvailable": 14,
+        "trianglesIn": 4194304,
+        "trianglesOut": 2104152
+      },
+      "samples": {
+        "booleanSeconds": [
+          0.981623334,
+          0.942325042,
+          0.931528958,
+          0.933837208,
+          0.932485042
+        ],
+        "cancelLatencySeconds": [
+          0.008332667,
+          0.007991834,
+          0.0076885,
+          0.007722541,
+          0.007459791,
+          0.007700625,
+          0.0049325,
+          0.003027291,
+          0.071452625,
+          0.330169417,
+          0.338586917,
+          0.330944958,
+          0.202118375,
+          0.20572275,
+          0.201734958
+        ]
+      },
+      "summary": {
+        "booleanSeconds": {
+          "ci95": [
+            0.931528958,
+            0.981623334
+          ],
+          "cv": 0.02251961332171216,
+          "mad": 0.0023082500000000117,
+          "max": 0.981623334,
+          "median": 0.933837208,
+          "min": 0.931528958,
+          "n": 5,
+          "noisy": false,
+          "p90": 0.9659040172
+        },
+        "cancelLatencySeconds": {
+          "ci95": [
+            0.007700625,
+            0.202118375
+          ],
+          "cv": 1.1817175937340452,
+          "mad": 0.0053053760000000005,
+          "max": 0.338586917,
+          "median": 0.008332667,
+          "min": 0.003027291,
+          "n": 15,
+          "noisy": true,
+          "p90": 0.3306347416
+        }
+      },
+      "version": 1
+    },
+    {
+      "cold": {
+        "booleanSeconds": 2.010608416
+      },
+      "id": "geometry.sphere-difference.2896",
+      "measures": {
+        "cancels": [
+          {
+            "cancelAfterSeconds": 0.184811362,
+            "cancelled": true,
+            "latencySeconds": 0.010032959,
+            "shareOfMedian": 0.1,
+            "totalSeconds": 0.203741709
+          },
+          {
+            "cancelAfterSeconds": 0.184811362,
+            "cancelled": true,
+            "latencySeconds": 0.016181042,
+            "shareOfMedian": 0.1,
+            "totalSeconds": 0.208070833
+          },
+          {
+            "cancelAfterSeconds": 0.184811362,
+            "cancelled": true,
+            "latencySeconds": 0.01577,
+            "shareOfMedian": 0.1,
+            "totalSeconds": 0.210597208
+          },
+          {
+            "cancelAfterSeconds": 0.462028406,
+            "cancelled": true,
+            "latencySeconds": 0.003961125,
+            "shareOfMedian": 0.25,
+            "totalSeconds": 0.467550666
+          },
+          {
+            "cancelAfterSeconds": 0.462028406,
+            "cancelled": true,
+            "latencySeconds": 0.001513834,
+            "shareOfMedian": 0.25,
+            "totalSeconds": 0.465072792
+          },
+          {
+            "cancelAfterSeconds": 0.462028406,
+            "cancelled": true,
+            "latencySeconds": 0.004784917,
+            "shareOfMedian": 0.25,
+            "totalSeconds": 0.467563
+          },
+          {
+            "cancelAfterSeconds": 0.924056812,
+            "cancelled": true,
+            "latencySeconds": 0.132428958,
+            "shareOfMedian": 0.5,
+            "totalSeconds": 1.063123292
+          },
+          {
+            "cancelAfterSeconds": 0.924056812,
+            "cancelled": true,
+            "latencySeconds": 0.123988917,
+            "shareOfMedian": 0.5,
+            "totalSeconds": 1.049352292
+          },
+          {
+            "cancelAfterSeconds": 0.924056812,
+            "cancelled": true,
+            "latencySeconds": 0.115277625,
+            "shareOfMedian": 0.5,
+            "totalSeconds": 1.041564834
+          },
+          {
+            "cancelAfterSeconds": 1.386085219,
+            "cancelled": true,
+            "latencySeconds": 0.679680042,
+            "shareOfMedian": 0.75,
+            "totalSeconds": 2.073416584
+          },
+          {
+            "cancelAfterSeconds": 1.386085219,
+            "cancelled": true,
+            "latencySeconds": 0.645958542,
+            "shareOfMedian": 0.75,
+            "totalSeconds": 2.036301708
+          },
+          {
+            "cancelAfterSeconds": 1.386085219,
+            "cancelled": true,
+            "latencySeconds": 0.641577708,
+            "shareOfMedian": 0.75,
+            "totalSeconds": 2.03645375
+          },
+          {
+            "cancelAfterSeconds": 1.6633022629999998,
+            "cancelled": true,
+            "latencySeconds": 0.372425959,
+            "shareOfMedian": 0.9,
+            "totalSeconds": 2.036824792
+          },
+          {
+            "cancelAfterSeconds": 1.6633022629999998,
+            "cancelled": true,
+            "latencySeconds": 0.369049584,
+            "shareOfMedian": 0.9,
+            "totalSeconds": 2.041209709
+          },
+          {
+            "cancelAfterSeconds": 1.6633022629999998,
+            "cancelled": true,
+            "latencySeconds": 0.36486225,
+            "shareOfMedian": 0.9,
+            "totalSeconds": 2.038174166
+          }
+        ],
+        "engine": "exact",
+        "parallel": false,
+        "segments": 2896,
+        "threadsAvailable": 14,
+        "trianglesIn": 8386816,
+        "trianglesOut": 4203304
+      },
+      "samples": {
+        "booleanSeconds": [
+          1.919598042,
+          1.8468737499999999,
+          1.8838132079999999,
+          1.8481136249999999,
+          1.8418792499999999
+        ],
+        "cancelLatencySeconds": [
+          0.010032959,
+          0.016181042,
+          0.01577,
+          0.003961125,
+          0.001513834,
+          0.004784917,
+          0.132428958,
+          0.123988917,
+          0.115277625,
+          0.679680042,
+          0.645958542,
+          0.641577708,
+          0.372425959,
+          0.369049584,
+          0.36486225
+        ]
+      },
+      "summary": {
+        "booleanSeconds": {
+          "ci95": [
+            1.8418792499999999,
+            1.919598042
+          ],
+          "cv": 0.01782787065769432,
+          "mad": 0.006234375000000014,
+          "max": 1.919598042,
+          "median": 1.8481136249999999,
+          "min": 1.8418792499999999,
+          "n": 5,
+          "noisy": false,
+          "p90": 1.9052841084
+        },
+        "cancelLatencySeconds": {
+          "ci95": [
+            0.01577,
+            0.369049584
+          ],
+          "cv": 1.1055152932987466,
+          "mad": 0.12002779200000001,
+          "max": 0.679680042,
+          "median": 0.123988917,
+          "min": 0.001513834,
+          "n": 15,
+          "noisy": true,
+          "p90": 0.6442062084
+        }
+      },
+      "version": 1
+    }
+  ],
+  "environment": {
+    "charging": "unknown",
+    "fingerprint": {
+      "arch": "aarch64",
+      "build": "release",
+      "cpu": "Apple M3 Max",
+      "model": "Mac15,10",
+      "os": "macOS 26.6.2",
+      "renderer": "none",
+      "runtime": "host"
+    },
+    "loadAverage": "{ 2.49 2.51 2.96 }",
+    "lowPower": "unknown",
+    "thermal": "unknown",
+    "versions": {
+      "commit": "9262a87",
+      "sampo-3d": "0.1.0"
+    }
+  },
+  "runner": "cargo-bench",
+  "schema": 1
+}
