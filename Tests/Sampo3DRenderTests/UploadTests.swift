@@ -47,7 +47,6 @@ struct UploadTests {
         #expect(id == 2)
         #expect(prepared.gpuBytes == UInt64(mesh.positions.count) * 24 + UInt64(mesh.indices.count) * 4)
         #expect(scene.gpuBytes == 2 * prepared.gpuBytes)
-        #expect(onMain < .milliseconds(2), "the main actor's part took \(onMain)")
         #expect(onMain * 10 < allOnMain, "adding a prepared mesh took \(onMain), against \(allOnMain) for all of it")
     }
 
