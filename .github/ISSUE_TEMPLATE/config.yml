@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: The plan (forge docs)
+    url: https://github.com/h3ckman/forge/tree/main/docs
+    about: Overview, decisions, roadmap, and how work is tracked.

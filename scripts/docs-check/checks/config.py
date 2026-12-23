@@ -60,7 +60,7 @@ from .common import Report, git, skipped, tracked_files
 
 LAYOUT_FILE = "docs/layout.toml"
 NAMES = {"loose", "folder", "area", "depth", "name", "dated", "stutter", "docpath", "sibling",
-         "rule", "rules-index", "cap", "front-door", "length", "frozen"}
+         "rule", "rules-index", "cap", "front-door", "length", "frozen", "anchor"}
 # A dated report's image folder and what's in it: docs/reports/YYYY-MM-DD-topic/…
 REPORT_IMAGES = re.compile(r"^docs/reports/\d{4}-\d{2}-\d{2}-[^/]+/")
 CAP_KEYS = {"agents": 80, "claude": 30, "conventions": 150, "rulebook": 400, "doc": 700}

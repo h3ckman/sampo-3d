@@ -1,15 +1,16 @@
 # SPDX-License-Identifier: MPL-2.0
-"""The checks every repo gets: links, merge markers, length, status lines, indexes, drift, README
-status, and related docs."""
+"""The checks every repo gets: links and their section anchors, merge markers, length, status lines,
+indexes, drift, README status, and related docs."""
 from __future__ import annotations
 
 import fnmatch
 import json
 import os
 import re
+import urllib.parse
 from pathlib import Path
 
-from .common import Report, strip_code
+from .common import Report, prose_lines, strip_code
 
 FAIL = {"link", "conflict"}
 DEFAULT_EXEMPT = ["docs/LICENSE*", "docs/templates/*"]
@@ -21,6 +22,11 @@ OUTCOME = re.compile(r"^\s*(?:\*\*|_)?\s*Outcome\s*:", re.IGNORECASE)
 FINISHED = re.compile(r"^(done|finished|landed|completed?|superseded|abandoned|dropped)\b", re.IGNORECASE)
 GENERATED = re.compile(r"\bgenerated\b", re.IGNORECASE)
 CONFLICT = re.compile(r"^(<{7}|>{7})( |$)")
+HEADING = re.compile(r"^\s{0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$")
+SETEXT = re.compile(r"^\s{0,3}(=+|-+)\s*$")
+HTML_ID = re.compile(r"<[a-z][^>]*\b(?:id|name)\s*=\s*[\"']([^\"']+)[\"']", re.IGNORECASE)
+MD_LINK = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
+TAG = re.compile(r"<[^>]+>")
 README_STATUS = re.compile(r"^\s*(?:>\s*)?(?:\*\*|_)?\s*Status\b", re.IGNORECASE)
 DECISION_ID = re.compile(r"^([A-Z]+-\d+)")
 INDEX_FILES = {"README.md", "questions.md"}
@@ -32,8 +38,9 @@ COMMON_NAMES = {"Package.swift", "Package.resolved", "Cargo.toml", "Cargo.lock",
                 "CHANGELOG.md", "README.md", "AGENTS.md", "CLAUDE.md"}
 
 
-def link_targets(lines: list[str]) -> list[tuple[int, str]]:
-    """Relative link targets in a doc's prose, with their line numbers, as written."""
+def link_targets(lines: list[str], same_doc: bool = False) -> list[tuple[int, str]]:
+    """Relative link targets in a doc's prose, with their line numbers, as written; with same_doc,
+    links to a section of the same doc (`#part`) too."""
     found = []
     for n, line in strip_code(lines):
         targets = [m.group(1) for m in LINK.finditer(line)]
@@ -44,6 +51,9 @@ def link_targets(lines: list[str]) -> list[tuple[int, str]]:
             target = target.strip("<>").strip()
             if not target or "<" in target or "{" in target:
                 continue  # placeholders in templates and examples
+            if target.startswith("#") and same_doc:
+                found.append((n, target))
+                continue
             if re.match(r"^[a-z][a-z0-9+.-]*:", target, re.IGNORECASE) or target.startswith(("#", "//")):
                 continue  # web links, mailto:, anchors
             found.append((n, target))
@@ -55,18 +65,62 @@ def resolve(root: Path, path: Path, file_part: str) -> Path:
     return Path(os.path.normpath(resolved))
 
 
-def check_links(root: Path, path: Path, lines: list[str], report: Report) -> None:
-    for n, target in link_targets(lines):
-        file_part = target.split("#", 1)[0].split("?", 1)[0]
-        if not file_part:
+def slug(heading: str) -> str:
+    """The anchor GitHub gives a heading: its text without links' targets, HTML tags and punctuation,
+    lowercased, with each space a hyphen."""
+    text = TAG.sub("", MD_LINK.sub(r"\1", heading)).lower()
+    return re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
+
+
+def anchors(lines: list[str]) -> set[str]:
+    """The section anchors a doc has: its headings' slugs (a repeated one gets -1, -2, as on GitHub)
+    and the ids of its HTML tags."""
+    found: set[str] = set()
+    counts: dict[str, int] = {}
+
+    def add(heading: str) -> None:
+        base = slug(heading)
+        n = counts.get(base, 0)
+        counts[base] = n + 1
+        found.add(f"{base}-{n}" if n else base)
+
+    prose = prose_lines(lines)
+    for i, (n, line) in enumerate(prose):
+        found.update(HTML_ID.findall(line))
+        m = HEADING.match(line)
+        if m:
+            add(m.group(2))
             continue
-        resolved = resolve(root, path, file_part)
+        prev = prose[i - 1] if i else None
+        if (SETEXT.match(line) and prev and prev[0] == n - 1 and prev[1].strip()
+                and not re.match(r"\s*([-*+>|]|\d+[.)])\s", prev[1]) and not HEADING.match(prev[1])):
+            add(prev[1].strip())
+    return found
+
+
+def check_links(root: Path, path: Path, lines: list[str], report: Report,
+                cache: dict[Path, set[str]] | None = None) -> None:
+    """Relative links point at files that exist, and a link to a section of a Markdown file in this
+    repo (`file.md#part`, `#part`) at a heading or id that file has."""
+    cache = {} if cache is None else cache
+    for n, target in link_targets(lines, same_doc=True):
+        file_part, _, fragment = target.split("?", 1)[0].partition("#")
+        resolved = resolve(root, path, file_part) if file_part else path
         try:
             resolved.relative_to(root)
         except ValueError:
             continue  # another repo beside this one; checks.paths looks at those
-        if not resolved.exists() and not pulled_image(path, file_part):
-            report("link", path, n, f"broken link: {target}")
+        if file_part and not resolved.exists():
+            if not pulled_image(path, file_part):
+                report("link", path, n, f"broken link: {target}")
+            continue
+        if not fragment or resolved.suffix.lower() != ".md" or not resolved.is_file():
+            continue
+        if resolved not in cache:
+            text = lines if resolved == path else resolved.read_text(encoding="utf-8", errors="replace").splitlines()
+            cache[resolved] = anchors(text)
+        if urllib.parse.unquote(fragment).lower() not in cache[resolved]:
+            report("anchor", path, n, f"no section #{fragment} in {resolved.relative_to(root).as_posix()}: {target}")
 
 
 def pulled_image(path: Path, target: str) -> bool:
@@ -93,12 +147,13 @@ def first_word(text: str) -> str:
     return m.group(0).lower() if m else ""
 
 
-def check_file(root: Path, path: Path, lines: list[str], args, report: Report, length: bool = True) -> None:
+def check_file(root: Path, path: Path, lines: list[str], args, report: Report, length: bool = True,
+               anchor_cache: dict[Path, set[str]] | None = None) -> None:
     """Links and merge markers in every doc; length, status and outcome lines under docs/.
 
     `length` is off when the repo's layout file sets caps by kind (checks.rulebooks)."""
     rel = path.relative_to(root).as_posix()
-    check_links(root, path, lines, report)
+    check_links(root, path, lines, report, anchor_cache)
     for n, line in strip_code(lines):
         if CONFLICT.match(line):
             report("conflict", path, n, "merge marker left in the file")
