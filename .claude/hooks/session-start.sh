@@ -19,6 +19,8 @@
 #   - fetches origin in the background, with git hooks off;
 #   - says when the main checkout's kit copies differ from its pin, .claude/kit.json (D-66), and
 #     in one line when a kit repo has no pin yet;
+#   - kit repos: warns, to the person as well as to Claude, when the checkout has no AGENTS.md, no
+#     CLAUDE.md, or a CLAUDE.md that doesn't import AGENTS.md (forge DOC-14, h3ckman/forge#386);
 #   - iOS (a .xcodeproj at the root): warns when the simulator named in scripts/check.repo.sh
 #     isn't there, or the Metal toolchain the repo's shaders need can't compile;
 #   - Rust: warns when a rust-toolchain.toml's toolchain isn't installed;
@@ -33,10 +35,15 @@ min_free_gb=${CLAUDE_SESSION_START_MIN_FREE_GB:-25}
 input=$(cat)
 
 warnings=()
+loud=()
 warn() { warnings+=("$1"); }
+# A warning the person sees too (systemMessage), for what leaves a session without its instructions.
+warn_loud() { warnings+=("$1"); loud+=("$1"); }
 finish() {
   [ ${#warnings[@]} -eq 0 ] && exit 0
-  printf '%s\n' "${warnings[@]}" | jq -Rsc '{hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: rtrimstr("\n")}}'
+  printf '%s\n' "${warnings[@]}" | jq -Rsc --arg loud "$(printf '%s\n' ${loud[@]+"${loud[@]}"})" '
+    {hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: rtrimstr("\n")}}
+    + (if $loud == "" then {} else {systemMessage: ($loud | rtrimstr("\n"))} end)'
   exit 0
 }
 
@@ -106,15 +113,20 @@ elif [ "$has_kit" = 1 ]; then
   if ! jq -e '.files | type == "object"' "$pin" >/dev/null 2>&1; then
     drift+=(".claude/kit.json")
   else
-    while IFS=$'\t' read -r rel mode sha; do
+    while IFS=$'\t' read -r rel mode sha target; do
       copy="$main/$rel"
+      # A pinned link (h3ckman/forge#386) matches only as that link.
+      if [ "$mode" = 120000 ]; then
+        [ -L "$copy" ] && [ "$(readlink "$copy")" = "$target" ] || drift+=("$rel")
+        continue
+      fi
       if [ -L "$copy" ] || [ ! -f "$copy" ] || { [ "$mode" = 100755 ] && [ ! -x "$copy" ]; } || { [ "$mode" != 100755 ] && [ -x "$copy" ]; }; then
         drift+=("$rel")
       else
         rels+=("$rel")
         shas+=("$sha")
       fi
-    done < <(jq -r '.files | to_entries[] | [.key, .value.mode, .value.blob] | @tsv' "$pin")
+    done < <(jq -r '.files | to_entries[] | [.key, .value.mode, .value.blob, (.value.target // "")] | @tsv' "$pin")
   fi
   if [ ${#rels[@]} -gt 0 ]; then
     i=0
@@ -131,6 +143,20 @@ elif [ "$has_kit" = 1 ]; then
   fi
   if [ ${#drift[@]} -gt 0 ]; then
     warn "Kit: $name's main checkout differs from its pin, kit $(jq -r '.version // "?"' "$pin" 2>/dev/null) (${drift[*]}). If it's behind origin, pull it; otherwise tell the director: these files come only from a kit release."
+  fi
+fi
+
+# The instructions (forge DOC-14): AGENTS.md, and CLAUDE.md as the line @AGENTS.md, which loads it in
+# every Claude Code version and session. Read in this session's own checkout, the files Claude loads.
+if [ "$has_kit" = 1 ]; then
+  if [ ! -f "$root/AGENTS.md" ] && [ ! -f "$root/CLAUDE.md" ]; then
+    warn_loud "Instructions: this repo has neither AGENTS.md nor CLAUDE.md, so no project instructions loaded. Tell the director."
+  elif [ ! -f "$root/AGENTS.md" ]; then
+    warn_loud "Instructions: this repo has no AGENTS.md, the one instructions file (forge DOC-14); its instructions are still in CLAUDE.md, which loaded. Move them into AGENTS.md and leave CLAUDE.md as the one line @AGENTS.md."
+  elif [ ! -f "$root/CLAUDE.md" ]; then
+    warn_loud "Instructions: this repo has no CLAUDE.md, so Claude Code reads AGENTS.md only where its built-in reader works. Add CLAUDE.md as the one line @AGENTS.md (forge DOC-14)."
+  elif [ "$(grep -v -e '^[[:space:]]*$' -e '^#' "$root/CLAUDE.md" | head -1 | tr -d '[:space:]')" != "@AGENTS.md" ]; then
+    warn_loud "Instructions: CLAUDE.md doesn't import AGENTS.md, so AGENTS.md didn't load. Make CLAUDE.md the one line @AGENTS.md (forge DOC-14); until then, read AGENTS.md now."
   fi
 fi
 

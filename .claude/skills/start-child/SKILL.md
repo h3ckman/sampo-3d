@@ -6,7 +6,7 @@ argument-hint: "[--dry-run] <role> <keyword> [keyword]"
 
 # Start a child
 
-Starts one child session the way the roles in `.claude/rules/coordinating-sessions.md` need: a role-first title, a brief from the role's template, the role's model and effort, and the limits checked first. Do the steps in order, and stop where a step says so. After the steps come the rules a parent keeps while its children work.
+Starts one child session the way the roles in `.agents/rules/coordinating-sessions.md` need: a role-first title, a brief from the role's template, the role's model and effort, and the limits checked first. Do the steps in order, and stop where a step says so. After the steps come the rules a parent keeps while its children work.
 
 **Roles:** `manager`, `engineer`, `architect`, `reviewer`, `verifier` and `researcher`, one template each in [`templates/`](templates/). There's no director template: the director has no brief, because Alex directs it (below, "The director and managers").
 
@@ -44,7 +44,7 @@ A child knows only its brief, so the brief is written from facts checked now, ne
 `<Role> · <keyword>`, with the child's role (Manager, Engineer, Architect, Reviewer, Verifier or Researcher; Director is the root's alone) and a keyword or two: `Engineer · Moves`, `Reviewer · Conventions`. No issue number, effort letter or branch. The title must not match a live session in the family.
 
 ## 4. Find or open the tracking issue
-Every child has one, opened or found before it starts. In Forge repos, use the `track-work` skill and `~/Development/forge/tools/github/track.py` (a plain command, typed with `~/`, which the kit's exclusions run outside the sandbox, since it calls `gh`). A child that works under its parent's issue says so in its brief.
+Every child has one, opened or found before it starts. In Forge repos, use the `track-work` skill and `~/Development/forge/tools/github/track.py`, run as `sandbox-and-commands.md` says for `gh`. A child that works under its parent's issue says so in its brief.
 
 ## 5. Write the brief
 - Copy the role's template and fill in every `{{…}}` from steps 2–4 and the plan. Leave out a line that doesn't apply rather than writing "n/a". Check that no `{{` is left.
@@ -55,16 +55,16 @@ Every child has one, opened or found before it starts. In Forge repos, use the `
   - names the interfaces and invariants it must keep, and what it must not change;
   - gives the repo, worktree path, branch, PR and tracking issue;
   - says what's already written, and anything uncommitted or unpushed that the child inherits;
-  - says what to read first: the repo's CLAUDE.md, the plan, the decisions, the issue and the PR;
+  - says what to read first: the repo's AGENTS.md, the plan, the decisions, the issue and the PR;
   - **points at its sub-plan** in forge `docs/plans/` (Alex, 2026-12-15), where the steps, files and checks are written out, and restates the wave's mantra and its don'ts;
-  - lists steps only where their order or safety matters (branches, pushes, kit files, the printer, anything shared); elsewhere the outcome and its checks are enough. It says how to run the tests here: builds and tests as plain commands in the background (`sandbox-and-commands.md`), the Terminal tab only when one can't run that way; the snapshot pictures and the browser tools for UI, and for interactive UI work while Alex is present, Xcode's tools (`sandbox-and-commands.md`, "The Xcode lane");
+  - lists steps only where their order or safety matters (branches, pushes, kit files, the printer, anything shared); elsewhere the outcome and its checks are enough. It says how to run the tests here, test first (`engineering.md`, "Test first"; builds and tests by `sandbox-and-commands.md`): the snapshot pictures and the browser tools for UI, and for interactive UI work while Alex is present, Xcode's tools (`sandbox-and-commands.md`, "The Xcode lane");
   - names the folders the child owns, the CI budget, and what goes through its parent;
   - never hands a child a step on forge `docs/guides/working-with-claude.md`, "Ask Alex first", even one he approved: give him the command, or take the step in the session where he said yes;
   - says **what stops it:** the fix-round cap (3), and a time or step budget where one makes sense; past it, the child reports and stops;
   - says how to finish: a self-review of its diff (the `code-review` skill at medium) with what it finds fixed; the repo's `./scripts/check.sh` passing (`check-before-stop` runs it too); the report on its issue and the PR body; and a short message to its parent ("How children report", below). A reviewer, verifier or researcher changes no files, so its brief skips the self-review, `check.sh` and the PR body, and keeps the report;
-- **Its working folder is its own worktree** (`cwd`, or its own worktree at start), so it never needs `cd` into another repo or worktree. **A brief never asks a child to work in a second worktree or repo.** That work gets its own session: Terminal-panel commands run outside the sandbox and ask Alex every time.
+- **Its working folder is its own worktree** (`cwd`, or its own worktree at start), so it never needs `cd` into another repo or worktree. **A brief never asks a child to work in a second worktree or repo.** That work gets its own session (`sandbox-and-commands.md`, "One worktree, one session").
 - **Snapshot tests** (Alex, 2026-12-15):
-  - A change re-records and confirms only the snapshots it touches. The Gallery filters with `GALLERY_SNAPSHOT_ONLY`; the app's suites use `-only-testing`. In forge-ios, CI runs the full matrix once when a PR into `main` becomes ready, and weekly on `main`; a push after that re-runs it by dispatch (`ci.md`, forge D-70). Never run it twice locally.
+  - A change re-records and confirms only the snapshots it touches. The Gallery filters with `GALLERY_SNAPSHOT_ONLY`; the app's suites use `-only-testing`. CI runs the full matrix as `ci.md` says (forge D-70). Never run it twice locally.
   - Skipping snapshot runs needs Alex's explicit OK, asked through the director with the PR and why. With his OK, the PR gets the `skip-snapshots` label, and that run takes the `Unit` plan instead of the full one. The PR body says what was skipped.
 - **Save it with the Write tool, never the shell,** to `docs/briefs/<role>-<keyword>.md` in your own folder, whatever repo it is: your worktree's root, or the main checkout you run in (Alex, 2026-12-17: "why not have all sessions just use docs/briefs for whatever repo they're in?"). Alex's global git ignore (`~/.config/git/ignore`) lists the folder, so git ignores `<folder>/docs/briefs/` in every repo and a brief is never committed. Write only in your own folder; the child reads the brief from there by its full path.
 - **A brief lasts as long as your folder.** It's there for a full refresh or a replacement session while you run; the tracking issue keeps the summary after your worktree goes. Briefs already in `~/.claude/briefs/` stay there until the sessions reading them finish.
@@ -86,12 +86,11 @@ The defaults per role (Alex, 2026-12-16):
 | Engineer | leave it out when you run on the default (Opus); otherwise the Opus id | `medium`; `high` for risky work: concurrency, file writes, printer control, security |
 | Reviewer | as for an engineer | `medium`; `high` for a gate or a release |
 | Architect | leave it out when you run on the default (Opus); otherwise the Opus id | `high` |
-| Verifier, Researcher | as for an engineer (no Sonnet model is enabled on Alex's account, 2026-12-19) | `medium` |
+| Verifier, Researcher | as for an engineer (why every role stays on Opus: forge `docs/guides/claude-config.md`, "The roles kit") | `medium` |
 
 - Max only when Alex asks. To change a running child's model or effort, use `set_session_model` and `set_session_effort`.
 - **Read-only or mechanical work** (surveys, audits, link and docs checks) shares the checkout. Two exceptions get their own worktree (step 8): a verifier, which builds and checks out branches, and an architect, which writes its plan on a branch of its own.
-- **Permission mode:** a child runs in its parent's exact mode (Alex, 2026-12-15); never raise it. Messages arrive in any mode, plan mode included (Alex set `crossSessionInbound` to `accept` on 2026-12-17); a busy session reads one only when its current work finishes. Plan mode is the one exception, for a child whose approach Alex should approve before it builds.
-- **Refusals carry over:** never ask a child to do what was refused to you or Alex. Steps only Alex takes stay with Alex in every mode.
+- **Permission mode and refusals:** as `coordinating-sessions.md`, "Permissions", says (Alex, 2026-12-15); never raise a child's mode, and never ask it to do what was refused to you or Alex. Plan mode is the one exception, for a child whose approach Alex should approve before it builds; messages reach it there too ("Messages", below). Steps only Alex takes stay with Alex in every mode.
 
 ## 8. Start it, or propose a card
 **Only on a turn Alex began** (his own message, not a side-sessions event or another session's message), start it with `start_session`:
@@ -122,7 +121,7 @@ Then check the title with `get_session` and fix it with `set_session_title` if i
 - **Its job:** it plans with Alex and splits the work into efforts; hands an effort with more than about three children to a manager; briefs managers and engineers, and grants build slots across efforts; reviews and merges, keeps the tracking current, and reports to Alex.
 - **It takes the small cross-cutting pieces a child can't:** a branch or PR in another repo that the child needs; plan and decision updates; tracking; clean-up.
 - **It delegates tasks, not judgment.** Architecture, scope and the plan stay with the director and Alex. A child that finds the plan wrong stops and asks; it doesn't redesign on its own.
-- **It decides small things itself:** anything reversible and covered by the docs and decisions, noted where it's decided (a Ruling line). Real decisions go to Alex in one short list, each with a recommendation: design picks, and the Ask Alex items in each repo's CLAUDE.md.
+- **It decides small things itself:** anything reversible and covered by the docs and decisions, noted where it's decided (a Ruling line). Real decisions go to Alex in one short list, each with a recommendation: design picks, and the Ask Alex items in each repo's AGENTS.md.
 - **It never builds features or does a child's work.** It waits for children instead.
 - **It doesn't poll or hover.** It starts children with `wake_when_done`, does other coordination meanwhile, and acts when a child's turn ends or it sends a message.
 - **Its sessions start on Alex's turns only.** On any other turn it proposes a card.
@@ -132,14 +131,12 @@ Then check the title with `get_session` and fix it with `set_session_title` if i
 
 **A manager** does the same for one effort, below the director: it plans, briefs, starts and merges its children, keeps its effort's issue current and reports to the director.
 
-**Instructions are Alex's.** Children never edit CLAUDE.md, AGENTS.md or the rules. They propose a change in their report; the director vets it, and Alex approves anything user-level.
+**Instructions are Alex's.** A child proposes changes to AGENTS.md or the rules in its report (never CLAUDE.md, which stays the one line `@AGENTS.md`, forge DOC-14) (`coordinating-sessions.md`, "Permissions"); the director vets them, and Alex approves anything user-level.
 
 ## Splitting the work
 Any role may split its work (`coordinating-sessions.md`, "Splitting the work"); a parent keeps these rules for its helpers:
 - **Each piece** gets its own files, its own brief and a way to check it. Never split what is built or tested together.
-- **The parent checks** its helpers' results before reporting up.
-- **Helpers inherit** the rules and the parent's limits. A sub-session is titled by the naming rule (step 3). Helper scripts follow `sandbox-and-commands.md`: in the worktree's `scripts/`, run as `./scripts/<name>.sh`, throwaway ones deleted before committing.
-- **A sub-session starts only on a turn the user began;** otherwise propose a card (step 8).
+- **Helpers inherit** the rules and the parent's limits. A sub-session is titled by the naming rule (step 3), and one that can't start proposes a card (step 8). Helper scripts follow `sandbox-and-commands.md`.
 
 ## Who owns what
 - **One session per repo.** A session writes only in its own repo and reads the others by path. A change across repos is one session and one linked PR per repo, coordinated by their parent.
@@ -147,12 +144,12 @@ Any role may split its work (`coordinating-sessions.md`, "Splitting the work"); 
 - **Index rows and changelogs are the parent's:** a child never edits `docs/plans/README.md`, `docs/README.md` or a changelog. Its report gives the row or the changelog line, and the parent adds it when it merges.
 - **Related parallel sessions talk directly** (Alex, 2026-12-16), not through a relay session. Their parent gives them a narrow rule in their briefs: what to tell each other and when (a shared interface changed, a file to stay out of, a finding the other must act on). Each such message copies the parent.
 - **A UI wave has a conventions lead** (Alex, 2026-12-16): a pinned `Reviewer` session that reviews every UI PR before it merges. The director merges only on its "ok", at the SHA it checked. Its must-fixes go back to the PR's session; its notes don't block. The director and managers ask it the convention questions, and children may too, copying their parent.
-- **Merging on reviews:** every reviewer leaves exactly one review entry on the PR at the commit it reviewed, `Approved at <full SHA>. …` or `Changes requested at <full SHA>: 1. …`, posted with `gh pr review N --comment` (a reviewer agent returns the line, and its parent posts it). Before merging, run `gh pr view N --json reviews,headRefOid`, and merge only when each named reviewer's latest entry starts `Approved at` and names the current `headRefOid`. A new push voids every earlier entry. Never `--approve` or `--request-changes`: PRs are opened from Alex's account, and GitHub rejects an author's own approval.
-- **The disk:** `guard-bash` refuses builds under 20 GB free, and `session-start` warns under 25 GB. Then the director archives merged worktrees: each child removes its own with `finish-worktree.sh`, sandbox off (`worktrees-branches-prs.md`, "A session cleans up after itself"). A removed worktree leaves its DerivedData folder behind (on 2026-12-17, about 23 GB for ten forge-ios worktrees), so the director's sweep also deletes the DerivedData folders whose `info.plist` `WorkspacePath` names a worktree that's gone, their Rust `target/` folders, and the empty `.claude/.cc-writes` folder a self-removal leaves. Children never delete things to make room; they tell their parent.
+- **Merging on reviews:** every reviewer leaves exactly one review entry on the PR at the commit it reviewed, `Approved at <full SHA>. …` or `Changes requested at <full SHA>: 1. …`, posted with `gh pr review N --comment --body-file <file>` (a reviewer agent returns the line, and its parent writes it to the file and posts it). Before merging, run `gh pr view N --json reviews,headRefOid`, and merge only when each named reviewer's latest entry starts `Approved at` and names the current `headRefOid`. A new push voids every earlier entry. Never `--approve` or `--request-changes`: PRs are opened from Alex's account, and GitHub rejects an author's own approval.
+- **The disk:** builds need 20 GB free (`sandbox-and-commands.md`), and `session-start` warns under 25 GB. Then the director archives merged worktrees: each child removes its own with `finish-worktree.sh`, sandbox off (`worktrees-branches-prs.md`, "A session cleans up after itself"). A removed worktree leaves its DerivedData folder behind (on 2026-12-17, about 23 GB for ten forge-ios worktrees), so the director's sweep also deletes the DerivedData folders whose `info.plist` `WorkspacePath` names a worktree that's gone, their Rust `target/` folders, and the empty `.claude/.cc-writes` folder a self-removal leaves.
 
 ## Refresh points: new settings and rules
 - **Settings reload by themselves.** Claude Code watches the settings files, so permission, sandbox and hook changes reach running sessions without a pause. Model and effort are the exception (step 7).
-- **CLAUDE.md and the rules load when a conversation starts.** A running child picks them up at a refresh point.
+- **AGENTS.md (through CLAUDE.md) and the rules load when a conversation starts.** A running child picks them up at a refresh point.
 - **A refresh point is the end of a step:** its work committed and pushed, nothing half-done. Every brief names them. A child checks for a refresh request at each one before it starts the next step.
 - **A light refresh is the usual one.** The parent names the files that changed. At its next refresh point, the child re-reads them, says in one line what changes for it, and carries on.
 - **A full refresh** is for a child whose context is large, or whose work keeps drifting from the rules:
@@ -183,8 +180,8 @@ Messages reach a session in any permission mode (`crossSessionInbound` is `accep
 - **No message to an idle session** unless it must act now. Anything for the record goes on the issue.
 - **Copy the parent** only on changes that affect it.
 - **No reply chains:** past two exchanges, the parent decides and writes it down.
-- **A ruling states the end state** to reach, and that it overrides every earlier message on the subject (forge#202: a ruling and its reversal crossed on SlicerKit#89).
-- **Archive finished sessions promptly,** each by its own parent: a manager's children once the director (or Alex, where he directs the manager) says those named sessions may go; the director's direct children on Alex's yes. An archived session receives nothing.
+- **A ruling states the end state** to reach, and that it overrides every earlier message on the subject (https://github.com/h3ckman/forge/issues/202: a ruling and its reversal crossed on https://github.com/h3ckman/SlicerKit/pull/89).
+- **Archive finished sessions promptly,** each by its own parent, as `child-handback`, step 5, says. An archived session receives nothing.
 
 ## Dry run
 `/start-child --dry-run <role> <keyword>` does steps 1, 3, 5 and 7 and starts nothing:

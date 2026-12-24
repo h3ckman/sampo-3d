@@ -23,8 +23,10 @@ Warn (exit 0 unless --strict; a repo makes one fail by naming it in docs/layout.
   path-space  a tracked file or folder has a space in its name
   import-space  an @ import in an instruction file reads as a path with a space Claude Code won't resolve
   import-quoted an @ import is in quotes ("@path", @"path"), which Claude Code doesn't import
-  rule-size   an instruction file (CLAUDE.md, AGENTS.md, .claude/rules/, and what they import) is over
-              40,000 characters
+  rule-size   an instruction file (CLAUDE.md, AGENTS.md, .claude/rules/, .agents/rules/, and what they
+              import) is over 40,000 characters
+  rule-home   a file in .claude/rules/ isn't a link and isn't a kit copy .claude/kit.json pins: a rule's
+              home is .agents/rules/ or docs/conventions/, linked from .claude/rules/
 With --staged (the pre-commit hook) or --since REF (a pull request), also:
   related     a doc in docs/ or the README mentions a changed file (its path, folder, package or file name) but wasn't changed
 
@@ -47,6 +49,7 @@ layout checks are skipped with one [layout-skipped] warning, which --strict leav
   rules-index CONVENTIONS.md doesn't list every rulebook in docs/conventions/, or lists something else
   cap         AGENTS.md, CLAUDE.md, CONVENTIONS.md or a rulebook is over its cap (80, 30, 150, 400 lines)
   front-door  CLAUDE.md doesn't start with @AGENTS.md
+  claude-md   CLAUDE.md holds more than the one line @AGENTS.md, or AGENTS.md has no CLAUDE.md beside it
   length      as above, but only a first-line marker or a `generated` frontmatter key makes a doc generated
   frozen      with --staged or --since, a report or finished plan changed beyond its link targets
 
@@ -125,7 +128,7 @@ def collect(args: argparse.Namespace) -> tuple[list[Finding], set[str]]:
 # The shared doc rules each finding enforces, in forge docs/conventions/docs.md. Repos with a layout
 # file get them in their messages; the others' output stays as it was.
 RULES = {"length": "DOC-6", "loose": "DOC-12", "folder": "DOC-12", "area": "DOC-12", "depth": "DOC-12",
-         "rule": "DOC-13", "cap": "DOC-14", "front-door": "DOC-14", "rules-index": "DOC-15",
+         "rule": "DOC-13", "cap": "DOC-14", "front-door": "DOC-14", "claude-md": "DOC-14", "rules-index": "DOC-15",
          "drift": "DOC-3", "related": "DOC-9"}
 
 

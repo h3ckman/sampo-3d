@@ -7,6 +7,7 @@ rule         a rulebook's `### ` headings and Check lines have the shape the Gal
 rules-index  the index file's first table lists every rulebook in docs/conventions/, one per row
 cap          AGENTS.md, CLAUDE.md, the index and each rulebook stay under their caps
 front-door   CLAUDE.md starts with @AGENTS.md
+claude-md    CLAUDE.md is the one line @AGENTS.md, beside AGENTS.md (h3ckman/forge#386)
 length       every other doc under docs/ warns past caps["doc"]
 """
 from __future__ import annotations
@@ -44,6 +45,7 @@ def run(ctx: Context, report: Report) -> None:
     check_index(ctx, report)
     check_caps(ctx, books, report)
     check_front_door(ctx, report)
+    check_claude_md(ctx, report)
     check_length(ctx, books, report)
 
 
@@ -184,9 +186,26 @@ def check_front_door(ctx: Context, report: Report) -> None:
         if not line.strip() or line.startswith("#"):
             continue
         if line.strip() != "@AGENTS.md":
-            report("front-door", ctx.root / rel, n, "CLAUDE.md should start with @AGENTS.md on a line of its own, after its title")
+            report("front-door", ctx.root / rel, n, "CLAUDE.md should start with @AGENTS.md on a line of its own (forge DOC-14: it is only that line)")
         return
-    report("front-door", ctx.root / rel, 1, "CLAUDE.md should start with @AGENTS.md on a line of its own, after its title")
+    report("front-door", ctx.root / rel, 1, "CLAUDE.md should start with @AGENTS.md on a line of its own (forge DOC-14: it is only that line)")
+
+
+def check_claude_md(ctx: Context, report: Report) -> None:
+    """CLAUDE.md is the one line @AGENTS.md: instructions change only in AGENTS.md (forge DOC-14)."""
+    claude, agents = "CLAUDE.md", "AGENTS.md"
+    if not (ctx.root / claude).is_file():
+        if (ctx.root / agents).is_file() and not ctx.layout.is_exempt("claude-md", agents):
+            report("claude-md", ctx.root / agents, 1, "no CLAUDE.md beside AGENTS.md: add it as the one line @AGENTS.md, "
+                   "so Claude Code loads AGENTS.md in every version and session")
+        return
+    if ctx.layout.is_exempt("claude-md", claude):
+        return
+    for n, line in enumerate(ctx.lines(claude), 1):
+        if line.strip() and line.strip() != "@AGENTS.md":
+            report("claude-md", ctx.root / claude, n, "CLAUDE.md should be only the line @AGENTS.md: "
+                   "move this into AGENTS.md, where instructions change")
+            return
 
 
 def generated(lines: list[str]) -> bool:

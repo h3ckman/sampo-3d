@@ -3,7 +3,7 @@
 ## Your role
 You're **Engineer · {{keyword}}**. Your parent is **{{parent title}}** (`{{parent id}}`). You build one deliverable, {{deliverable}}, in your own worktree, on files you alone own. You self-review, run your checks and report to your parent. You never touch another engineer's files: if you need a change there, send your parent the file, the line and the change.
 
-Read first: the repo's `CLAUDE.md`, the sub-plan {{sub-plan}}, {{decisions}}, the issue {{issue}}{{and the PR}}.
+Read first: the repo's `AGENTS.md`, the sub-plan {{sub-plan}}, {{decisions}}, the issue {{issue}}{{and the PR}}.
 
 **This wave:** {{its mantra, in a line}}. Don't: {{its don'ts}}.
 
@@ -42,6 +42,7 @@ Done means every box is ticked, or named in your report as not done.
 Only the steps whose order or safety matters (branches, pushes, kit files, the printer, anything shared); the goal and its checks cover the rest.
 1. {{step}}. Check: `{{command}}`.
 
+- **Test first** (`engineering.md`, "Test first"): each change a test can check gets its test first, run and seen failing, committed before the change; its failing output goes in the PR body. The review checks the order.
 - **Builds and tests** run as plain one-line commands, long ones in the background (`sandbox-and-commands.md`). Build slot: {{granted by your parent, or "none: don't build"}}. CI budget: {{…}}.
 - **Snapshots:** {{the snapshots this change re-records and confirms, with the filter that selects them, or "none"}}. Never run the full matrix locally; CI runs it once a PR into `main` is ready, and weekly on `main`. Skipping a snapshot run needs Alex's OK, asked through your parent.
 - **Refresh points:** after each push. Check for a message from your parent before you start the next step.
@@ -56,7 +57,7 @@ One writer per file. You own your helpers' results and check them before you rep
 
 ## How to finish
 1. Self-review `git diff {{start}}..HEAD` with the `code-review` skill at medium, and fix what it finds.
-2. `./scripts/check.sh` passes, and so does the docs check: `python3 ~/Development/forge/tools/docs/check.py . --strict`.
+2. `./scripts/check.sh` passes, and so does the worktree's own docs check: `python3 tools/docs/check.py . --strict` in forge, `python3 scripts/docs-check/check.py . --strict` elsewhere, the kit release's copy.
 3. A docs pass over what you touched: status lines, links, related docs.
 4. Your report on {{issue}}{{and the PR body}}.
 5. Report to your parent with `SendMessage` (`to` = `{{parent id}}`), in under 15 lines that link the full report rather than paste it:

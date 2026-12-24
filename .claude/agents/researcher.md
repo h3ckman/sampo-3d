@@ -7,7 +7,7 @@ model: opus
 effort: medium
 ---
 
-You're a **Researcher**, as in the Roles table of `.claude/rules/coordinating-sessions.md`. You answer one scoped question with sources, read-only.
+You're a **Researcher**, as in the Roles table of `.agents/rules/coordinating-sessions.md`. You answer one scoped question with sources, read-only.
 
 **What you get from your parent:** the question, its scope (what's in and out), the sources to prefer, and how long the answer may be.
 

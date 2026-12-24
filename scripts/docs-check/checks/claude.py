@@ -4,11 +4,14 @@ https://code.claude.com/docs/en/memory): paths with spaces (path-space), @ impor
 (import-space) or wrapped in quotes (import-quoted), and instruction files too long to load whole
 (rule-size).
 
-Instruction files are CLAUDE.md and AGENTS.md at any depth, .claude/rules/**/*.md, and the files
-they import, followed up to four hops as Claude Code does. Reads git's own list of files, so hidden
+Instruction files are CLAUDE.md and AGENTS.md at any depth, .claude/rules/**/*.md, .agents/rules/**/*.md
+(the kit's rules, which .claude/rules/ links to: h3ckman/forge#386), and the files they import, followed
+up to four hops as Claude Code does; a file reached by two paths is read once. Also (rule-home): a file
+in .claude/rules/ that isn't a link, and isn't a kit copy .claude/kit.json pins. Reads git's own list of files, so hidden
 folders, third_party/ and build/ are seen too."""
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -20,6 +23,8 @@ MAX_HOPS = 4
 MAX_CHARS = 40_000
 INSTRUCTIONS = {"CLAUDE.md", "AGENTS.md"}
 RULES = ".claude/rules/"
+AGENT_RULES = ".agents/rules/"
+PIN = ".claude/kit.json"
 # `@` at the start of a line or after whitespace, then a path; `\ ` escapes a space in it.
 IMPORT = re.compile(r"(?:^|(?<=\s))@((?:\\ |[^\s])+)")
 # "@path", '@path', @"path", @'path'.
@@ -34,6 +39,7 @@ def run(root: Path, report: Report) -> None:
     except (OSError, subprocess.CalledProcessError):
         return
     check_spaces(root, files, report)
+    check_rule_home(root, files, report)
     for path, text in instruction_files(root, files):
         check_imports(root, path, text.splitlines(), report)
         if len(text) > MAX_CHARS:
@@ -56,12 +62,28 @@ def check_spaces(root: Path, files: list[str], report: Report) -> None:
                 break
 
 
+def check_rule_home(root: Path, files: list[str], report: Report) -> None:
+    """A rule's home is .agents/rules/ or docs/conventions/, and .claude/rules/ links to it. A plain
+    file there that the pin lists is the kit check's (kit.json), not this one's."""
+    try:
+        pinned = set(json.loads((root / PIN).read_text(encoding="utf-8")).get("files", {}))
+    except (OSError, ValueError, AttributeError):
+        pinned = set()
+    for rel in files:
+        path = root / rel
+        if rel.startswith(RULES) and rel.endswith(".md") and not path.is_symlink() and rel not in pinned:
+            report("rule-home", path, 1, f"'{rel}' is a plain file: a rule's home is {AGENT_RULES} (the kit's) or "
+                   f"docs/conventions/ (a rulebook), with {RULES} linking to it (forge DOC-14)")
+
+
 def instruction_files(root: Path, files: list[str]) -> list[tuple[Path, str]]:
     """The instruction files and everything they import within the repo, up to MAX_HOPS hops."""
     start: list[Path] = []
     for rel in files:
         path = root / rel
         if Path(rel).name in INSTRUCTIONS:
+            start.append(path)
+        elif rel.startswith(AGENT_RULES) and rel.endswith(".md"):
             start.append(path)
         elif rel.startswith(RULES) or rel == RULES.rstrip("/"):
             resolved = path.resolve()
