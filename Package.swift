@@ -37,6 +37,13 @@ let realityKitTargets: [Target] = []
 // readers, and the renderer and Sampo3DGeometry are absent.
 let rustFFIName = "Sampo3DFFI"
 
+/// rust/ffi.lock.json's `binary` object: the release's version, url and checksum, or nil.
+func lockedRelease() -> [String: Any]? {
+    guard let data = FileManager.default.contents(atPath: Context.packageDirectory + "/rust/ffi.lock.json"),
+          let file = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+    return file["binary"] as? [String: Any]
+}
+
 /// The Rust XCFramework: the local build in rust/build when it exists, else the release
 /// rust/ffi.lock.json names, else nil.
 func rustBinary() -> Target? {
@@ -45,9 +52,7 @@ func rustBinary() -> Target? {
     if FileManager.default.fileExists(atPath: root + "/build/\(rustFFIName).xcframework") {
         return .binaryTarget(name: rustFFIName, path: "rust/build/\(rustFFIName).xcframework")
     }
-    guard let data = FileManager.default.contents(atPath: root + "/ffi.lock.json"),
-          let file = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-          let release = file["binary"] as? [String: Any],
+    guard let release = lockedRelease(),
           let url = release["url"] as? String, let checksum = release["checksum"] as? String else { return nil }
     return .binaryTarget(name: rustFFIName, url: url, checksum: checksum)
     #else
@@ -100,18 +105,39 @@ func wgpuRenderer(_ ffi: Target?) -> (products: [Product], targets: [Target]) {
 
 let wgpu = wgpuRenderer(rustFFI)
 
+/// The version of the release rust/ffi.lock.json names, as numbers ([0, 10, 0]), or nil.
+func lockedReleaseVersion() -> [Int]? {
+    guard let version = lockedRelease()?["version"] as? String else { return nil }
+    let parts = version.split(separator: ".").map { Int($0) }
+    guard parts.count == 3, !parts.contains(nil) else { return nil }
+    return parts.compactMap { $0 }
+}
+
 /// Whether the linked renderer library's C header names `symbol`. Sampo3DRender calls newer
-/// parts of the renderer's C API only where it does: until a release carries them, that's a
-/// local build (scripts/build-ffi.sh), and the release that does adds its own check here.
+/// parts of the renderer's C API only where it does: a local build (scripts/build-ffi.sh) is
+/// read directly; for the release rust/ffi.lock.json names, which isn't on disk when the
+/// manifest is read, its version is compared with the release known to name the symbol.
 /// Without them, the Swift API throws rather than calling a missing symbol.
 func rendererHeaderNames(_ symbol: String) -> Bool {
     #if canImport(Darwin)
+    // The release whose sampo3d_render.h was read and names the symbol (0.10.0 names all
+    // three; earlier releases weren't checked). A local, not a global: manifest code runs top
+    // to bottom, and this is called above.
+    let releaseNaming: [String: [Int]] = [
+        "vkr_context_gpu_facts": [0, 10, 0],
+        "vkr_context_memory_budget": [0, 10, 0],
+        "vkr_context_metal_device": [0, 10, 0],
+    ]
     let framework = Context.packageDirectory + "/rust/build/\(rustFFIName).xcframework"
-    return ["macos-arm64", "ios-arm64-simulator", "ios-arm64"].contains { slice in
-        let header = "\(framework)/\(slice)/Headers/Sampo3DRenderFFI/sampo3d_render.h"
-        guard let data = FileManager.default.contents(atPath: header) else { return false }
-        return String(decoding: data, as: UTF8.self).contains(symbol)
+    if FileManager.default.fileExists(atPath: framework) {
+        return ["macos-arm64", "ios-arm64-simulator", "ios-arm64"].contains { slice in
+            let header = "\(framework)/\(slice)/Headers/Sampo3DRenderFFI/sampo3d_render.h"
+            guard let data = FileManager.default.contents(atPath: header) else { return false }
+            return String(decoding: data, as: UTF8.self).contains(symbol)
+        }
     }
+    guard let since = releaseNaming[symbol], let locked = lockedReleaseVersion() else { return false }
+    return !locked.lexicographicallyPrecedes(since)
     #else
     return false
     #endif
