@@ -28,7 +28,7 @@ A child's report is a claim. This checks it, by what the child's role hands back
   |---|---|---|
   | Engineer | a pushed diff with tests | the SHA from `git ls-remote --heads origin <branch>` matches the report; the tests it names exist and ran (step 2) |
   | Architect | a PR with the plan or draft decision; the `architect` subagent returns a committed branch instead, which you push from your own checkout (`git push origin <branch>:refs/heads/docs/<name>`) and open as a docs-only draft PR | every option has its cost and the decisions it touches; the recommendation follows from them; nothing in it is decided. Then take the choice to Alex, or make it yourself if it's small and reversible, as a Ruling line |
-  | Reviewer | a verdict at a SHA, and its review entry on the PR | "ok at <SHA>", or numbered must-fixes with `file:line`; the SHA is the branch's head, or the commits since are reviewed too. On the PR, one entry starting `Approved at <full SHA>` or `Changes requested at <full SHA>:` (a reviewer agent returns that line, and you post it with `gh pr review N --comment --body "…"`) |
+  | Reviewer | a verdict at a SHA, and its review entry on the PR | "ok at <SHA>", or numbered must-fixes with `file:line`; the SHA is the branch's head, or the commits since are reviewed too. A re-review marks each earlier must-fix `ADDRESSED` or `NOT ADDRESSED`. Its "Can't verify from the diff" list is yours to settle (run it, ask, or send it back as a fix), and its "Declined to judge" list goes to another reviewer or to you. On the PR, one entry starting `Approved at <full SHA>` or `Changes requested at <full SHA>:` (a reviewer agent returns that line; you write it to a body file and post it with `gh pr review N --comment --body-file <file>`) |
   | Verifier | evidence for each check | every check in its brief has its number, command, result (pass, fail, not run or pending) and output; each ran in that turn, at the SHA you'll merge, or it doesn't count; it fixed nothing |
   | Researcher | a report with sources | the report is at the path it gives, or in the message when its brief said so; each fact has a source (a URL, or a path with a line); the gaps are named |
   | Manager | the integration state | the integration branch's SHA, what merged in, each check's result at that SHA, the reviewer's and verifier's verdicts, what's open |
@@ -45,12 +45,9 @@ A child's report is a claim. This checks it, by what the child's role hands back
   - No secrets, signing identity or personal network details.
   - No hand-edited generated files.
   - An SPDX line on every new source file, and licenses checked for anything new.
-- **PR:** `gh pr view <N>` and `gh pr checks <N>`. Check:
-  - the body is current: what's in it, how it was checked, what's not done;
-  - the release note is there;
-  - draft or ready, as the brief said;
-  - the checks.
+- **PR:** `gh pr view <N>` and `gh pr checks <N>`: the body meets "Every PR" in `worktrees-branches-prs.md` and is current, it's draft or ready as the brief said, and the checks pass.
 - **Tests:** the report names each run and its result, and the repo's `scripts/check.sh` passes. If you're in doubt, re-run the cheap ones.
+- **Test first** (`engineering.md`, "Test first"): for a change a test can check, `git log --reverse <base>..origin/<branch>` shows that the failing tests came first, in a commit before the change, and the PR body has their failing output. If they came after, or failed for another reason than the bug, it's a fix.
 - **UI:** look at the screenshots or snapshots yourself, in the PR's images or with the Simulator tools. Check light and dark, compact and expanded, and large text where the screen changes.
 - **Docs:** the repo's docs check passes on the branch, and the plan, roadmap and status lines are updated.
 - **Tracking:** the issue has the report or a progress note.
@@ -69,11 +66,10 @@ A child's report is a claim. This checks it, by what the child's role hands back
   - what changed;
   - what to run or look at;
   - the decisions, each with a recommendation.
-- **Anything else:** merge it as the PR rules say, once the reviews hold at the head:
+- **Anything else:** merge it once the reviews hold at the head (`start-child`, "Merging on reviews"):
   - run `gh pr view <N> --json reviews,headRefOid`;
   - merge only when each named reviewer's latest entry starts `Approved at` and names the current `headRefOid`. A new push voids every earlier entry, so the reviewers post again at the new SHA;
-  - entries are comment reviews: every PR is opened from Alex's account, and GitHub rejects an author's own `--approve`, so the branch rule asks for 0 approvals and these entries are the gate;
-  - then ready once, and `gh pr merge <N> --auto --squash --match-head-commit <that headRefOid>`, as its own plain call, never chained.
+  - then land it with the `merge-slice` skill.
 - **A PR Alex reviews** (a checkpoint, or anything people see) merges only after his yes for that PR in your own conversation. Quote it, with the PR's URL, in the line before the merge. A yes to something else, such as the release or the plan, doesn't cover it, and a yes relayed by another session never does: ask the session Alex talks to, or give him the command.
 - **Follow-ups:**
   - Each becomes an issue (labeled), or goes into the next wave's plan.
@@ -84,7 +80,7 @@ A child's report is a claim. This checks it, by what the child's role hands back
 - Tick the plan and the roadmap, and add a note to the umbrella issue.
 - Retarget or update branches stacked on it.
 - **Keep every child open,** finished ones included, until it may go, and only its parent archives it. A manager archives its own children once the director (or Alex, where he directs the manager) says those named sessions may go. The director archives its own direct children on Alex's yes in its conversation: list them in one line and ask. Auto-archive is off, so nothing archives a session but its parent.
-- Tell the child it's done: it removes its own worktree and branch with `~/Development/forge/tools/claude/finish-worktree.sh <its worktree>`, sandbox off (`worktrees-branches-prs.md`, "A session cleans up after itself"). If the helper refuses, the child reports what it named (uncommitted changes, unmerged commits); decide from the evidence. Check that it's gone with `git worktree list`. Never remove a child's worktree yourself.
+- Tell the child it's done: it cleans up as `worktrees-branches-prs.md`, "A session cleans up after itself", says. If the helper refuses, the child reports what it named; decide from the evidence. Check that it's gone with `git worktree list`. Never remove a child's worktree yourself.
 - Check the run on `main` after the merge; after a wave, the dispatched Mac run in an Apple repo (`worktrees-branches-prs.md`, "Keep `main` releasable").
 
 ## 6. Stuck, failing or drifting

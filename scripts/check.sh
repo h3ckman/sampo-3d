@@ -13,6 +13,9 @@
 #              in repos with docs/README.md
 #   kit        the kit's copies match .claude/kit.json, offline (D-66), and no settings file
 #              turns hooks off (disableAllHooks)
+#   licenses   third-party.json against what the repo tracks (D-73), from the docs check's
+#              folder; it also runs when kit is asked for, warns without a list until kit 2.0.0,
+#              and fails, never skips, without python3
 #   secrets    gitleaks over the changes
 #   json       changed .json and .xcstrings files parse
 #   shell      bash -n, then shellcheck (errors only), on changed shell scripts
@@ -30,8 +33,8 @@
 # Usage: scripts/check.sh [--staged | --all] [--base <ref>] [--only <checks>] [--skip <checks>]
 #   (default)  the whole branch: committed, uncommitted and untracked changes since the base,
 #              with builds and the layer's checks. The Stop hook runs this.
-#   --staged   staged files only, as staged, and only the fast checks: docs, kit, secrets,
-#              json, shell, workflows and python. The git pre-commit hook runs this.
+#   --staged   staged files only, as staged, and only the fast checks: docs, kit, licenses,
+#              secrets, json, shell, workflows and python. The git pre-commit hook runs this.
 #   --all      every file in the repo, for instance after changing this script
 #   --base     compare with this ref instead of the remote's default branch
 #   --only     run only these checks, comma-separated, named as above or by the layer
@@ -301,7 +304,7 @@ if wanted docs && [ -f docs/README.md ]; then
     if [ -f "$c" ]; then docs_check=$c; break; fi
   done
   if [ -z "$docs_check" ]; then
-    printf 'FAIL  %-9s %s\n' docs "no docs check here: take the latest kit release (scripts/docs-check/, docs/guides/claude-config.md in forge, \"Releases\")"
+    printf 'FAIL  %-9s %s\n' docs "no docs check here: take the latest kit release (scripts/docs-check/, forge's docs/guides/claude-config.md, \"Releases\")"
     failed="$failed docs"
   elif [ "$CHECK_MODE" = staged ]; then
     run docs "docs check, staged" python3 "$docs_check" "$root" --staged
@@ -312,7 +315,8 @@ if wanted docs && [ -f docs/README.md ]; then
   fi
 fi
 
-# kit: each file .claude/kit.json lists is there with its mode and blob, and settings.json's hooks
+# kit: each file .claude/kit.json lists is there with its mode and blob, each link it lists is that
+# link (120000, its target) to a file that's there, and settings.json's hooks
 # are the release's block (D-66). With --staged it reads what's staged. A repo the first release
 # hasn't reached has no kit.json yet, which is a note, not a failure.
 kit_matches() {
@@ -324,7 +328,25 @@ kit_matches() {
     git show :.claude/settings.json > "$settings" 2>/dev/null || : > "$settings"
   fi
   jq -e '.files | type == "object"' "$pin" >/dev/null 2>&1 || { echo ".claude/kit.json: error: doesn't parse, or has no files"; return 1; }
-  while IFS=$'\t' read -r path mode blob; do
+  while IFS=$'\t' read -r path mode blob target; do
+    if [ "$CHECK_MODE" != staged ] && [ "$mode" = 120000 ]; then
+      # A pinned link (h3ckman/forge#386): that link, to a file that's there. A link checked out as a
+      # plain file holds the link's own text, so its blob matches and only its type tells.
+      if [ -L "$path" ]; then
+        if [ "$(readlink "$path")" != "$target" ]; then
+          echo "$path: error: links to $(readlink "$path"), want $target"; bad=1
+        elif [ ! -f "$path" ]; then
+          echo "$path: error: links to a file that isn't there"; bad=1
+        fi
+      elif [ -f "$path" ] && [ "$(git hash-object --no-filters -- "$path")" = "$blob" ]; then
+        echo "$path: error: is a link checked out as a plain file (core.symlinks is off, as on Windows): turn it on and check out again"; bad=1
+      elif [ -e "$path" ]; then
+        echo "$path: error: is a file, not a link to $target"; bad=1
+      else
+        echo "$path: error: is missing"; bad=1
+      fi
+      continue
+    fi
     if [ "$CHECK_MODE" = staged ]; then
       staged=$(git ls-files -s -- "$path")
       got="${staged%% *} $(awk '{print $2}' <<<"$staged")"
@@ -338,13 +360,13 @@ kit_matches() {
       echo "$path: error: differs from kit $(jq -r .version "$pin") (want $mode $blob, have ${got:-missing})"
       bad=1
     fi
-  done < <(jq -r '.files | to_entries[] | [.key, .value.mode, .value.blob] | @tsv' "$pin")
+  done < <(jq -r '.files | to_entries[] | [.key, .value.mode, .value.blob, (.value.target // "")] | @tsv' "$pin")
   if jq -e 'has("hooks")' "$pin" >/dev/null && ! jq -e --slurpfile k "$pin" '
        .hooks as $h | all($k[0].hooks | keys[]; $h[.] == $k[0].hooks[.])' "$settings" >/dev/null 2>&1; then
     echo ".claude/settings.json: error: its hooks differ from kit $(jq -r .version "$pin")"
     bad=1
   fi
-  [ "$bad" = 0 ] || echo "error: take these files from the kit release, never edit them here (docs/guides/claude-config.md in forge, \"Releases\")"
+  [ "$bad" = 0 ] || echo "error: take these files from the kit release, never edit them here (forge's docs/guides/claude-config.md, \"Releases\")"
   return $bad
 }
 # kit, too: a repo's disableAllHooks: true turns off every hook, the user's guard-bash included
@@ -380,6 +402,41 @@ if wanted kit; then
     failed="$failed kit"
   else
     run kit "copies match kit $(jq -r .version .claude/kit.json 2>/dev/null)" kit_matches
+  fi
+fi
+
+# licenses: third-party.json against what the repo tracks (D-73; forge's docs/guides/licenses.md). It comes
+# with the docs check (scripts/docs-check/checks/; forge runs tools/docs/checks/), reports under its own name,
+# and runs whenever kit is asked for too, so CI's --only docs,kit runs it. --skip licenses leaves it out;
+# --skip kit doesn't. Without third-party.json its findings are warn lines until kit 2.0.0; never a skip.
+licenses_wanted() {
+  case ",$skip," in *",licenses,"*) return 1 ;; esac
+  [ -z "$only" ] && return 0
+  case ",$only," in *",licenses,"*|*",kit,"*) return 0 ;; esac
+  return 1
+}
+if licenses_wanted; then
+  licenses_check=""
+  for c in "$root/tools/docs/checks/licenses.py" "$root/scripts/docs-check/checks/licenses.py"; do
+    if [ -f "$c" ]; then licenses_check=$c; break; fi
+  done
+  if [ -z "$licenses_check" ]; then
+    printf 'FAIL  %-9s %s\n' licenses "no licenses check here: take the latest kit release (scripts/docs-check/checks/, forge's docs/guides/claude-config.md, \"Releases\")"
+    failed="$failed licenses"
+  elif ! have python3; then
+    printf 'FAIL  %-9s %s\n' licenses "python3 isn't installed, and the licenses check needs it"
+    failed="$failed licenses"
+  else
+    licenses_args=("$root")
+    [ "$CHECK_MODE" = staged ] && licenses_args+=(--staged)
+    start=$SECONDS
+    out=$(python3 "$licenses_check" "${licenses_args[@]}" 2>&1)
+    rc=$?
+    case "$rc" in
+      0) printf 'ok    %-9s %s (%ss)\n' licenses "$(printf '%s\n' "$out" | tail -n 1)" $((SECONDS - start)) ;;
+      3) printf '%s\n' "$out" | while IFS= read -r line; do printf 'warn  %-9s %s\n' licenses "$line"; done ;;
+      *) report licenses "third-party.json" "$start" "$rc" "$out" ;;
+    esac
   fi
 fi
 

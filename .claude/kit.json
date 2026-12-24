@@ -1,14 +1,15 @@
 {
-  "version": "1.5.0",
-  "commit": "8bf4674e8dec83d46dabb6c7748cb76c7a92628e",
+  "format": 2,
+  "version": "1.6.0",
+  "commit": "8cebe68fef94f0a3ac25314cda405de14c57012f",
   "files": {
     "scripts/check.sh": {
       "mode": "100755",
-      "blob": "76aad133b1a4e3c44994e2edcd5ebb0f852e8e22"
+      "blob": "c9b676b2e2ab0d8e77fec0c9bd83376fecf28d43"
     },
     "scripts/docs-check/check.py": {
       "mode": "100755",
-      "blob": "b2d89df92bdef07f00391032e903edf960713d95"
+      "blob": "b67bd9e6ddc4d13a394cc59c0f1782bcab9f2467"
     },
     "scripts/docs-check/checks/__init__.py": {
       "mode": "100644",
@@ -16,7 +17,7 @@
     },
     "scripts/docs-check/checks/claude.py": {
       "mode": "100644",
-      "blob": "d9302e20f5931d820601b598c191b34f777a441d"
+      "blob": "f073aed812ed623f6305ec612fb321ede9291ea5"
     },
     "scripts/docs-check/checks/common.py": {
       "mode": "100644",
@@ -24,7 +25,7 @@
     },
     "scripts/docs-check/checks/config.py": {
       "mode": "100644",
-      "blob": "42de4d4f507107373ab752c05c5267cf48ff7c9a"
+      "blob": "90bc4d36e9b0fd61e6e7dc32e8be984b09dca0c1"
     },
     "scripts/docs-check/checks/core.py": {
       "mode": "100644",
@@ -38,6 +39,14 @@
       "mode": "100644",
       "blob": "211591f89fb8e959a47f88b0a1e4a656145f5e06"
     },
+    "scripts/docs-check/checks/license_table.py": {
+      "mode": "100644",
+      "blob": "20f49f2ed9dad19247e9b7cc04ae84b81f05a649"
+    },
+    "scripts/docs-check/checks/licenses.py": {
+      "mode": "100644",
+      "blob": "f69f306e1147aa658c1e8e3c9669afedb4d66374"
+    },
     "scripts/docs-check/checks/naming.py": {
       "mode": "100644",
       "blob": "a0b357b71d1b6a298517a3dca48c2db7e218e5ab"
@@ -48,63 +57,103 @@
     },
     "scripts/docs-check/checks/rulebooks.py": {
       "mode": "100644",
-      "blob": "d8f2bb1ac7571c6512b6b525ef3589decab87d3a"
+      "blob": "8a68f6fac95d9475ec8162f157e1b43f08e86bb5"
+    },
+    ".agents/rules/ci.md": {
+      "mode": "100644",
+      "blob": "2247a5811108059a0f0c5c303330f8963576d771"
     },
     ".claude/rules/ci.md": {
+      "mode": "120000",
+      "blob": "f1b239b60ecb5a8c4015a8e7080bb60fcc109d2d",
+      "target": "../../.agents/rules/ci.md"
+    },
+    ".agents/rules/coordinating-sessions.md": {
       "mode": "100644",
-      "blob": "8e2991ee056f643a5f77458e154597bd9672dfe7"
+      "blob": "6c040d5d3f10d341fd04b608dc537407d86281ef"
     },
     ".claude/rules/coordinating-sessions.md": {
-      "mode": "100644",
-      "blob": "2c5425268e5d2e15e54687e95eca8a3fcf6e4fd7"
+      "mode": "120000",
+      "blob": "b688ac0e9a250ed553a75f497c4eb891ab23e36c",
+      "target": "../../.agents/rules/coordinating-sessions.md"
     },
-    ".claude/rules/dependencies.md": {
+    ".agents/rules/dependencies.md": {
       "mode": "100644",
       "blob": "39ce02254b9f1dd962d544bb339f1157e89af6d6"
     },
-    ".claude/rules/engineering.md": {
+    ".claude/rules/dependencies.md": {
+      "mode": "120000",
+      "blob": "3a77dcc80a5495e7cb1b6f51b106a416e1566dec",
+      "target": "../../.agents/rules/dependencies.md"
+    },
+    ".agents/rules/engineering.md": {
       "mode": "100644",
-      "blob": "01b07921b3797c6b304cb757f37a51c4efa1b72d"
+      "blob": "497651275d8a3c6b45dbcbab448dcb2c1a36c89b"
+    },
+    ".claude/rules/engineering.md": {
+      "mode": "120000",
+      "blob": "656f27ae60a6b9426dde628b5d1fb6d46cc56560",
+      "target": "../../.agents/rules/engineering.md"
+    },
+    ".agents/rules/files-and-output.md": {
+      "mode": "100644",
+      "blob": "3da41cbaa4a1810c773c8db266aff2a8fbd16485"
     },
     ".claude/rules/files-and-output.md": {
+      "mode": "120000",
+      "blob": "904689cb54d21c9c09ddd6a72b501146f27a2d98",
+      "target": "../../.agents/rules/files-and-output.md"
+    },
+    ".agents/rules/plan-and-docs-passes.md": {
       "mode": "100644",
-      "blob": "abc5cf64e346386979d625ad2fd09385f59feb17"
+      "blob": "b42242b01235f2e7f0d183a7ef1b5c3dd4715e5e"
     },
     ".claude/rules/plan-and-docs-passes.md": {
+      "mode": "120000",
+      "blob": "4938a0a32f5322a94a521c0339da0b56d898fc98",
+      "target": "../../.agents/rules/plan-and-docs-passes.md"
+    },
+    ".agents/rules/sandbox-and-commands.md": {
       "mode": "100644",
-      "blob": "8ff15867134f2108794dc9fcdf963ca0eb39eff3"
+      "blob": "90087151d8df4016bfba9144310dffd1ca9bac05"
     },
     ".claude/rules/sandbox-and-commands.md": {
-      "mode": "100644",
-      "blob": "73357083e988174453f0276143ec00c52ab01e14"
+      "mode": "120000",
+      "blob": "0c177bf78287ae04ebd120ba165ec76bd3d63804",
+      "target": "../../.agents/rules/sandbox-and-commands.md"
     },
-    ".claude/rules/worktrees-branches-prs.md": {
+    ".agents/rules/worktrees-branches-prs.md": {
       "mode": "100644",
       "blob": "8cd5bac77dbb26bf4cdfd1c0dee90183d23860fb"
     },
+    ".claude/rules/worktrees-branches-prs.md": {
+      "mode": "120000",
+      "blob": "0740770dc0b370dcaa6f065f53b9d7113840db29",
+      "target": "../../.agents/rules/worktrees-branches-prs.md"
+    },
     ".claude/agents/architect.md": {
       "mode": "100644",
-      "blob": "3996aeb8adfb5b1185a76a17897976f56bb77384"
+      "blob": "0887f8341c783268791f720adac6640b07ca5114"
     },
     ".claude/agents/engineer.md": {
       "mode": "100644",
-      "blob": "067a357a3d865ecc5fc3ffa29d3944914419dedd"
+      "blob": "2ef1d43a8bf57df1003cc8ded395e05ef0b9013d"
     },
     ".claude/agents/researcher.md": {
       "mode": "100644",
-      "blob": "bbcd82072160caf80e2bc38557f5b0a308cf5b4d"
+      "blob": "900b74e740b004459011c04250b1f2c1741f4524"
     },
     ".claude/agents/reviewer.md": {
       "mode": "100644",
-      "blob": "fa8e9a0ea04690b5b7837dc6d9a9d35f938878fe"
+      "blob": "f4598ab8f63c75b2458fe7a3aa1d0e52c2d6d998"
     },
     ".claude/agents/verifier.md": {
       "mode": "100644",
-      "blob": "48c3ae98391fc116e0f9f609a72a26a79777d049"
+      "blob": "b80d0e6b22f9f7d1c6a17fa43aa60665dca0f0cc"
     },
     ".claude/hooks/agent-guard.sh": {
       "mode": "100755",
-      "blob": "5c2b1a78fa853b78c00fd4aa11eb5711a648f44f"
+      "blob": "437be6b4ccf48e1ba7775074885838d377c2db7e"
     },
     ".claude/hooks/check-before-stop.sh": {
       "mode": "100755",
@@ -116,7 +165,7 @@
     },
     ".claude/hooks/session-start.sh": {
       "mode": "100755",
-      "blob": "319c699a8dbdd368a03e4c4ec7ac8c8fcba3d377"
+      "blob": "06f34502548d272fe4aa5f3bf2ce551dcbf80b2c"
     },
     ".claude/hooks/subagent-handback.sh": {
       "mode": "100755",
@@ -124,19 +173,19 @@
     },
     ".claude/skills/start-child/SKILL.md": {
       "mode": "100644",
-      "blob": "581bc0c7c523a9d23148fea3b855a9179b6c43ff"
+      "blob": "83ae4186c759809be14ead3f4bf382aabf044e72"
     },
     ".claude/skills/start-child/templates/architect.md": {
       "mode": "100644",
-      "blob": "b2c2700785a44f3bf1b698a43ca5b39e2690eb64"
+      "blob": "be676c5843c28cb7d3096a23aa8c9210014c3429"
     },
     ".claude/skills/start-child/templates/engineer.md": {
       "mode": "100644",
-      "blob": "3ba3727f957b31a8a9435093554bea8c571ebe68"
+      "blob": "a604a32b97cbc13327b0db6264425729220fdb5d"
     },
     ".claude/skills/start-child/templates/manager.md": {
       "mode": "100644",
-      "blob": "333824930a72ebeaaf99f1d1d32a0275220d4eb9"
+      "blob": "abacf6477ff3c8b97d571b3df572bafbdcf306ad"
     },
     ".claude/skills/start-child/templates/researcher.md": {
       "mode": "100644",
@@ -144,19 +193,19 @@
     },
     ".claude/skills/start-child/templates/reviewer.md": {
       "mode": "100644",
-      "blob": "cdaa68bd2ff5e2628d235f156f48dc5b9870421e"
+      "blob": "9458a1edae68fb699a03174ff80276894ffff1c4"
     },
     ".claude/skills/start-child/templates/verifier.md": {
       "mode": "100644",
-      "blob": "b24a8d459dd3d326039e10bff87171190f292bb1"
+      "blob": "43c49347ce91bd84789f863a7ceb3c8935907f3b"
     },
     ".claude/skills/child-handback/SKILL.md": {
       "mode": "100644",
-      "blob": "eff5ea36442bf90aebdf20db7f00e3b72e952076"
+      "blob": "0c53233e0983e9124020ed44fa08d4e496b22189"
     },
     ".claude/skills/track-work/SKILL.md": {
       "mode": "100644",
-      "blob": "d58fd8686aa20889e2d81cc62e9dc47f669cd963"
+      "blob": "44ab4b111b5c5c9b201ac23cada954d26def7208"
     },
     ".claude/skills/docs-lookup/SKILL.md": {
       "mode": "100644",
@@ -189,6 +238,14 @@
     ".claude/skills/kit-release/SKILL.md": {
       "mode": "100644",
       "blob": "bed0eae18764d61ddc067dce5d12edb066312fab"
+    },
+    ".claude/skills/debugging/SKILL.md": {
+      "mode": "100644",
+      "blob": "7c1c3cc8467c6eabe04a3ef719be0bc57566dfc7"
+    },
+    ".claude/skills/debugging/evals.md": {
+      "mode": "100644",
+      "blob": "6babb97d309f06dbed760cef6110069ae2bae065"
     },
     ".github/ISSUE_TEMPLATE/bug.yml": {
       "mode": "100644",
