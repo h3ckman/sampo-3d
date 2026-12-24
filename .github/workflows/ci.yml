@@ -64,8 +64,14 @@ env:
   WASM_CRATES: "sampo3d-formats sampo3d-mesh sampo3d-generators sampo3d-geometry sampo3d-text sampo3d-catalog"
 
 jobs:
+  # It reads the title and description from its run's event, and an edit no longer cancels the code
+  # run, so the newest run's check cancels an older one still going: the last result is always on
+  # the newest text.
   release-note:
     if: github.event_name == 'pull_request'
+    concurrency:
+      group: release-note-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     permissions:
       contents: read
       pull-requests: write   # the note: label
