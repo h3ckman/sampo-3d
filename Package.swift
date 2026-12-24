@@ -37,6 +37,13 @@ let realityKitTargets: [Target] = []
 // readers, and the renderer and Sampo3DGeometry are absent.
 let rustFFIName = "Sampo3DFFI"
 
+/// rust/ffi.lock.json's `binary` object: the release's version, url and checksum, or nil.
+func lockedRelease() -> [String: Any]? {
+    guard let data = FileManager.default.contents(atPath: Context.packageDirectory + "/rust/ffi.lock.json"),
+          let file = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+    return file["binary"] as? [String: Any]
+}
+
 /// The Rust XCFramework: the local build in rust/build when it exists, else the release
 /// rust/ffi.lock.json names, else nil.
 func rustBinary() -> Target? {
@@ -45,9 +52,7 @@ func rustBinary() -> Target? {
     if FileManager.default.fileExists(atPath: root + "/build/\(rustFFIName).xcframework") {
         return .binaryTarget(name: rustFFIName, path: "rust/build/\(rustFFIName).xcframework")
     }
-    guard let data = FileManager.default.contents(atPath: root + "/ffi.lock.json"),
-          let file = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-          let release = file["binary"] as? [String: Any],
+    guard let release = lockedRelease(),
           let url = release["url"] as? String, let checksum = release["checksum"] as? String else { return nil }
     return .binaryTarget(name: rustFFIName, url: url, checksum: checksum)
     #else
@@ -102,11 +107,7 @@ let wgpu = wgpuRenderer(rustFFI)
 
 /// The version of the release rust/ffi.lock.json names, as numbers ([0, 10, 0]), or nil.
 func lockedReleaseVersion() -> [Int]? {
-    let lock = Context.packageDirectory + "/rust/ffi.lock.json"
-    guard let data = FileManager.default.contents(atPath: lock),
-          let file = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-          let release = file["binary"] as? [String: Any],
-          let version = release["version"] as? String else { return nil }
+    guard let version = lockedRelease()?["version"] as? String else { return nil }
     let parts = version.split(separator: ".").map { Int($0) }
     guard parts.count == 3, !parts.contains(nil) else { return nil }
     return parts.compactMap { $0 }
