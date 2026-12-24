@@ -12,7 +12,10 @@
 # The other jobs' earlier results show as skipped after an edit; none of them gates a merge (Alex,
 # 2026-12-23, h3ckman/forge#377). Changing the base branch is also an edited event, with changes.base
 # set: everything runs, since the merge commit under test changed. Edits get their own concurrency
-# group, so an edit never cancels a run that's testing code.
+# group, so an edit never cancels a run that's testing code; the release-note job has a group of its
+# own across runs, so the newest event's check replaces an older one still pending. A run whose
+# release-note job lost to a newer run shows as cancelled even when its other jobs passed; the
+# required check reads the newest result (h3ckman/forge#377).
 # - docs: the repo check's cheap checks, from this repo's pinned copies (forge D-46, D-66): docs,
 #   kit copies, secrets (gitleaks), JSON, shell scripts (ShellCheck), workflows (actionlint) and
 #   Python. Each tool is pinned by version and checksum, and a check skipped for a missing tool
@@ -65,13 +68,12 @@ env:
   WASM_CRATES: "sampo3d-formats sampo3d-mesh sampo3d-generators sampo3d-geometry sampo3d-text sampo3d-catalog"
 
 jobs:
-  # It reads the title and description from its run's event, and an edit no longer cancels the code
-  # run, so the newest run's check cancels an older one still going: the last result is always on
-  # the newest text.
   release-note:
     if: github.event_name == 'pull_request'
+    # Across runs: the newest event's check replaces one still pending from an older event, whose
+    # payload holds an older title and description.
     concurrency:
-      group: release-note-${{ github.event.pull_request.number }}
+      group: ci-release-note-${{ github.ref }}
       cancel-in-progress: true
     permissions:
       contents: read
@@ -130,6 +132,11 @@ jobs:
           scripts/check.sh --only "$CHECKS" "${scope[@]}" | tee "$RUNNER_TEMP/check.log"
           if grep -E '^skip ' "$RUNNER_TEMP/check.log"; then
             echo "::error::A check was skipped; every tool it needs should be installed here."
+            exit 1
+          fi
+          # check.sh falls back to uncommitted changes when it can't find the base: in CI that's nothing.
+          if grep -q 'not found, so only uncommitted changes are checked' "$RUNNER_TEMP/check.log"; then
+            echo "::error::the base $BASE wasn't found, so nothing was checked"
             exit 1
           fi
 
