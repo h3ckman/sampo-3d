@@ -5,6 +5,14 @@
 # dispatch, from weekly.yml and inside the release, never on a pull request or push.
 # - release-note: the release-note check (forge D-57), from forge's reusable workflow at @kit-v1;
 #   required on main as "release-note / check", so its job id stays.
+# Editing a pull request's title or description (the edited event without changes.base) runs only the
+# release-note check, the one job that reads them; every other job carries the same if: and is skipped.
+# A skipped job reports success and replaces that job's earlier result on the commit, so a required
+# check is never skipped here, and the release-note check is the only one main's ruleset requires.
+# The other jobs' earlier results show as skipped after an edit; none of them gates a merge (Alex,
+# 2026-12-23, h3ckman/forge#377). Changing the base branch is also an edited event, with changes.base
+# set: everything runs, since the merge commit under test changed. Edits get their own concurrency
+# group, so an edit never cancels a run that's testing code.
 # - docs: the repo check's cheap checks, from this repo's pinned copies (forge D-46, D-66): docs,
 #   kit copies, secrets (gitleaks), JSON, shell scripts (ShellCheck), workflows (actionlint) and
 #   Python. Each tool is pinned by version and checksum, and a check skipped for a missing tool
@@ -24,13 +32,6 @@
 # them all. The rust, wasm and gcode-fuzz jobs cache Cargo's downloads and build output, keyed on the
 # toolchain, the lock file and the job, and save it only after a passing run; the same checks run.
 # Caches saved on main serve every pull request; a pull request's own serve only it.
-# A title or description edit (an `edited` event with no `changes.base`) runs only the release-note
-# check, which reads them; every other job is skipped, and the jobs that need `changes` skip with it.
-# A change of base branch is an `edited` event too, and runs everything: the merge commit under
-# test changed. An edit runs in its own concurrency group, so it never cancels a run testing code.
-# A skipped job reports success and replaces that job's earlier result on the commit, so a job a
-# ruleset requires is never skipped here: on main that's only "release-note / check". The others'
-# earlier results show as skipped after an edit; none of them gates a merge (Alex, 2026-12-23).
 name: CI
 
 on:
@@ -43,7 +44,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: ci-${{ github.ref }}-${{ github.event.action == 'edited' && !github.event.changes.base && 'edit' || 'code' }}
+  group: ci-${{ github.event.action == 'edited' && !github.event.changes.base && 'edit-' || '' }}${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
@@ -82,7 +83,7 @@ jobs:
 
   docs:
     name: Docs check
-    if: github.event.action != 'edited' || github.event.changes.base
+    if: github.event.action != 'edited' || github.event.changes.base   # not on a title or description edit
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -136,7 +137,7 @@ jobs:
   # on a push it compares with the commit before; a dispatch runs them all.
   changes:
     name: Decide the checks
-    if: github.event.action != 'edited' || github.event.changes.base
+    if: github.event.action != 'edited' || github.event.changes.base   # not on a title or description edit
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -191,7 +192,7 @@ jobs:
   rust:
     name: Rust tests, header and snapshots (Linux)
     needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    if: (github.event.action != 'edited' || github.event.changes.base) && needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -258,7 +259,7 @@ jobs:
   wasm:
     name: Portable crates for WASM, and the generators' vectors on WASI
     needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    if: (github.event.action != 'edited' || github.event.changes.base) && needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -313,7 +314,7 @@ jobs:
   gcode-fuzz:
     name: Fuzz the G-code layer's bounds (two minutes)
     needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    if: (github.event.action != 'edited' || github.event.changes.base) && needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -357,7 +358,7 @@ jobs:
   swift:
     name: Swift (Linux)
     needs: changes
-    if: needs.changes.outputs.swift == 'true'
+    if: (github.event.action != 'edited' || github.event.changes.base) && needs.changes.outputs.swift == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -378,7 +379,7 @@ jobs:
   scad-oracle:
     name: SCAD oracle, OpenSCAD as a black box (Linux)
     needs: changes
-    if: needs.changes.outputs.scad == 'true'
+    if: (github.event.action != 'edited' || github.event.changes.base) && needs.changes.outputs.scad == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
