@@ -106,7 +106,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 0   # the commits to scan, and the base branch to compare with
+          persist-credentials: false
       - name: gitleaks, actionlint and ShellCheck, pinned
         run: |
           bin="$RUNNER_TEMP/bin"
@@ -126,9 +127,19 @@ jobs:
       # here every tool is installed above, so a skip fails the job rather than passing unchecked.
       - name: The repo check's cheap checks
         env:
-          BASE: ${{ github.base_ref }}
+          # A pull request's base branch, or the commit a push to main started from.
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        # A dispatch has no base, so it checks every file with --all; check.sh then has no commit range,
+        # so gitleaks scans no commits on a dispatch, only uncommitted files (none in CI).
         run: |
-          if [ -n "$BASE" ]; then scope=(--base "origin/$BASE"); else scope=(--all); fi
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            scope=(--all)
+          elif [ -z "$BASE" ] || [ "$BASE" = 0000000000000000000000000000000000000000 ]; then
+            echo "::error::no base to compare with (a push that created the branch); expected a pull request's base or the push's before commit"
+            exit 1
+          else
+            scope=(--base "$BASE")
+          fi
           scripts/check.sh --only "$CHECKS" "${scope[@]}" | tee "$RUNNER_TEMP/check.log"
           if grep -E '^skip ' "$RUNNER_TEMP/check.log"; then
             echo "::error::A check was skipped; every tool it needs should be installed here."
