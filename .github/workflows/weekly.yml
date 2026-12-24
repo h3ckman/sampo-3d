@@ -25,6 +25,7 @@ defaults:
 jobs:
   weekly:
     permissions:
+      actions: write   # the runs job deletes old runs on deleted branches
       contents: read
       issues: write
       pull-requests: read
