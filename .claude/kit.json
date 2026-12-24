@@ -1,7 +1,7 @@
 {
   "format": 2,
-  "version": "1.6.0",
-  "commit": "8cebe68fef94f0a3ac25314cda405de14c57012f",
+  "version": "1.6.1",
+  "commit": "ef4a8549218a8a82c7c0f8ef61f2938add1d0073",
   "files": {
     "scripts/check.sh": {
       "mode": "100755",
@@ -41,7 +41,7 @@
     },
     "scripts/docs-check/checks/license_table.py": {
       "mode": "100644",
-      "blob": "20f49f2ed9dad19247e9b7cc04ae84b81f05a649"
+      "blob": "64e75b0e59e77cb2198e31b0d01a740316559185"
     },
     "scripts/docs-check/checks/licenses.py": {
       "mode": "100644",
