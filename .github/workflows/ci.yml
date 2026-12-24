@@ -19,8 +19,14 @@
 #   expectations.json and checks the committed expectations cover every file. Only when the SCAD
 #   spec, docs, oracle crate or scripts change, or on a dispatch.
 # The Rust, Swift and SCAD jobs run only when their paths change (the `changes` job); a dispatch runs
-# them all. Every job runs on a body edit too: this workflow is one check suite, and a job skipped
-# on its newest run would show "skipped" in place of its last result, hiding a failure.
+# them all.
+# A title or description edit (an `edited` event with no `changes.base`) runs only the release-note
+# check, which reads them; every other job is skipped, and the jobs that need `changes` skip with it.
+# A change of base branch is an `edited` event too, and runs everything: the merge commit under
+# test changed. An edit runs in its own concurrency group, so it never cancels a run testing code.
+# A skipped job reports success and replaces that job's earlier result on the commit, so a job a
+# ruleset requires is never skipped here: on main that's only "release-note / check". The others'
+# earlier results show as skipped after an edit; none of them gates a merge (Alex, 2026-12-23).
 name: CI
 
 on:
@@ -33,7 +39,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event.action == 'edited' && !github.event.changes.base && 'edit' || 'code' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
@@ -63,6 +69,7 @@ jobs:
 
   docs:
     name: Docs check
+    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -81,6 +88,7 @@ jobs:
   # on a push it compares with the commit before; a dispatch runs them all.
   changes:
     name: Decide the checks
+    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
