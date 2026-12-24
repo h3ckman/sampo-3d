@@ -9,7 +9,9 @@ The ids are those in the family's lists on 2026-12-23 (sampo-3d `rust/NOTICE.md`
 `third_party/fonts/README.md`, SlicerKit `engines/orca/NOTICE.md` and `engines/native/NOTICE.md`, forge-ios's
 notices) and in D-23. The phrases were read that day from each license's text: the family's own license files
 (`tools/docs/tests/fixtures/licenses/texts/`) and, for the others, SPDX's license-list-data at v3.29.0
-(https://github.com/spdx/license-list-data/tree/v3.29.0/text). They're matched against a text lowercased, with
+(https://github.com/spdx/license-list-data/tree/v3.29.0/text). 0BSD (for adler2's `0BSD OR MIT OR Apache-2.0`)
+and ISC's phrases were read on 2026-12-24 from two crates' own files, adler2 2.0.1's `LICENSE-0BSD` and
+libloading 0.8.9's `LICENSE` (ISC), copied into the same fixtures folder. They're matched against a text lowercased, with
 every run of anything but letters and digits read as one space, so comment markers and line breaks don't count.
 """
 from __future__ import annotations
@@ -27,6 +29,9 @@ class Text(NamedTuple):
 MIT_GRANT = "permission is hereby granted free of charge to any person obtaining a copy of this software"
 BSD_GRANT = ("redistribution and use in source and binary forms with or without modification are permitted "
              "provided that the following conditions are met")
+# ISC's grant is 0BSD's whole grant; only ISC's condition tells the two apart.
+ISC_GRANT = "permission to use copy modify and or distribute this software for any purpose with or without fee is hereby granted"
+ISC_CONDITION = "provided that the above copyright notice and this permission notice appear in all copies"
 
 # Text id -> how it's recognized. A text id names a license's text; GPL-2.0-only and GPL-2.0-or-later share one.
 TEXTS: dict[str, Text] = {
@@ -56,7 +61,8 @@ TEXTS: dict[str, Text] = {
     "Zlib": Text((("this software is provided as is without any express or implied warranty",
                    "permission is granted to anyone to use this software for any purpose including commercial "
                    "applications and to alter it and redistribute it freely"),)),
-    "ISC": Text((("permission to use copy modify and or distribute this software for any purpose with or without fee is hereby granted",),)),
+    "ISC": Text(((ISC_GRANT, ISC_CONDITION),)),
+    "0BSD": Text(((ISC_GRANT,),), none=(ISC_CONDITION,)),
     "Unlicense": Text((("this is free and unencumbered software released into the public domain",),)),
     "CC0-1.0": Text((("cc0 1 0 universal",),)),
     "CC-BY-4.0": Text((("creative commons attribution 4 0 international",),)),
@@ -73,6 +79,7 @@ class License(NamedTuple):
 
 # SPDX license id -> its name and its text.
 LICENSES: dict[str, License] = {
+    "0BSD": License("BSD Zero Clause License", "0BSD"),
     "AGPL-3.0-only": License("GNU Affero General Public License v3.0 only", "AGPL-3.0"),
     "AGPL-3.0-or-later": License("GNU Affero General Public License v3.0 or later", "AGPL-3.0"),
     "Apache-2.0": License("Apache License 2.0", "Apache-2.0"),
