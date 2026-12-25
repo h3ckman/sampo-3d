@@ -56,8 +56,9 @@ struct NoticesTests {
     @Test("Rust's standard library brings the notices of what it's built from")
     func standardLibrary() throws {
         let notice = try #require(try Sampo3DLicenses.notices().first { $0.id == "rust-std" })
-        // The library itself, its math (from musl), its Unicode tables, and a crate it's built with.
-        for holder in ["The Rust Project Developers", "Rich Felker", "Unicode, Inc", "Alex Crichton"] {
+        // The library itself, its math (from musl), its Unicode tables, and two crates it's built with
+        // (memchr and hashbrown), whose holders the toolchain's own list doesn't name.
+        for holder in ["The Rust Project Developers", "Rich Felker", "Unicode, Inc", "Andrew Gallant", "Amanieu d'Antras"] {
             #expect(notice.text.contains(holder), "no notice for \(holder)")
         }
     }
@@ -72,6 +73,36 @@ struct NoticesTests {
         let lexical = try #require(try Sampo3DLicenses.notices().first { $0.name == "minimal-lexical" })
         #expect(lexical.text.contains("Neither the name of"))
         #expect(lexical.text.contains("Permission is hereby granted"))
+    }
+
+    @Test("Notices that only a crate's source files carry come with its license", arguments: ["libm", "rust-std"])
+    func sourceNotices(name: String) throws {
+        // The crate's license file names David Schultz and Sun Microsystems without their terms.
+        let absent = try missing(from: name, [
+            "Copyright (c) 2005 David Schultz <das@FreeBSD.ORG> All rights reserved.",
+            "Redistributions in binary form must reproduce the above copyright notice",
+            "ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES",
+            sunsNotice,
+            "Alexei Sibidanov",
+        ])
+        #expect(absent == [])
+    }
+
+    @Test("Sun's notice for the trigonometry in manifold-rust comes with its license")
+    func manifoldSourceNotice() throws {
+        let absent = try missing(from: "manifold-rust", [sunsNotice])
+        #expect(absent == [])
+    }
+
+    /// The grant every one of Sun Microsystems' notices ends in.
+    private let sunsNotice = "Permission to use, copy, modify, and distribute this software is freely granted, "
+        + "provided that this notice is preserved."
+
+    /// The phrases a notice, by its row's name or id, doesn't hold, however its lines break.
+    private func missing(from name: String, _ phrases: [String]) throws -> [String] {
+        let notice = try #require(try Sampo3DLicenses.notices().first { $0.name == name || $0.id == name })
+        let text = notice.text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return phrases.filter { !text.contains($0) }
     }
 
     @Test("The file keeps each text once, and none that no notice uses")
