@@ -73,6 +73,43 @@ class CrateFiles(unittest.TestCase):
                 self.assertEqual(self.titles("MIT", {"LICENSE": MIT.format(holder="A"), name: text}), ["LICENSE", name])
 
 
+class FontFiles(unittest.TestCase):
+    """A row that names its license file."""
+
+    def gather(self, text: str) -> str:
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "OFL.txt").write_text(text, encoding="utf-8")
+            row = {"id": "font-x", "name": "X", "version": "1", "license": "Apache-2.0", "kind": "font",
+                   "use": "shipped", "licenseFile": "OFL.txt", "source": "https://example.com/x"}
+            rows = Path(folder) / "third-party.json"
+            rows.write_text(json.dumps({"components": [row]}), encoding="utf-8")
+            metadata = {"packages": [], "workspace_members": [], "resolve": {"nodes": []}}
+            with (mock.patch.object(license_texts, "LIST", rows), mock.patch.object(license_texts, "ROOT", Path(folder)),
+                  mock.patch.object(license_texts, "run", return_value=json.dumps(metadata))):
+                return license_texts.gather()
+
+    def test_its_file_must_hold_the_whole_license(self):
+        self.assertIn("font-x", self.gather(APACHE))
+        with self.assertRaisesRegex(SystemExit, "font-x: OFL.txt.*Apache-2.0"):
+            self.gather(APACHE_HEADER)
+
+
+class SourceNotices(unittest.TestCase):
+    """The notice in a source file's comments."""
+
+    def test_only_the_comments_that_hold_a_notice_are_taken(self):
+        for source in ["// origin: a.c */\n//-\n// Copyright (c) 2005 A\n//    All rights reserved.\n\nuse b;\n// A table.\n",
+                       "/* origin: a.c */\n/*\n * Copyright (c) 2005 A\n *    All rights reserved.\n */\nuse b; /* 2^x */\n"]:
+            with self.subTest(source=source):
+                notice = license_texts.source_notice(source, "a.rs")
+                self.assertIn("Copyright (c) 2005 A\n   All rights reserved.", notice)
+                self.assertNotRegex(notice, r"use b|table|2\^x|/|\*$")
+
+    def test_a_file_without_a_notice_is_an_error(self):
+        with self.assertRaisesRegex(license_texts.Missing, "a.rs holds no copyright notice"):
+            license_texts.source_notice("// A table.\n", "a.rs")
+
+
 class Fetching(unittest.TestCase):
     """How a file is read from GitHub."""
 

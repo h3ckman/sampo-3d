@@ -8,13 +8,14 @@
 Where a text comes from:
 - a crate: its own files at the locked version, from cargo's download. Where the license offers a
   choice, MIT if it's offered, else the shortest text offered; where it joins licenses with AND, each
-  one's text. The crate's NOTICE, COPYRIGHT and COPYING files come too, and any license file for code
-  it took from elsewhere;
+  one's text. The crate's NOTICE, COPYRIGHT and COPYING files come too, any license file for code
+  it took from elsewhere, and the notices only its source files carry (SOURCE_NOTICES);
 - a crate that ships no text: its repository's, at the commit the crate was published from
   (REPOSITORY_TEXTS says which files);
 - a font: its row's licenseFile;
 - Rust's standard library: the pinned toolchain's own notice, and the files of the crates it's built from.
-It never falls back to a license's generic text: a text it can't find is an error.
+It never falls back to a license's generic text: a text it can't find is an error, and so is a file that
+only names a license or points at one (WHOLE). A row whose `use` isn't what cargo says is an error too.
 
 The file it writes, version 1:
   texts    each distinct text once, by an id made from its SHA-256
@@ -26,8 +27,10 @@ Exit status: 0 when written or current, 1 when out of date or a text can't be fo
 """
 
 import argparse
+import functools
 import hashlib
 import html
+import http.client
 import json
 import re
 import subprocess
@@ -66,10 +69,50 @@ REPOSITORY_TEXTS: dict[str, list[tuple[str, str | None]]] = {
     "https://github.com/mozilla/uniffi-rs": [("LICENSE", None)],
 }
 
+# The source files whose notice is in no license file of their crate, by the crate's name: one file for each
+# wording. Rust's standard library has its own copy of libm, and gives the same files from there.
+SOURCE_NOTICES = {
+    "libm": ("src/math/acos.rs", "src/math/atan.rs", "src/math/exp.rs", "src/math/k_tan.rs",  # Sun Microsystems
+             "src/math/exp2.rs", "src/math/exp2f.rs",  # David Schultz
+             "src/math/cbrt.rs"),  # CORE-MATH
+    "manifold-rust": ("src/math.rs",),  # Sun Microsystems
+}
+
+# What a whole license text holds, by text id (license_table.TEXTS), written as licenses.recognize reads a file:
+# its grant or its title, and words from its end. The kit's own phrases also match a header that only names the
+# license, and miss a text whose author reworded a sentence.
+MIT_END = "or the use or other dealings in the software"
+BSD_END = "even if advised of the possibility of such damage"
+ISC_END = "arising out of or in connection with the use or performance of this software"
+WHOLE: dict[str, tuple[str, ...]] = {
+    "MIT": (table.MIT_GRANT, "the above copyright notice and this permission notice", MIT_END),
+    "MIT-0": (table.MIT_GRANT, MIT_END),
+    "Apache-2.0": ("apache license version 2 0 january 2004", "terms and conditions for use reproduction and distribution",
+                   "accepting any such warranty or additional liability"),
+    "LLVM-exception": ("llvm exceptions to the apache 2 0 license", "as an exception if as a result of your compiling",
+                       "you may retroactively and prospectively choose to deem waived"),
+    "MPL-2.0": ("mozilla public license version 2 0", "1 definitions",
+                "distributing source code form that is incompatible with secondary licenses"),
+    "BSD-3-Clause": (table.BSD_GRANT, "neither the name of", BSD_END),
+    "BSD-2-Clause": (table.BSD_GRANT, BSD_END),
+    "BSL-1.0": ("boost software license version 1 0", "permission is hereby granted free of charge",
+                "arising from out of or in connection with the software"),
+    "Zlib": ("permission is granted to anyone to use this software for any purpose",
+             "this notice may not be removed or altered from any source distribution"),
+    "ISC": (table.ISC_GRANT, table.ISC_CONDITION, ISC_END),
+    "0BSD": (table.ISC_GRANT, ISC_END),
+    "Unlicense": ("this is free and unencumbered software released into the public domain", MIT_END),
+    "CC0-1.0": ("cc0 1 0 universal", "affirmer offers the work as is"),
+    "Unicode-3.0": ("unicode license v3", "permission is hereby granted free of charge",
+                    "without prior written authorization of the copyright holder"),
+    "OFL-1.1": ("sil open font license version 1 1", "permission is hereby granted free of charge",
+                "or from other dealings in the font software"),
+}
+
 # Parts of the standard library no Apple platform builds.
 NOT_ON_APPLE = {"library/std/src/sys/sync/mutex/fuchsia.rs"}
 
-LICENSE_NAME = re.compile(r"(un)?licen[cs]e|copying|authors", re.I)
+LICENSE_NAME = re.compile(r"licen[cs]e|copying|authors|third.?party", re.I)
 OWN_NOTICE_NAME = re.compile(r"notice|copyright|copying", re.I)
 
 
@@ -98,22 +141,24 @@ def run(*command: str) -> str:
     return result.stdout
 
 
+@functools.cache
 def fetch(repository: str, commit: str, path: str) -> tuple[str, str]:
     """A file of a GitHub repository at a commit: its text, and the URL a person can open."""
     name = repository.removeprefix("https://github.com/")
     raw = f"https://raw.githubusercontent.com/{name}/{commit}/{path}"
     for attempt in range(3):
+        if attempt:
+            time.sleep(2 ** attempt)
         try:
             with urllib.request.urlopen(raw, timeout=30) as response:
                 return tidy(response.read().decode("utf-8")), f"{repository}/blob/{commit}/{path}"
         except urllib.error.HTTPError as error:
-            if error.code < 500:
+            if error.code < 500 and error.code != 429:
                 raise Missing(f"{raw}: HTTP {error.code}") from error
             problem: Exception = error
-        except (urllib.error.URLError, TimeoutError) as error:
+        except (OSError, http.client.HTTPException) as error:  # no connection, a slow one, or one that dropped
             problem = error
-        time.sleep(2 ** attempt)
-    raise Missing(f"{raw}: {problem}")
+    raise Missing(f"{raw}: {problem!r}, three times")
 
 
 # Which texts an expression asks for. A need is the set of text ids (license_table.TEXTS) one file must hold.
@@ -132,24 +177,54 @@ def choices(tree) -> list[list[frozenset[str]]]:
     return ways
 
 
-def named_for(path: Path, need: frozenset[str]) -> bool:
-    """Is the file named for the license, as LICENSE-MIT is?"""
+def whole(text: str) -> set[str]:
+    """The text ids (license_table.TEXTS) of the licenses a file holds whole."""
+    normal = licenses._normal(text)
+    return {i for i, phrases in WHOLE.items()
+            if all(phrase in normal for phrase in phrases) and not any(p in normal for p in table.TEXTS[i].none)}
+
+
+def covers(parts: list[Part], ways: list[list[frozenset[str]]]) -> bool:
+    """Do these files hold every license one of the ways needs?"""
+    held = set().union(*(whole(part.text) for part in parts))
+    return any(all(need <= held for need in way) for way in ways)
+
+
+def names(path: Path, text_id: str) -> bool:
+    """Is the file named for the license, as LICENSE-MIT and license-apache-2.0 are?"""
     match = re.fullmatch(r"licen[cs]e[-_.](.+?)(\.txt|\.md)?", path.name, re.I)
-    return bool(match) and need == {i for i in table.TEXTS if i.lower() == match[1].lower()}
+    name, license_name = match[1].lower() if match else "", text_id.lower()
+    return bool(name) and (license_name.startswith(name) or name.startswith(license_name))
 
 
 def file_for(files: dict[Path, str], need: frozenset[str]) -> Path | None:
-    """The file that holds a license: one named for it, else the one that holds the least besides it."""
-    found = [f for f, text in files.items()
-             if LICENSE_NAME.match(f.name) and (named_for(f, need) or need <= licenses.recognize(text))]
-    return min(found, default=None, key=lambda f: (not named_for(f, need), len(licenses.recognize(files[f])),
+    """The file that holds a license whole: one named for it, else the one that holds the least besides it."""
+    found = [f for f, text in files.items() if LICENSE_NAME.search(f.name) and need <= whole(text)]
+    return min(found, default=None, key=lambda f: (not any(names(f, i) for i in need), len(whole(files[f])),
                                                    len(files[f]), f.name))
+
+
+def only_a_choice(path: Path, text: str, offered: set[str]) -> bool:
+    """Is this file nothing but a license the crate offers, which isn't the one we use it under?"""
+    held = whole(text)
+    plain = re.fullmatch(r"(un)?licen[cs]e(\.txt|\.md)?", path.name, re.I)
+    return bool(held) and held <= offered and (bool(plain) or any(names(path, i) for i in held))
+
+
+def source_notice(source: str, where: str) -> str:
+    """The comments of a Rust file that hold a copyright notice, without their comment marks."""
+    comments = re.findall(r"(?:^[ \t]*//.*\n)+|/\*(?s:.*?)\*/", source, re.M)
+    notices = [tidy(re.sub(r"^[ \t]*(//+|/\*+|\*+/|\*(?!/))? ?|[ \t]*\*+/[ \t]*$", "", comment, flags=re.M))
+               for comment in comments if "copyright" in comment.lower()]
+    if not notices:
+        raise Missing(f"{where} holds no copyright notice; update SOURCE_NOTICES")
+    return "\n\n".join(notices)
 
 
 def crate_parts(folder: Path, expression: str) -> list[Part]:
     """A crate's license texts and its own notices."""
     files = {f: tidy(f.read_text(encoding="utf-8")) for f in sorted(folder.iterdir())
-             if f.is_file() and (LICENSE_NAME.match(f.name) or OWN_NOTICE_NAME.match(f.name))}
+             if f.is_file() and (LICENSE_NAME.search(f.name) or OWN_NOTICE_NAME.match(f.name))}
     ways = choices(licenses._parse(licenses._cargo_style(expression)))
     # MIT where it's offered: a way that uses it, or a license beside it that every way needs.
     ways = [way for way in ways if frozenset({"MIT"}) in way] or ways
@@ -161,10 +236,10 @@ def crate_parts(folder: Path, expression: str) -> list[Part]:
     else:
         chosen = []
         parts = repository_parts(folder, ways)
-    # Its own notices, and the licenses of code it took, which its expression doesn't name.
-    named = licenses.texts_named(licenses._cargo_style(expression))
+    # Its own notices, and every license file but those of the licenses it offers and we don't use.
+    offered = licenses.texts_named(licenses._cargo_style(expression))
     return parts + [Part(f.name, text, "package") for f, text in files.items() if f not in chosen
-                    and (OWN_NOTICE_NAME.match(f.name) or licenses.recognize(text) - named)]
+                    and (OWN_NOTICE_NAME.match(f.name) or not only_a_choice(f, text, offered))]
 
 
 def repository_parts(folder: Path, ways: list[list[frozenset[str]]]) -> list[Part]:
@@ -182,10 +257,8 @@ def repository_parts(folder: Path, ways: list[list[frozenset[str]]]) -> list[Par
     for path, later in REPOSITORY_TEXTS[repository]:
         text, url = fetch(repository, later or commit, path)
         parts.append(Part(f"{path}, from {url}", text, url))
-    held = set().union(*(licenses.recognize(part.text) for part in parts))
-    if not any(all(need <= held for need in way) for way in ways):
-        raise Missing(f"the files REPOSITORY_TEXTS names in {repository} hold {sorted(held) or 'no license text'}, "
-                      "which doesn't cover its license")
+    if not covers(parts, ways):
+        raise Missing(f"the files REPOSITORY_TEXTS names in {repository} don't hold its license whole")
     return parts
 
 
@@ -256,10 +329,13 @@ def standard_library_parts(row: dict) -> list[Part]:
     for path in ("LICENSE-MIT", "library/compiler-builtins/LICENSE.txt", "library/compiler-builtins/libm/LICENSE.txt"):
         text, url = fetch(rust, commit, path)
         parts.append(Part(path, text, url))
+    for path in SOURCE_NOTICES["libm"]:
+        path = f"library/compiler-builtins/libm/{path}"
+        source, url = fetch(rust, commit, path)
+        parts.append(Part(path, source_notice(source, url), url))
     parts.append(Part("Unicode-3.0", tidy((docs / "licenses/Unicode-3.0.txt").read_text(encoding="utf-8")), "toolchain"))
-    held = set().union(*(licenses.recognize(part.text) for part in parts[1:]))
     for expression in sorted(expressions):
-        if not any(all(need <= held for need in way) for way in choices(licenses._parse(expression))):
+        if not covers(parts[1:], choices(licenses._parse(expression))):
             raise Missing(f"no text here covers {expression}, which the toolchain's notice names")
     lock, _ = fetch(rust, commit, "library/Cargo.lock")
     crates = standard_library_crates(lock)
@@ -283,14 +359,26 @@ def standard_library_parts(row: dict) -> list[Part]:
     return parts
 
 
+def wrong_uses(rows: list[dict], metadata: dict) -> list[str]:
+    """The crate rows whose `use` isn't what cargo says, so a crate that starts shipping can't go without its text."""
+    crates = licenses.metadata_crates(metadata)
+    said = {row["id"]: row["use"] for row in rows if row["kind"] == "crate"}
+    return [f"{i}: its row says {said.get(i, 'nothing')}, and cargo says {crates[i]['use'] if i in crates else 'nothing'}; "
+            "save cargo metadata --locked --all-features --format-version 1, and run licenses.py crates --write with --metadata"
+            for i in sorted(said.keys() | crates.keys()) if i not in crates or said.get(i) != crates[i]["use"]]
+
+
 def gather() -> str:
     """The resource, as it should be."""
+    # With every feature on, as the rows were written: without, cargo leaves out six crates that have a row
+    # (h3ckman/forge#411).
     metadata = json.loads(run("cargo", "metadata", "--locked", "--all-features", "--format-version", "1"))
     folders = {f"crate:{p['name']}@{p['version']}": Path(p["manifest_path"]).parent
                for p in metadata["packages"] if p["source"]}
     texts: dict[str, str] = {}
-    notices, problems = [], []
-    for row in json.loads(LIST.read_text(encoding="utf-8"))["components"]:
+    rows = json.loads(LIST.read_text(encoding="utf-8"))["components"]
+    notices, problems = [], wrong_uses(rows, metadata)
+    for row in rows:
         if row["use"] != "shipped":
             continue
         try:
@@ -298,11 +386,18 @@ def gather() -> str:
                 parts = standard_library_parts(row)
             elif row["kind"] == "crate":
                 if row["id"] not in folders:
-                    raise Missing("cargo doesn't list it; run licenses.py crates --write")
+                    continue  # wrong_uses named it
                 parts = crate_parts(folders[row["id"]], row["license"])
+                for path in SOURCE_NOTICES.get(row["name"], ()):
+                    source = folders[row["id"]] / path
+                    if not source.exists():
+                        raise Missing(f"it has no {path}; update SOURCE_NOTICES")
+                    parts.append(Part(path, source_notice(tidy(source.read_text(encoding="utf-8")), path), "package"))
             elif "licenseFile" in row:
                 path = ROOT / row["licenseFile"]
                 parts = [Part(path.name, tidy(path.read_text(encoding="utf-8")), "package")]
+                if not covers(parts, choices(licenses._parse(row["license"]))):
+                    raise Missing(f"{path.name} doesn't hold {row['license']} whole")
             else:
                 raise Missing(f"a shipped {row['kind']} with no licenseFile")
             empty = [part.title for part in parts if not part.text]
