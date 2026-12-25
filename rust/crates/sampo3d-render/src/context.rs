@@ -200,9 +200,8 @@ impl Context {
     pub fn gpu_memory(&self) -> Result<GpuMemory, Error> {
         #[cfg(feature = "memory-counters")]
         {
-            // On Metal only the Simulator opens without a budget (`open_adapter`). Not decided
-            // from a count of 0, which a real device can hold.
-            if cfg!(target_vendor = "apple") && self.memory_budget.is_none() {
+            // Decided by the build's target, not from a count of 0, which a real device can hold.
+            if cfg!(target_abi = "sim") {
                 return Err(Error::Unavailable(
                     "wgpu's memory counters: the iOS Simulator's Metal reports no buffer or \
                      texture sizes"
