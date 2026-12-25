@@ -68,5 +68,52 @@ struct NoticesTests {
         let notice = try #require(try Sampo3DLicenses.notices().first { $0.name == "dashu-int" })
         #expect(notice.text.contains("Tomek Czajka"))
         #expect(notice.text.contains("Jacob Zhong"))
+        // minimal-lexical's LICENSE.md holds the BSD license of Go's code in it, which its SPDX line doesn't name.
+        let lexical = try #require(try Sampo3DLicenses.notices().first { $0.name == "minimal-lexical" })
+        #expect(lexical.text.contains("Neither the name of"))
+        #expect(lexical.text.contains("Permission is hereby granted"))
+    }
+
+    @Test("The file keeps each text once, and none that no notice uses")
+    func textsAreStoredOnce() throws {
+        let url = try #require(Sampo3DLicenses.file)
+        let file = try JSONDecoder().decode(NoticesFile.self, from: Data(contentsOf: url))
+        #expect(Set(file.texts.values).count == file.texts.count)
+        #expect(Set(file.notices.flatMap(\.parts).map(\.text)) == Set(file.texts.keys))
+    }
+
+    @Test("Several texts each go under their title, one alone goes as it is")
+    func joinedTexts() throws {
+        let notices = try Sampo3DLicenses.notices(from: file(texts: #"{"a": "First", "b": "Second"}"#, parts: """
+            [{"title": "LICENSE", "text": "a", "from": "package"}, {"title": "NOTICE", "text": "b", "from": "package"}]
+            """))
+        #expect(notices.map(\.text) == ["LICENSE\n\nFirst\n\n\nNOTICE\n\nSecond"])
+        let one = try Sampo3DLicenses.notices(from: file(
+            texts: #"{"a": "First"}"#, parts: #"[{"title": "LICENSE", "text": "a", "from": "package"}]"#))
+        #expect(one.map(\.text) == ["First"])
+    }
+
+    @Test("A file with a text missing or empty, or of a later version, is refused")
+    func badFiles() {
+        let part = #"[{"title": "LICENSE", "text": "a", "from": "package"}]"#
+        for texts in ["{}", #"{"a": ""}"#] {
+            #expect(throws: NoticesError.missingText(notice: "crate:x@1.0.0", part: "LICENSE")) {
+                try Sampo3DLicenses.notices(from: file(texts: texts, parts: part))
+            }
+        }
+        #expect(throws: NoticesError.missingText(notice: "crate:x@1.0.0", part: "any")) {
+            try Sampo3DLicenses.notices(from: file(texts: "{}", parts: "[]"))
+        }
+        #expect(throws: NoticesError.unknownVersion(2)) {
+            try Sampo3DLicenses.notices(from: Data(#"{"version": 2}"#.utf8))
+        }
+    }
+
+    /// A notices file with one notice.
+    private func file(texts: String, parts: String) -> Data {
+        Data("""
+            {"version": 1, "texts": \(texts), "notices": [{"id": "crate:x@1.0.0", "name": "x", "version": "1.0.0",
+             "license": "MIT", "source": "https://crates.io/crates/x/1.0.0", "parts": \(parts)}]}
+            """.utf8)
     }
 }
