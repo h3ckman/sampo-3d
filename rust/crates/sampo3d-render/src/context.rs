@@ -195,10 +195,20 @@ impl Context {
 
     /// What the device's buffers and textures hold in GPU memory now, from wgpu's counters.
     /// [`Error::Unavailable`] in a build without the `memory-counters` feature, where wgpu
-    /// doesn't count.
+    /// doesn't count, and on the iOS Simulator, whose Metal reports a size of 0 for every
+    /// buffer and texture the counters add up.
     pub fn gpu_memory(&self) -> Result<GpuMemory, Error> {
         #[cfg(feature = "memory-counters")]
         {
+            // On Metal only the Simulator opens without a budget (`open_adapter`). Not decided
+            // from a count of 0, which a real device can hold.
+            if cfg!(target_vendor = "apple") && self.memory_budget.is_none() {
+                return Err(Error::Unavailable(
+                    "wgpu's memory counters: the iOS Simulator's Metal reports no buffer or \
+                     texture sizes"
+                        .into(),
+                ));
+            }
             let hal = self.device.get_internal_counters().hal;
             let bytes = |name: &str, count: isize| {
                 u64::try_from(count)
