@@ -8,7 +8,7 @@
 Where a text comes from:
 - a crate: its own files at the locked version, from cargo's download. Where the license offers a
   choice, MIT if it's offered, else the shortest text offered; where it joins licenses with AND, each
-  one's text. The crate's NOTICE, COPYRIGHT and COPYING files come too, any license file for code
+  one's text. The crate's NOTICE, COPYRIGHT, COPYING and AUTHORS files come too, any license file for code
   it took from elsewhere, and the notices only its source files carry (SOURCE_NOTICES);
 - a crate that ships no text: its repository's, at the commit the crate was published from
   (REPOSITORY_TEXTS says which files);
@@ -109,11 +109,25 @@ WHOLE: dict[str, tuple[str, ...]] = {
                 "or from other dealings in the font software"),
 }
 
+# What a file named for a license calls it, by text id, besides the id itself: LICENSE-APACHE. In lower case,
+# letters and digits only. Any other ending names another project's license, as is-terminal's LICENSE-MIT-atty does.
+FILE_NAMES: dict[str, set[str]] = {
+    "Apache-2.0": {"apache", "apache2", "apache20withllvmexception"},
+    "LLVM-exception": {"apache20withllvmexception"},
+    "MPL-2.0": {"mpl", "mpl2"},
+    "BSD-3-Clause": {"bsd", "bsd3"},
+    "BSD-2-Clause": {"bsd", "bsd2"},
+    "BSL-1.0": {"bsl", "boost"},
+    "CC0-1.0": {"cc0"},
+    "Unicode-3.0": {"unicode"},
+    "OFL-1.1": {"ofl"},
+}
+
 # Parts of the standard library no Apple platform builds.
 NOT_ON_APPLE = {"library/std/src/sys/sync/mutex/fuchsia.rs"}
 
 LICENSE_NAME = re.compile(r"licen[cs]e|copying|authors|third.?party", re.I)
-OWN_NOTICE_NAME = re.compile(r"notice|copyright|copying", re.I)
+OWN_NOTICE_NAME = re.compile(r"notice|copyright|copying|authors", re.I)
 
 
 class Missing(Exception):
@@ -193,22 +207,28 @@ def covers(parts: list[Part], ways: list[list[frozenset[str]]]) -> bool:
 def names(path: Path, text_id: str) -> bool:
     """Is the file named for the license, as LICENSE-MIT and license-apache-2.0 are?"""
     match = re.fullmatch(r"licen[cs]e[-_.](.+?)(\.txt|\.md)?", path.name, re.I)
-    name, license_name = match[1].lower() if match else "", text_id.lower()
-    return bool(name) and (license_name.startswith(name) or name.startswith(license_name))
+    if not match:
+        return False
+    name, own = (re.sub(r"[^a-z0-9]", "", each.lower()) for each in (match[1], text_id))
+    return name == own or name in FILE_NAMES.get(text_id, ())
+
+
+def names_no_license(path: Path) -> bool:
+    """Is the file a crate's own license file without saying which license, as LICENSE is? r-efi keeps its in AUTHORS."""
+    return bool(re.fullmatch(r"((un)?licen[cs]e|copying|authors)(\.txt|\.md)?", path.name, re.I))
 
 
 def file_for(files: dict[Path, str], need: frozenset[str]) -> Path | None:
-    """The file that holds a license whole: one named for it, else the one that holds the least besides it."""
-    found = [f for f, text in files.items() if LICENSE_NAME.search(f.name) and need <= whole(text)]
-    return min(found, default=None, key=lambda f: (not any(names(f, i) for i in need), len(whole(files[f])),
-                                                   len(files[f]), f.name))
+    """The crate's own file that holds a license whole: one named for it, else the one that holds the least besides it."""
+    named = {f: any(names(f, i) for i in need) for f in files}
+    found = [f for f, text in files.items() if (named[f] or names_no_license(f)) and need <= whole(text)]
+    return min(found, default=None, key=lambda f: (not named[f], len(whole(files[f])), len(files[f]), f.name))
 
 
 def only_a_choice(path: Path, text: str, offered: set[str]) -> bool:
     """Is this file nothing but a license the crate offers, which isn't the one we use it under?"""
     held = whole(text)
-    plain = re.fullmatch(r"(un)?licen[cs]e(\.txt|\.md)?", path.name, re.I)
-    return bool(held) and held <= offered and (bool(plain) or any(names(path, i) for i in held))
+    return bool(held) and held <= offered and (names_no_license(path) or any(names(path, i) for i in held))
 
 
 def source_notice(source: str, where: str) -> str:
