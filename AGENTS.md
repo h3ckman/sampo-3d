@@ -28,7 +28,7 @@ One line each; the rule itself is in `CONVENTIONS.md`.
 | Interaction rules, camera numbers, the G-code move buffer | [`docs/spec.md`](docs/spec.md), vectors in `spec/` |
 | Decisions (`VK-n`) | [`docs/decisions.md`](docs/decisions.md) |
 | What's next, plans | [`docs/roadmap.md`](docs/roadmap.md), [`docs/plans/`](docs/plans/first-version.md) |
-| Swift products | `Sources/` (`Sampo3D`, `Sampo3DFormats`, `Sampo3DRealityKit`, `Sampo3DRender`, `Sampo3DWGPU`, `Sampo3DGeometry`) |
+| Swift products | `Sources/` (`Sampo3D`, `Sampo3DFormats`, `Sampo3DRealityKit`, `Sampo3DRender`, `Sampo3DWGPU`, `Sampo3DField`, `Sampo3DGeometry`, `Sampo3DLicenses`) |
 | Rust readers, renderer, geometry core and generators | `rust/crates/` (forge D-53, D-56, D-61) |
 | Tests, sample app | `Tests/`, `Examples/ViewingModels` |
 | Forge's decisions, doc templates | forge `docs/decisions/`, forge `docs/templates/` |
