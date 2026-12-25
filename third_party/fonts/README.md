@@ -1,6 +1,6 @@
 # Bundled fonts
 
-The fonts the text generators offer on every platform (forge `docs/plans/generators.md` §10). `sampo3d-text` compiles these files in with its default `bundled-fonts` feature, so iOS, Android and the web draw the same bytes. Each folder holds one family's file, most of them subset (and some instanced) as *Changes made* says, and its licence file as published. They're never sold on their own.
+The fonts the text generators offer on every platform (forge `docs/plans/generators.md` §10). `sampo3d-text` compiles these files in with its default `bundled-fonts` feature, so iOS, Android and the web draw the same bytes. Each folder holds one family's file, most of them subset (and some instanced) as *Changes made* says, and its licence file as published. They're never sold on their own. The Swift package's `Sampo3DLicenses` product carries these licence texts for apps to show ([`rust/NOTICE.md`](../../rust/NOTICE.md) says how they're kept current).
 
 ## Source
 Every file comes from the [google/fonts](https://github.com/google/fonts) repository at commit `ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9`, from `ofl/<family>/` or `apache/<family>/`, with the licence file beside it there (`OFL.txt` or `LICENSE.txt`).

@@ -293,6 +293,19 @@
       "notes": "From ofl/jetbrainsmono/JetBrainsMono[wght].ttf; instanced at wght=700 and subset. License read from OFL.txt beside it on 2026-12-24; bytes and SHA-256 in third_party/fonts/README.md"
     },
     {
+      "id": "rust-std",
+      "name": "Rust standard library",
+      "version": "1.100.1",
+      "license": "MIT AND Apache-2.0 WITH LLVM-exception AND Unicode-3.0 AND (MIT OR Apache-2.0)",
+      "kind": "binary",
+      "use": "shipped",
+      "in": [
+        "Sampo3DFFI"
+      ],
+      "source": "https://github.com/rust-lang/rust/tree/1.100.1/library",
+      "notes": "Prebuilt with the toolchain rust/rust-toolchain.toml pins, and linked into the library with the crates it's built from (each offers MIT). License read from the toolchain's share/doc/rust/COPYRIGHT-library.html and, at 1.100.1, library/compiler-builtins/LICENSE.txt and library/Cargo.lock on 2026-12-24"
+    },
+    {
       "id": "fonttools",
       "name": "fontTools",
       "version": "4.69.1",
