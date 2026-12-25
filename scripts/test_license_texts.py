@@ -73,6 +73,26 @@ class CrateFiles(unittest.TestCase):
                 self.assertEqual(self.titles("MIT", {"LICENSE": MIT.format(holder="A"), name: text}), ["LICENSE", name])
 
 
+    def test_another_projects_license_file_ships_beside_the_crates_own(self):
+        # is-terminal 0.4.17 has LICENSE-MIT and LICENSE-MIT-atty. Whichever is longer, its own comes first.
+        short, long = MIT.format(holder="A"), MIT.format(holder="A Much Longer List of Copyright Holders")
+        for own in ["LICENSE-MIT", "LICENSE"]:
+            for own_text, other_text in [(short, long), (long, short)]:
+                with self.subTest(own=own, own_is_longer=own_text == long):
+                    self.assertEqual(self.titles("MIT OR Apache-2.0", {own: own_text, "LICENSE-MIT-atty": other_text}),
+                                     [own, "LICENSE-MIT-atty"])
+
+    def test_another_projects_license_file_is_not_the_crates_own(self):
+        with self.assertRaisesRegex(license_texts.Missing, "ships no text"):
+            self.titles("MIT", {"LICENSE-MIT-atty": MIT.format(holder="A")})
+
+    def test_a_license_goes_by_its_own_names(self):
+        for name in ["LICENSE-APACHE", "LICENSE.APACHE", "LICENSE-APACHE.md", "license-apache-2.0", "LICENSE-Apache-2.0.txt"]:
+            with self.subTest(name=name):
+                files = {"LICENSE-MIT": MIT.format(holder="A"), name: APACHE}
+                self.assertEqual(self.titles("MIT OR Apache-2.0", files), ["LICENSE-MIT"])
+
+
 class FontFiles(unittest.TestCase):
     """A row that names its license file."""
 
