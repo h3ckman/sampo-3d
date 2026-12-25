@@ -84,7 +84,8 @@ extension RenderContext {
 
     /// What this context's buffers and textures hold in GPU memory now, from wgpu's counters,
     /// which the library `scripts/build-ffi.sh` and the releases build has. Throws a
-    /// `RenderError` (`VKR_ERR_UNAVAILABLE`) with a library built without them, never a 0.
+    /// `RenderError` (`VKR_ERR_UNAVAILABLE`), never a 0, where they can't be read: with a
+    /// library built without them, and on the iOS Simulator, whose Metal reports no sizes.
     public func gpuMemory() throws -> GPUMemory {
         #if SAMPO3D_RENDER_MEMORY_BUDGET
         var memory = VKRGpuMemory()
@@ -97,8 +98,8 @@ extension RenderContext {
 
     /// What this context's device can still take before creations fail: ``gpuMemory()``
     /// against ``memoryBudget()``'s creation limit. Throws the `RenderError` either of those
-    /// throws: off Metal and on the iOS Simulator, where there's no budget, and with a library
-    /// built without wgpu's counters.
+    /// throws: off Metal, on the iOS Simulator, where there's no budget and nothing to count,
+    /// and with a library built without wgpu's counters.
     public func gpuMemoryHeadroom() throws -> GPUMemoryHeadroom {
         let budget = try memoryBudget()
         let memory = try gpuMemory()

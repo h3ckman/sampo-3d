@@ -80,12 +80,13 @@ in bytes, or NULL for none.
 
 ``RenderContext/gpuMemory()`` reads what the device's buffers and textures hold now, from
 wgpu's counters, which the released library and `scripts/build-ffi.sh` build in. A library
-built without them throws rather than reporting 0.
+built without them throws rather than reporting 0. So does the iOS Simulator
+(`VKR_ERR_UNAVAILABLE`), whose Metal reports a size of 0 for every buffer and texture.
 
 ``RenderContext/gpuMemoryHeadroom()`` puts that against the budget in one call: the bytes used,
 the creation limit (the working set times ``GPUMemoryBudget/resourceCreationPercent`` / 100),
 what's left below it, and whether it's reached. It throws whatever either reading throws, so
-there's none on the iOS Simulator, where there's no budget.
+there's none on the iOS Simulator, where there's no budget and nothing to count.
 
 ```swift
 let headroom = try RenderContext.shared?.gpuMemoryHeadroom()

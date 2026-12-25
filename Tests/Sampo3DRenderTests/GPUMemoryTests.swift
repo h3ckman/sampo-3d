@@ -49,23 +49,36 @@ struct GPUMemoryTests {
 
     /// The library `scripts/build-ffi.sh` builds has wgpu's counters, so a mesh's buffers show.
     /// Other suites share the context and free buffers in parallel, so this checks the mesh's
-    /// own bytes, not a difference from an earlier reading.
+    /// own bytes, not a difference from an earlier reading. The iOS Simulator's Metal reports 0
+    /// for every size the counters add up, so there the reading throws.
     @Test func theCountersFollowAMesh() throws {
         guard let context = RenderContext.shared else { return }
         let positions = (0..<30_000).map { i in SIMD3<Float>(Float(i), 0, Float(i % 7)) }
         let mesh = try RenderMesh(context: context, positions: positions, indices: (0..<30_000).map(UInt32.init))
+        #if targetEnvironment(simulator)
+        let error = #expect(throws: RenderError.self) { try context.gpuMemory() }
+        #expect(error?.code == VKR_ERR_UNAVAILABLE)
+        #expect(error?.message.contains("Simulator") == true)
+        #else
         let after = try context.gpuMemory()
         #expect(after.bufferBytes >= UInt64(positions.count * 12))
+        #endif
         withExtendedLifetime(mesh) {}
     }
 
-    /// Once a scene adds a mesh, the device holds buffer bytes, and the counters say so.
+    /// Once a scene adds a mesh, the device holds buffer bytes, and the counters say so; on the
+    /// iOS Simulator the reading throws, never a 0.
     @Test @MainActor func aScenesMeshShowsInTheCounters() throws {
         guard let context = RenderContext.shared, let scene = RenderScene(context: context) else { return }
         let corners: [SIMD3<Float>] = [[0, 0, 0], [30, 0, 0], [0, 30, 0], [30, 30, 0]]
         _ = try scene.addMesh(positions: corners, indices: [0, 2, 1, 1, 2, 3])
+        #if targetEnvironment(simulator)
+        let error = #expect(throws: RenderError.self) { try context.gpuMemory() }
+        #expect(error?.code == VKR_ERR_UNAVAILABLE)
+        #else
         let memory = try context.gpuMemory()
         #expect(memory.bufferBytes > 0)
+        #endif
     }
 
     /// Headroom is the counters against the budget's creation limit; with no budget (the iOS
