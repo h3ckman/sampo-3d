@@ -240,8 +240,9 @@ let package = Package(
         // readers otherwise, Model I/O for USD.
         .target(name: "Sampo3DFormats", dependencies: ["Sampo3D"] + rust.dependencies),
         .testTarget(name: "Sampo3DFormatsTests", dependencies: ["Sampo3DFormats"]),
-        // The license texts of the third-party things the package ships, for an app to show.
-        .target(name: "Sampo3DLicenses"),
+        // The license texts of the third-party things the package ships, for an app to show
+        // (scripts/license-texts.py writes them).
+        .target(name: "Sampo3DLicenses", resources: [.process("Resources")]),
         .testTarget(name: "Sampo3DLicensesTests", dependencies: ["Sampo3DLicenses"]),
     ] + [rustFFI].compactMap { $0 } + rust.targets + realityKitTargets + wgpu.targets + geometryKit.targets
         + fieldKit.targets
