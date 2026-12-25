@@ -1,5 +1,7 @@
 # Third-party notices: the Rust library
 
+**The license texts** of everything the library ships, these crates, the bundled fonts and Rust's standard library, are in the Swift package's `Sampo3DLicenses` product, for an app to show offline: [`notices.json`](../Sources/Sampo3DLicenses/Resources/notices.json), one notice for each `shipped` row of [`third-party.json`](../third-party.json), which says where each text was read. After a dependency, font or toolchain change, bring the rows up to date, then run `scripts/license-texts.py --write`; CI fails while the texts are out of date.
+
 Sampo3D's one native library (`sampo3d-ffi`, shipped as `Sampo3DFFI.xcframework`, VK-14) links the crates in both tables below. The readers (`sampo3d-formats-ffi`) link these crates, all under permissive licenses (checked against forge D-23). Regenerate with `cargo tree -p sampo3d-formats-ffi -e normal --prefix none --format '{p} {l}'`.
 
 | Crate | License |

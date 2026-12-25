@@ -22,6 +22,8 @@
 #   fails the job.
 # - rust (rust/, forge D-53, D-56): format, lint and every crate's tests; the renderer's C header is
 #   current, and its scenes are drawn on lavapipe (Mesa's CPU Vulkan) and compared with snapshots.
+#   It also checks the license texts Sampo3DLicenses ships are current, since that needs cargo's
+#   downloads and the pinned toolchain's own notices (scripts/license-texts.py).
 # - wasm: the portable crates build for wasm32-unknown-unknown; the generators' conformance vectors
 #   run as a wasm32-wasip1 test under Wasmtime.
 # - gcode-fuzz: the G-code layer's bounds, fuzzed for two minutes. Every reader is fuzzed weekly
@@ -181,6 +183,10 @@ jobs:
               - "scripts/build-ffi.sh"
               - "scripts/build-render.sh"
               - "scripts/render-header.sh"
+              - "scripts/license-texts.py"
+              - "scripts/docs-check/checks/license*.py"
+              - "third-party.json"
+              - "Sources/Sampo3DLicenses/Resources/**"
               - "Sources/Sampo3DFormats*/**"
               - "Sources/Sampo3DRender/**"
               - "Sources/Sampo3DWGPU/**"
@@ -195,6 +201,7 @@ jobs:
               - ".github/workflows/ci.yml"
             swift:
               - "Package.swift"
+              - "third-party.json"
               - "Sources/**"
               - "Tests/**"
               - "spec/**"
@@ -242,6 +249,8 @@ jobs:
           cargo install cbindgen --version "$CBINDGEN_VERSION" --locked --root ~/.cargo-tools
           PATH="$HOME/.cargo-tools/bin:$PATH" scripts/render-header.sh
           git diff --exit-code rust/crates/sampo3d-render/include rust/crates/sampo3d-field-ffi/include
+      - name: The license texts Sampo3DLicenses ships are current
+        run: scripts/license-texts.py --verify
       - name: Tests, with the renderer's scenes drawn, picked and compared on lavapipe
         working-directory: rust
         env:
